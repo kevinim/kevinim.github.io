@@ -120,6 +120,9 @@
     return blocked('해당 학교 도형의 출처 학년도가 현행으로 검증되지 않았습니다.');
    const school=p.school.trim(),key=p.gradeLevel+'|'+school.toLocaleLowerCase('en-US');
    if(seen.has(key))return blocked('같은 학교·학년 후보가 중복되어 표시하지 않습니다.');
+   if(raw.district==='043907'&&seen.has('level|'+p.gradeLevel))
+    return blocked('McKinney 같은 학교급 경계가 중첩되어 공식 Finder 확인이 필요합니다.');
+   if(raw.district==='043907')seen.add('level|'+p.gradeLevel);
    seen.add(key);
    const grades=typeof p.grades==='string'&&p.grades.length<=40?p.grades.trim():'';
    // Preserve only source-audited 2026–27 Prosper campus identities.
