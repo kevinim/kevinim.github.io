@@ -93,6 +93,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
   experimental-pixel-tracing:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     name: Exploratory unlabelled pixel contours E/M/H (never production GIS)
     runs-on: ubuntu-latest
     timeout-minutes: 14
@@ -128,6 +129,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
   public-finder-holdouts:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     name: Advisory official GuideK12 2 public-address native Finder recheck
     runs-on: ubuntu-latest
     timeout-minutes: 13
