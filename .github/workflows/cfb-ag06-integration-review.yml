@@ -75,6 +75,8 @@ jobs:
           retention-days: 7
 
   core-security:
+    # The required main dashboard workflow already runs these commands on main-bound PRs.
+    if: ${{ github.event_name != 'pull_request' || github.base_ref != 'main' }}
     name: Main-equivalent privacy, public asset and deployment-free security QA
     runs-on: ubuntu-latest
     timeout-minutes: 15
