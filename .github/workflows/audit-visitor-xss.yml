@@ -20,9 +20,9 @@ on:
       - 'tests/audit-visitor-xss.test.cjs'
       - 'tests/audit-csp-readiness.test.cjs'
       - '.github/workflows/audit-visitor-xss.yml'
+  # Source-only checks: run on matching PR changes or explicitly on demand.
+  # Live-host, live-source and all-PR security monitors retain their schedules.
   workflow_dispatch:
-  schedule:
-    - cron: '40 15 * * 1'
 
 concurrency:
   group: tx-ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}

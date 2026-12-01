@@ -11,15 +11,16 @@ on:
       - 'school-zone-ui.js'
       - 'trusted-link-policy.js'
       - 'district-registry.js'
-      - 'features/**'
-      - 'data/**'
+      - 'features/reviewed-bootstrap.js'
+      - 'features/geojson-upload-guard.js'
+      - 'school-boundary-match.js'
       - 'scripts/audit-gis-upload-links.cjs'
       - 'scripts/test-gis-upload-browser.cjs'
       - 'tests/audit-gis-upload-links.test.cjs'
       - '.github/workflows/audit-gis-upload-links.yml'
+  # Source-only checks: run on matching PR changes or explicitly on demand.
+  # Live-host, live-source and all-PR security monitors retain their schedules.
   workflow_dispatch:
-  schedule:
-    - cron: '20 16 * * 1'
 
 concurrency:
   group: tx-ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
