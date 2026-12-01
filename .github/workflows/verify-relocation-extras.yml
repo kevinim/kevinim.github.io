@@ -5,7 +5,14 @@ on:
     paths:
       - 'index.html'
       - 'home-lookup-v2.js'
-      - 'features/**'
+      # Scope expensive Chromium checks to modules exercised here.
+      # School-reference, GIS-only and unrelated features have their own QA.
+      - 'features/dashboard-extras.js'
+      - 'features/dashboard-extras.css'
+      - 'features/commute/**'
+      - 'features/healthcare/**'
+      - 'features/resilience/**'
+      - 'features/map/**'
       - 'data/healthcare/**'
       - 'data/resilience/**'
       - 'scripts/test-integrated-features.*'
