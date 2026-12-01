@@ -258,7 +258,8 @@ async function run(){
        window.dispatchEvent(new Event('schoolsourcechange'));
       };
       state.zoneData.PROSPER=[...zones,{...rucker,geometry:folsom.geometry}];
-      state.selectedSchool=null;updateSelectedSchoolList();
+      state.selectedSchool=null;schoolFocusGroup?.clearLayers();
+      updateSelectedSchoolList();drawBoundary();
       map.stop();map.setView(point,14,{animate:false});
       window.dispatchEvent(new Event('schoolsourcechange'));
       return {count:state.zoneData.PROSPER.length};
@@ -276,6 +277,12 @@ async function run(){
       const rect=map.getContainer().getBoundingClientRect();
       return {x:rect.left+pos.x,y:rect.top+pos.y};
      });
+     const hit=await page.evaluate(({x,y})=>{
+      const e=document.elementFromPoint(x,y);
+      return {tag:e?.tagName,role:e?.getAttribute('role'),
+       pane:e?.closest('.leaflet-pane')?.className||''};
+     },xy);
+     assert.equal(hit.role,'button','Synthetic overlap click target covered by '+JSON.stringify(hit));
      await page.mouse.click(xy.x,xy.y);
      const afterMouse=await page.evaluate(()=>({
       selected:state.selectedSchool?.name||null,
