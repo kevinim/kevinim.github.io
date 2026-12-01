@@ -102,3 +102,14 @@ test('workflow YAML does not introduce PR privilege escalation',()=>{
  }
 });
 
+
+test('McKinney source health is rate-limited to weekly while source-change and manual checks remain',()=>{
+ const y=workflows.get('mckinney-official-finder-source-qa.yml');
+ assert.ok(y,'McKinney source monitor must remain configured');
+ assert.match(y,/^  pull_request:\\s*\\n    branches: \\[main\\]\\n    paths:/m);
+ assert.match(y,/^  workflow_dispatch:/m);
+ const crons=[...y.matchAll(/^    - cron: '([^']+)'$/gm)].map(m=>m[1]);
+ assert.equal(crons.length,1,'no duplicate source monitor schedules');
+ assert.match(crons[0],/^\\d+ \\d+ \\* \\* [0-6]$/,'schedule should run once weekly, not daily');
+ assert.match(y,/^  cancel-in-progress: \\$\\{\\{ github\\.event_name == 'pull_request' \\}\\}/m);
+});
