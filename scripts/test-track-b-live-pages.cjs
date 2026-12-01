@@ -283,11 +283,19 @@ async function run(){
        pane:e?.closest('.leaflet-pane')?.className||''};
      },xy);
      assert.equal(hit.role,'button','Synthetic overlap click target covered by '+JSON.stringify(hit));
+     await page.evaluate(()=>{
+      const status=document.getElementById('schoolBoundaryPickStatus');
+      const path=map.getPane('txSchoolPickPane')?.querySelector('path[role="button"]');
+      status.dataset.qaClick='no';
+      path?.addEventListener('click',()=>{status.dataset.qaClick='yes';},{capture:true,once:true});
+     });
      await page.mouse.click(xy.x,xy.y);
      const afterMouse=await page.evaluate(()=>({
       selected:state.selectedSchool?.name||null,
-      message:document.getElementById('schoolBoundaryPickStatus')?.textContent||''
+      message:document.getElementById('schoolBoundaryPickStatus')?.textContent||'',
+      svgClick:document.getElementById('schoolBoundaryPickStatus')?.dataset.qaClick
      }));
+     assert.equal(afterMouse.svgClick,'yes','Actual SVG click handler never received the click');
      assert.equal(afterMouse.selected,null,'Hidden same-grade school overlap was bypassed with mouse');
      assert.match(afterMouse.message,/겹칩니다|중첩/);
      overlapMouse=true;

@@ -144,7 +144,8 @@
    status.textContent='경계 탐색은 기본적으로 꺼져 있습니다. 활성화해도 집 주소 배정은 인증되지 않습니다.';
    toolbar.append(button,label,status);
    box.insertBefore(toolbar,mapRef.getContainer());
-   let enabled=false,rows=[],overlapRows=[],refreshing=false;
+   let enabled=false,rows=[],overlapRows=[],refreshing=false,feedback=null;
+   function announce(message){feedback=message;status.textContent=message;}
    const pane=mapRef.getPane('txSchoolPickPane')||mapRef.createPane('txSchoolPickPane');
    pane.style.zIndex='415';pane.style.pointerEvents='none';
    // The dashboard uses preferCanvas for thousands of campus markers. This
@@ -164,14 +165,14 @@
     // Current school-list filters and address-first candidate scope are strict:
     // a polygon outside the list never silently becomes an assigned school.
     if(!allowedSet().has(row.school)){
-     status.textContent='이 학교는 현재 주소·학교 목록 필터 밖입니다. 필터를 변경하여 다시 선택하세요.';
+     announce('이 학교는 현재 주소·학교 목록 필터 밖입니다. 필터를 변경하여 다시 선택하세요.');
      return;
     }
     // Keyboard/assistive tech must never bypass the same exact-point
     // overlap guard used by pointer clicks. A polygon focus alone supplies no
     // address or location and cannot certify a unique school-zone match.
     if(!point){
-     status.textContent='경계 내부의 확인 가능한 위치가 없습니다. 학교 목록 버튼을 이용하거나 공식 Finder에서 확인하세요.';
+     announce('경계 내부의 확인 가능한 위치가 없습니다. 학교 목록 버튼을 이용하거나 공식 Finder에서 확인하세요.');
      return;
     }
     {
@@ -181,13 +182,14 @@
       typeof geometryContains==='function'?geometryContains:null,
       row.feature?.properties?.gradeLevel);
      if(lookup.status!=='matched'||lookup.school!==row.school){
-      status.textContent=lookup.status==='overlap'
+      announce(lookup.status==='overlap'
        ?'같은 학교급에서 서로 다른 경계가 겹칩니다. 학교를 자동 선택하지 않았습니다. 공식 Finder에서 확인하세요.'
-       :'경계 내부 확인에 실패했습니다. 학교를 선택하지 않았습니다.';
+       :'경계 내부 확인에 실패했습니다. 학교를 선택하지 않았습니다.');
       return;
      }
     }
     if(typeof schoolClicked!=='function')return;
+    feedback=null;
     schoolClicked(row.school,false);
     status.textContent=row.school.name+' · GIS '+String(row.feature.properties.sourceVintage||'연도 미표기')
      +' 참고 경계를 선택했습니다. 학교 위치·경계는 거주지 공식 배정 인증이 아닙니다.';
@@ -251,24 +253,26 @@
        });
       });
      }
-     status.textContent=rows.length+'개 경계 조각을 '+(level==='elementary'?'초등':level==='middle'?'중등':'고등')+
+     const census=rows.length+'개 경계 조각을 '+(level==='elementary'?'초등':level==='middle'?'중등':'고등')+
       ' 학교 목록과 연결했습니다. 원본 미연결 '+unlinked+' · 중복 후보 '+ambiguous+' · 무효 '+invalid+
       ' · 로딩 오류 학군 '+offline+'. 참고 GIS이며 실제 주소 배정은 공식 Finder로 확인하세요.';
+     // Delayed map redraws must not replace a critical overlap warning.
+     status.textContent=feedback||census;
     }finally{refreshing=false;}
    }
    button.addEventListener('click',()=>{
-    enabled=!enabled;
+    enabled=!enabled;feedback=null;
     pane.style.pointerEvents=enabled?'auto':'none';
     button.setAttribute('aria-pressed',String(enabled));
     button.textContent='GIS 경계 클릭 선택: '+(enabled?'켬':'끔');
     if(enabled)redraw();
     else{overlay.clearLayers();rows=[];overlapRows=[];status.textContent='경계 선택 모드를 껐습니다. 기존 학교 마커와 배정 지도는 유지됩니다.';}
    });
-   select.addEventListener('change',()=>{if(enabled)redraw();});
+   select.addEventListener('change',()=>{feedback=null;if(enabled)redraw();});
    mapRef.on('moveend',()=>{if(enabled)redraw();});
-   window.addEventListener('schoolsourcechange',()=>{if(enabled)redraw();});
+   window.addEventListener('schoolsourcechange',()=>{feedback=null;if(enabled)redraw();});
    for(const id of ['schoolScope','schoolSearch','ratingFilter','zipSelect','homeClear']){
-    document.getElementById(id)?.addEventListener('change',()=>{if(enabled)queueMicrotask(redraw)});
+    document.getElementById(id)?.addEventListener('change',()=>{feedback=null;if(enabled)queueMicrotask(redraw)});
    }
    // Delayed list rendering (school search uses a 140ms debounce) must not
    // leave an old polygon connected to a now-filtered school.

@@ -205,3 +205,12 @@ test('keyboard polygon activation cannot bypass the pointer geometry and overlap
  assert.equal(picker.uniqueAtPoint(rows,[-96,33],contains,'elementary').status,'overlap');
  assert.equal(picker.uniqueAtPoint(rows,[-96,33],()=>false,'elementary').status,'outside');
 });
+
+test('school picker overlap notice stays visible across a delayed redraw',()=>{
+ const s=fs.readFileSync('features/school-boundary-pick.js','utf8');
+ assert.match(s,/function announce\(message\)\{feedback=message;status\.textContent=message;\}/);
+ assert.match(s,/announce\(lookup\.status==='overlap'/);
+ assert.match(s,/status\.textContent=feedback\|\|census/);
+ assert.match(s,/enabled=!enabled;feedback=null/);
+ assert.match(s,/schoolsourcechange',\(\)=>\{feedback=null/);
+});
