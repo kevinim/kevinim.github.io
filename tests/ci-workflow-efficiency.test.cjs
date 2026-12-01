@@ -208,3 +208,15 @@ test('Track B isolated Chromium does not fetch Ubuntu apt packages on every PR',
  assert.match(y,/node scripts\/test-track-b-live-pages\.cjs/);
  assert.match(y,/github\.event_name != 'deployment_status'/);
 });
+
+test('mandatory public-preview browser still runs but never downloads apt font dependencies',()=>{
+ const y=workflows.get('public-release-security.yml');
+ assert.match(y,/^  pull_request:/m,'required security PR path stays unfiltered');
+ assert.match(y,/^  push:/m,'required main security scan stays unfiltered');
+ assert.match(y,/^  public-preview-browser-qa:/m);
+ assert.match(y,/node scripts\/test-public-preview-browser\.cjs/);
+ assert.match(y,/node scripts\/test-family-entry-browser\.cjs/);
+ assert.match(y,/playwright install chromium/,'browser binary is still installed');
+ assert.doesNotMatch(y,/playwright install --with-deps chromium/,
+   'Avoid failing external apt mirror downloads before mandatory browser QA');
+});
