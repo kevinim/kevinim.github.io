@@ -182,3 +182,26 @@ test('three-home-district school boundary picker remains informational and does 
  assert.match(text,/주소·학교 목록 필터 밖/);
  assert.doesNotMatch(text,/APPROVED_AUTO_DISTRICTS\s*=|\.assignment\s*=/);
 });
+
+test('keyboard polygon activation cannot bypass the pointer geometry and overlap guard',()=>{
+ const source=fs.readFileSync('features/school-boundary-pick.js','utf8');
+ assert.match(source,/if\(!point\)\{\s*status\.textContent=.*?\s*return;/s,
+  'When the polygon cannot yield a verified point, keyboard must fail closed');
+ assert.match(source,/const center=shape\.getBounds\?\.\(\)\.getCenter\?\.\(\);/,
+  'Keyboard selects a deterministic point of its rendered source shape');
+ assert.match(source,/activate\(row,center&&Number\.isFinite\(center\.lng\)&&Number\.isFinite\(center\.lat\)/,
+  'Keyboard must run the same conflict check, not jump to schoolClicked');
+ assert.doesNotMatch(source,/activate\(row,null\)/,
+  'No keyboard shortcut may bypass the same-grade overlap guard');
+ // Actual shared predicate rejects missing/invalid hit, hidden same-grade
+ // conflicts and geometry holes; it is not a residential enrollment grant.
+ const a={name:'A'},b={name:'B'};
+ const rows=[
+  {school:a,feature:{properties:{gradeLevel:'elementary'},geometry:{hit:true}}},
+  {school:b,feature:{properties:{gradeLevel:'elementary'},geometry:{hit:true}}}
+ ];
+ const contains=(_point,geometry)=>geometry.hit;
+ assert.equal(picker.uniqueAtPoint(rows,null,contains,'elementary').status,'unavailable');
+ assert.equal(picker.uniqueAtPoint(rows,[-96,33],contains,'elementary').status,'overlap');
+ assert.equal(picker.uniqueAtPoint(rows,[-96,33],()=>false,'elementary').status,'outside');
+});

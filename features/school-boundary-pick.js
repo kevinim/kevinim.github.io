@@ -167,7 +167,14 @@
      status.textContent='이 학교는 현재 주소·학교 목록 필터 밖입니다. 필터를 변경하여 다시 선택하세요.';
      return;
     }
-    if(point){
+    // Keyboard/assistive tech must never bypass the same exact-point
+    // overlap guard used by pointer clicks. A polygon focus alone supplies no
+    // address or location and cannot certify a unique school-zone match.
+    if(!point){
+     status.textContent='경계 내부의 확인 가능한 위치가 없습니다. 학교 목록 버튼을 이용하거나 공식 Finder에서 확인하세요.';
+     return;
+    }
+    {
      // Compare with ALL linked polygons, even those hidden by rating/search/ZIP
      // filters. A hidden conflicting school must not make a click look unique.
      const lookup=uniqueAtPoint(overlapRows,point,
@@ -234,7 +241,13 @@
        node.addEventListener('keydown',event=>{
         if(event.key!=='Enter'&&event.key!==' ')return;
         event.preventDefault();event.stopPropagation();
-        activate(row,null);
+        // SVG keyboard activation has no Leaflet click latlng. Use a
+        // deterministic point from this rendered shape; if its bounding-box
+        // center falls in a hole, outside or an overlap, activate() fails closed.
+        // The ordinary school-list button remains the keyboard fallback.
+        const center=shape.getBounds?.().getCenter?.();
+        activate(row,center&&Number.isFinite(center.lng)&&Number.isFinite(center.lat)
+         ?[center.lng,center.lat]:null);
        });
       });
      }
