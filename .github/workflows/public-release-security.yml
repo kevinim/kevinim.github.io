@@ -119,7 +119,11 @@ jobs:
           cd preview-browser-tmp
           npm init -y >/dev/null
           npm install --no-fund --no-audit playwright@1.65.0
-          ./node_modules/.bin/playwright install --with-deps chromium
+          # GitHub-hosted Ubuntu runner already includes system browser libraries.
+          # Avoid apt mirror downloads for optional fonts: deployment security
+          # gate 46670119093 failed before QA due security.ubuntu.com resource
+          # unavailable. Keep browser tests and their mandatory gate intact.
+          ./node_modules/.bin/playwright install chromium
       - name: Verify desktop/mobile privacy and map rendering
         env:
           NODE_PATH: ${{ github.workspace }}/preview-browser-tmp/node_modules
