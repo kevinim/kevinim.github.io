@@ -47,7 +47,7 @@ test('McKinney preserves partial school-grade coverage and rejects only duplicat
 });
 
 test('other districts retain their independent candidate policy',()=>{
- const reg={FISD:{currency:'current',official:'https://example.org/frisco'}};
+ const reg={FISD:{currency:'always',official:'https://example.org/frisco'}};
  const raw={district:'FISD',status:'current',features:[
   feature('School A','elementary'),feature('School B','elementary')
  ]};
