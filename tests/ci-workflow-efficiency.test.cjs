@@ -133,3 +133,48 @@ test('relocation extras browser QA is scoped to actual modules rather than every
  ])assert.ok(p.includes(source),'missing exercised UI/feature dependency: '+source);
  assert.ok(y.includes('  workflow_dispatch:'),'retain manual full-suite verification');
 });
+
+test('static source-only audits never spend runner minutes rechecking unchanged snapshots',()=>{
+ const immutableAudits=[
+  'audit-actions-write-scopes.yml','audit-external-api-contract.yml',
+  'audit-gis-upload-links.yml','audit-school-provenance.yml',
+  'audit-visitor-xss.yml'
+ ];
+ for(const file of immutableAudits){
+  const y=workflows.get(file);
+  assert.ok(y,'missing protected source audit: '+file);
+  assert.match(y,/^  pull_request:/m,'retain review-time checks: '+file);
+  assert.ok(prEvent(y).includes('paths:'),'source-aware PR trigger needed: '+file);
+  assert.match(y,/^  workflow_dispatch:/m,'retain on-demand deep audit: '+file);
+  assert.doesNotMatch(y,/^  schedule:/m,'unchanged static sources must not rerun by cron: '+file);
+ }
+});
+
+test('expensive GIS upload Chromium suite runs only when its actual source surfaces change',()=>{
+ const y=workflows.get('audit-gis-upload-links.yml');
+ const p=prEvent(y);
+ assert.ok(!p.includes("'features/**'")&&!p.includes("'data/**'"),
+  'unrelated TEA/healthcare source edits do not affect this isolated upload browser');
+ for(const dep of ["'index.html'","'reviewed.html'","'dashboard-main.js'",
+  "'home-lookup-v2.js'","'district-registry.js'","'trusted-link-policy.js'",
+  "'school-boundary-match.js'","'features/reviewed-bootstrap.js'",
+  "'features/geojson-upload-guard.js'","'.github/workflows/audit-gis-upload-links.yml'"])
+  assert.ok(p.includes(dep),'missing actual GIS/link guard dependency '+dep);
+});
+
+test('API provider contract source audit is not triggered by unrelated UI features',()=>{
+ const p=prEvent(workflows.get('audit-external-api-contract.yml'));
+ assert.ok(!p.includes("'features/**'"));
+ assert.ok(p.includes("'features/reviewed-bootstrap.js'"));
+ assert.ok(p.includes("'backend/**'"));
+});
+
+test('live source, privacy, headers, deployment and release security still have scheduled safeguards',()=>{
+ for(const name of ['mckinney-official-finder-source-qa.yml',
+  'live-official-school-sources.yml','live-public-privacy.yml',
+  'audit-live-public-headers.yml','track-b-live-production-smoke.yml',
+  'public-release-security.yml']){
+  assert.match(workflows.get(name),/^  schedule:/m,
+   'must retain live source or release monitoring: '+name);
+ }
+});
