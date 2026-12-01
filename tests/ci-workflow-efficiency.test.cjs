@@ -119,3 +119,17 @@ test('McKinney source health is rate-limited to weekly while source-change and m
  assert.ok(['0','1','2','3','4','5','6'].includes(cron[4]),'one weekday, not daily');
  assert.ok(y.includes("cancel-in-progress: ${{ github.event_name == 'pull_request' }}"),'retain stale-PR cancellation');
 });
+
+test('relocation extras browser QA is scoped to actual modules rather than every feature',()=>{
+ const y=workflows.get('verify-relocation-extras.yml');
+ const p=prEvent(y);
+ assert.ok(p&&p.includes('    paths:'),'preserve narrow source-dependent PR trigger');
+ assert.ok(!p.includes("'features/**'"),'unrelated GIS/reference feature edit must not install full workplace Chromium suite');
+ for(const source of [
+  "'index.html'","'home-lookup-v2.js'","'features/dashboard-extras.js'",
+  "'features/dashboard-extras.css'","'features/commute/**'","'features/healthcare/**'",
+  "'features/resilience/**'","'features/map/**'",
+  "'.github/workflows/verify-relocation-extras.yml'"
+ ])assert.ok(p.includes(source),'missing exercised UI/feature dependency: '+source);
+ assert.ok(y.includes('  workflow_dispatch:'),'retain manual full-suite verification');
+});
