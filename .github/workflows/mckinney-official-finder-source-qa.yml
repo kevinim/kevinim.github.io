@@ -14,8 +14,11 @@ on:
   workflow_dispatch:
   # Ongoing public-source integrity monitoring, not residential assignment QA.
   # No home address or coordinate is transmitted by this workflow.
+  # Live official Finder source health: weekly rather than daily.
+  # PR source changes and explicit dispatch still check immediately.
+  # Future academic-year publications are separately tracked by MONITOR #438.
   schedule:
-    - cron: '17 12 * * *'
+    - cron: '27 12 * * 3'
 concurrency:
   group: tx-ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
