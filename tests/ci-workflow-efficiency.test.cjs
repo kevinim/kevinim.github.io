@@ -198,3 +198,13 @@ test('XSS negative-browser PR filter includes every source the browser/static su
  ])assert.ok(p.includes("'"+dep+"'"),'missing actual browser/static XSS dependency: '+dep);
  assert.match(yaml,/^  workflow_dispatch:/m,'retain manual full XSS browser suite');
 });
+
+test('Track B isolated Chromium does not fetch Ubuntu apt packages on every PR',()=>{
+ const y=workflows.get('track-b-live-production-smoke.yml');
+ assert.ok(y);
+ assert.match(y,/playwright install chromium/);
+ assert.doesNotMatch(y,/playwright install --with-deps chromium/,
+  'Avoid recurring apt mirror download failures and expensive system font installs');
+ assert.match(y,/node scripts\/test-track-b-live-pages\.cjs/);
+ assert.match(y,/github\.event_name != 'deployment_status'/);
+});

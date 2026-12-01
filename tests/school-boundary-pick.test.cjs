@@ -185,7 +185,7 @@ test('three-home-district school boundary picker remains informational and does 
 
 test('keyboard polygon activation cannot bypass the pointer geometry and overlap guard',()=>{
  const source=fs.readFileSync('features/school-boundary-pick.js','utf8');
- assert.match(source,/if\(!point\)\{\s*status\.textContent=.*?\s*return;/s,
+ assert.match(source,/if\(!point\)\{\s*announce\(.*?\);\s*return;/s,
   'When the polygon cannot yield a verified point, keyboard must fail closed');
  assert.match(source,/const center=shape\.getBounds\?\.\(\)\.getCenter\?\.\(\);/,
   'Keyboard selects a deterministic point of its rendered source shape');
@@ -204,4 +204,13 @@ test('keyboard polygon activation cannot bypass the pointer geometry and overlap
  assert.equal(picker.uniqueAtPoint(rows,null,contains,'elementary').status,'unavailable');
  assert.equal(picker.uniqueAtPoint(rows,[-96,33],contains,'elementary').status,'overlap');
  assert.equal(picker.uniqueAtPoint(rows,[-96,33],()=>false,'elementary').status,'outside');
+});
+
+test('school picker overlap notice stays visible across a delayed redraw',()=>{
+ const s=fs.readFileSync('features/school-boundary-pick.js','utf8');
+ assert.match(s,/function announce\(message\)\{feedback=message;status\.textContent=message;\}/);
+ assert.match(s,/announce\(lookup\.status==='overlap'/);
+ assert.match(s,/status\.textContent=feedback\|\|census/);
+ assert.match(s,/enabled=!enabled;feedback=null/);
+ assert.match(s,/schoolsourcechange',\(\)=>\{feedback=null/);
 });

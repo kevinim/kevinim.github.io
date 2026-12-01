@@ -34,7 +34,10 @@ jobs:
           cd live-pages-playwright-tmp
           npm init -y >/dev/null
           npm install --no-fund --no-audit --ignore-scripts playwright@1.65.0
-          ./node_modules/.bin/playwright install --with-deps chromium
+          # Ubuntu GH-hosted runner supplies system browser libraries.
+          # Avoid redundant apt-get dependency/font downloads: Ubuntu mirrors
+          # returned resource-unavailable (11) on PR #448 run 46667422850.
+          ./node_modules/.bin/playwright install chromium
       - name: Exercise actual publicly deployed website, no residence or private history
         env:
           NODE_PATH: ${{ github.workspace }}/live-pages-playwright-tmp/node_modules

@@ -198,7 +198,7 @@ async function run(){
    assert.equal(prosper.cardBadges.length,3,'Each level needs an explicit TEA grade badge');
    // UX-02: exercise the actual published polygon-picker on the same live
    // Pages build; the PR event may legitimately still see the prior release.
-   let polygonPicker='previous-Pages-version';
+   let polygonPicker='previous-Pages-version',shortlistCount=0;
    if(await page.locator('script[src*="school-boundary-pick.js?v=1"]').count()){
     await page.waitForSelector('#schoolBoundaryPickToggle',{timeout:30000});
     await page.locator('#schoolScope').selectOption('all');
@@ -246,6 +246,44 @@ async function run(){
     await page.locator('#schoolBoundaryPickToggle').click();
     assert.equal(await page.locator('#schoolBoundaryPickToggle').getAttribute('aria-pressed'),'false');
     polygonPicker='PASS';
+    // Exercise the actual Pages school-list click handler and source/grade
+    // identity for E/M/H in each of the three user-shortlisted ISDs.
+    // These are SCHOOL DIRECTORY interactions, not home-to-school assignments.
+    await page.locator('#levels button[data-v="all"]').click();
+    const shortlist=await page.evaluate(()=>{
+     state.schoolQuery='';state.level='all';drawList();
+     const picker=window.TXSchoolBoundaryPick;
+     const tested=[];
+     const poly={type:'Polygon',coordinates:[[[-96.5,33.3],[-96.4,33.3],
+      [-96.4,33.4],[-96.5,33.3]]]};
+     for(const district of ['PROSPER','AISD','043907']){
+      for(const grade of ['elementary','middle','high']){
+       const school=state.schools.find(s=>s.district===district&&s.type===grade
+        &&Array.isArray(s.ll)&&s.ll.length===2&&s.ll.every(Number.isFinite)
+        &&picker.resolve({type:'Feature',properties:{school:s.name,
+         gradeLevel:grade,sourceDistrict:district},geometry:poly},
+         district,state.schools).school===s);
+       if(!school)throw Error('Missing unique '+district+'/'+grade+' directory identity');
+       const button=[...document.querySelectorAll('#schoolList button.school[data-sid]')]
+        .find(b=>state.schools[Number(b.dataset.sid)]===school);
+       if(!button)throw Error('School list omitted '+district+'/'+grade);
+       button.click(); // The real DOM handler, not a direct schoolClicked() call.
+       const selected=state.selectedSchool===school&&
+        button.getAttribute('aria-pressed')==='true'&&
+        document.querySelector('#detailContent h3')?.textContent===school.name;
+       if(!selected)throw Error('List/map/detail did not synchronize '+district+'/'+grade);
+       if(window.ConditionalSchoolRelease.releaseSummary().currentYearResidentialDistrictApprovals!==0)
+        throw Error('Unapproved address school certification');
+       tested.push({district,grade,selected:true});
+      }
+     }
+     state.selectedSchool=null;updateSelectedSchoolList();drawDetail();drawSchools();
+     return tested;
+    });
+    assert.equal(shortlist.length,9,'3 ISDs x 3 grades not all browser-tested');
+    assert.ok(shortlist.every(x=>x.selected));
+    shortlistCount=shortlist.length;
+
    }else if(process.env.GITHUB_EVENT_NAME!=='pull_request'){
     assert.fail('Deployed Pages is missing mandatory UX-02 boundary picker asset');
    }
@@ -307,7 +345,8 @@ async function run(){
    await page.screenshot({path:path.join(outdir,'track-b-live-'+width+'.png'),timeout:25000});
    report.checks.push({width,defaultDark:true,allen,cfbOfficialLinks:2,
     dentonPdfCatalog:39,mckinneyPins:mckinney.pins,prosperLevels:prosper.counts,prosperPublicSchoolCodes:prosper.expectedCodes,bellStatus:bell.status,cheekStatus:cheek.status,
-    dallasSourceLayers:3,irvingModule:true,residentialGrants:0,polygonPicker,mobileOverflowPx:sources.overflow});
+    dallasSourceLayers:3,irvingModule:true,residentialGrants:0,polygonPicker,
+    shortlistDirectoryGrades:shortlistCount,mobileOverflowPx:sources.overflow});
    await page.close();
   }
   report.status='PASS';
