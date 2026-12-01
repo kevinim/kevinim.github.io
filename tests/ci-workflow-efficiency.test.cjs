@@ -178,3 +178,23 @@ test('live source, privacy, headers, deployment and release security still have 
    'must retain live source or release monitoring: '+name);
  }
 });
+
+test('XSS negative-browser PR filter includes every source the browser/static suites inspect',()=>{
+ const yaml=workflows.get('audit-visitor-xss.yml'),p=prEvent(yaml);
+ assert.ok(p&&p.includes('    paths:'));
+ assert.ok(!p.includes("'features/**'")&&!p.includes("'data/**'"),
+  'unrelated source or TEA dataset changes must not install redundant isolated Chromium');
+ const {SINK_LIMITS}=require('../scripts/audit-visitor-xss-sinks.cjs');
+ for(const file of Object.keys(SINK_LIMITS))
+  assert.ok(p.includes("'"+file+"'"),'missing checked XSS source: '+file);
+ for(const dep of [
+  'candidate-compare.js','texas-address-suggest.js',
+  'features/candidate-suitability.css',
+  'scripts/test-visitor-xss-browser.cjs',
+  'scripts/test-candidate-suitability-browser.cjs',
+  'scripts/test-csp-isolation-browser.cjs',
+  'scripts/audit-visitor-xss-sinks.cjs','scripts/audit-csp-readiness.cjs',
+  'tests/audit-visitor-xss.test.cjs','tests/audit-csp-readiness.test.cjs'
+ ])assert.ok(p.includes("'"+dep+"'"),'missing actual browser/static XSS dependency: '+dep);
+ assert.match(yaml,/^  workflow_dispatch:/m,'retain manual full XSS browser suite');
+});
