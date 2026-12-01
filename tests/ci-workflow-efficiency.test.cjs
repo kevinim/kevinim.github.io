@@ -106,10 +106,16 @@ test('workflow YAML does not introduce PR privilege escalation',()=>{
 test('McKinney source health is rate-limited to weekly while source-change and manual checks remain',()=>{
  const y=workflows.get('mckinney-official-finder-source-qa.yml');
  assert.ok(y,'McKinney source monitor must remain configured');
- assert.match(y,/^  pull_request:\\s*\\n    branches: \\[main\\]\\n    paths:/m);
- assert.match(y,/^  workflow_dispatch:/m);
- const crons=[...y.matchAll(/^    - cron: '([^']+)'$/gm)].map(m=>m[1]);
+ assert.ok(y.includes('  pull_request:'),'retain pull request source-change coverage');
+ assert.ok(y.includes('    branches: [main]'),'retain main PR source guard');
+ assert.ok(y.includes('    paths:'),'retain source-aware PR filter');
+ assert.ok(y.includes('  workflow_dispatch:'),'retain on-demand check');
+ const crons=y.split('\n').filter(line=>line.trim().startsWith('- cron:'));
  assert.equal(crons.length,1,'no duplicate source monitor schedules');
- assert.match(crons[0],/^\\d+ \\d+ \\* \\* [0-6]$/,'schedule should run once weekly, not daily');
- assert.match(y,/^  cancel-in-progress: \\$\\{\\{ github\\.event_name == 'pull_request' \\}\\}/m);
+ const cron=crons[0].split("'")[1].trim().split(' ');
+ assert.equal(cron.length,5,'valid five-part weekly cron');
+ assert.equal(cron[2],'*');
+ assert.equal(cron[3],'*');
+ assert.ok(['0','1','2','3','4','5','6'].includes(cron[4]),'one weekday, not daily');
+ assert.ok(y.includes("cancel-in-progress: ${{ github.event_name == 'pull_request' }}"),'retain stale-PR cancellation');
 });
