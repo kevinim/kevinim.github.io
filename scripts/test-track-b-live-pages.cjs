@@ -198,7 +198,7 @@ async function run(){
    assert.equal(prosper.cardBadges.length,3,'Each level needs an explicit TEA grade badge');
    // UX-02: exercise the actual published polygon-picker on the same live
    // Pages build; the PR event may legitimately still see the prior release.
-   let polygonPicker='previous-Pages-version';
+   let polygonPicker='previous-Pages-version',shortlistCount=0,overlapMouse=false,overlapKeyboard=false;
    if(await page.locator('script[src*="school-boundary-pick.js?v=1"]').count()){
     await page.waitForSelector('#schoolBoundaryPickToggle',{timeout:30000});
     await page.locator('#schoolScope').selectOption('all');
@@ -246,7 +246,6 @@ async function run(){
     // Browser regression for #446/#447: a second same-grade school whose
     // synthetic geometry overlaps Folsom remains a conflict EVEN WHEN school
     // search hides it. No data file is changed and no home address is queried.
-    let overlapMouse=false,overlapKeyboard=false;
     await page.locator('#schoolSearch').fill(preparation.name);
     try{
      const injected=await page.evaluate((point)=>{
@@ -339,6 +338,7 @@ async function run(){
     });
     assert.equal(shortlist.length,9,'3 ISDs x 3 grades not all browser-tested');
     assert.ok(shortlist.every(x=>x.selected));
+    shortlistCount=shortlist.length;
 
    }else if(process.env.GITHUB_EVENT_NAME!=='pull_request'){
     assert.fail('Deployed Pages is missing mandatory UX-02 boundary picker asset');
@@ -402,7 +402,7 @@ async function run(){
    report.checks.push({width,defaultDark:true,allen,cfbOfficialLinks:2,
     dentonPdfCatalog:39,mckinneyPins:mckinney.pins,prosperLevels:prosper.counts,prosperPublicSchoolCodes:prosper.expectedCodes,bellStatus:bell.status,cheekStatus:cheek.status,
     dallasSourceLayers:3,irvingModule:true,residentialGrants:0,polygonPicker,
-    shortlistDirectoryGrades:shortlist.length,hiddenOverlapMouse:overlapMouse,
+    shortlistDirectoryGrades:shortlistCount,hiddenOverlapMouse:overlapMouse,
     hiddenOverlapKeyboard:overlapKeyboard,mobileOverflowPx:sources.overflow});
    await page.close();
   }
