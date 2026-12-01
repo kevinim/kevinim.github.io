@@ -193,3 +193,11 @@
 
 - Branch gpt/tx-gis-melissa-source-20261125. CI, merge SHA, Pages deploy and live smoke must be checked separately; PR creation is not deployment proof. Follow-up: licensed current school-by-grade polygon sources and public-point/parcel exception checks.
 - **Source vintage refinement:** district web zoning guide still describes 2025–26; separate board notice approves 2026–27 elementary boundaries, but live E/M/H GIS year remains unverified. Both years are independently stored, Melissa row reviewed 2026-11-25.
+
+### 2026-12-01 UTC — TX shortlist P0 address→school→map audit finding and scoped patch
+
+- Current owner focus remains Prosper / Allen / McKinney; 108-ISD additions and Mesquite Draft #430 stay **DEFERRED**.
+- Confirmed source-selection defect in opt-in school GIS polygon picker: the click-overlap census previously came only from filtered school-list rows, so a hidden conflicting same-grade school polygon could be missed. Plano High (9–10) and Senior High (11–12) share `type: high` catalog but have different **source geometry grades**, producing a false overlap when compared together.
+- The scoped patch builds an unfiltered **same-source-grade** conflict census while rendering only permitted list schools; click selection requires a uniquely matched school at the exact clicked geometry. It clears the census together with map overlays. Locked residential assignment registry and official GIS source files are **unchanged**. Reference map clicks still explicitly warn that enrollment is not certified.
+- Regression test cases added to existing protected `verify`: Plano High vs Senior, hidden Prosper/Allen/McKinney same-grade overlaps, stale row clearing and informational-only selection. **Deployment and actual browser confirmation must be recorded separately in Issue #378 and #412 after exact-head PR checks, main merge, Pages and Track B live smoke.**
+- Do not reopen already completed 2026–27 Prosper source/43-point checks. Future 2027–28 data remains MONITOR #438, exact residential finder authorization remains BLOCKED #342 and Public Production remains NO-GO.

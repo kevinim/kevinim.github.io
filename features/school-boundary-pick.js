@@ -77,10 +77,15 @@
   }
   return west<=bounds.east&&east>=bounds.west&&south<=bounds.north&&north>=bounds.south;
  }
- function uniqueAtPoint(rows,point,contains){
+ function uniqueAtPoint(rows,point,contains,sourceGrade){
   if(!Array.isArray(point)||point.length!==2||typeof contains!=='function')return {status:'unavailable',school:null};
   const items=new Set();
-  for(const row of rows||[])if(contains(point,row.feature.geometry))items.add(row.school);
+  // Plano High (9–10) and Senior High (11–12) are two independent
+  // attendance layers. Only polygons of the clicked SOURCE grade conflict.
+  for(const row of rows||[]){
+   if(sourceGrade&&row.feature?.properties?.gradeLevel!==sourceGrade)continue;
+   if(contains(point,row.feature.geometry))items.add(row.school);
+  }
   return {status:items.size===1?'matched':items.size?'overlap':'outside',
    school:items.size===1?[...items][0]:null};
  }
@@ -139,7 +144,7 @@
    status.textContent='경계 탐색은 기본적으로 꺼져 있습니다. 활성화해도 집 주소 배정은 인증되지 않습니다.';
    toolbar.append(button,label,status);
    box.insertBefore(toolbar,mapRef.getContainer());
-   let enabled=false,rows=[],refreshing=false;
+   let enabled=false,rows=[],overlapRows=[],refreshing=false;
    const pane=mapRef.getPane('txSchoolPickPane')||mapRef.createPane('txSchoolPickPane');
    pane.style.zIndex='415';pane.style.pointerEvents='none';
    // The dashboard uses preferCanvas for thousands of campus markers. This
@@ -163,7 +168,11 @@
      return;
     }
     if(point){
-     const lookup=uniqueAtPoint(rows,point,typeof geometryContains==='function'?geometryContains:null);
+     // Compare with ALL linked polygons, even those hidden by rating/search/ZIP
+     // filters. A hidden conflicting school must not make a click look unique.
+     const lookup=uniqueAtPoint(overlapRows,point,
+      typeof geometryContains==='function'?geometryContains:null,
+      row.feature?.properties?.gradeLevel);
      if(lookup.status!=='matched'||lookup.school!==row.school){
       status.textContent=lookup.status==='overlap'
        ?'같은 학교급에서 서로 다른 경계가 겹칩니다. 학교를 자동 선택하지 않았습니다. 공식 Finder에서 확인하세요.'
@@ -180,7 +189,7 @@
     if(!enabled||refreshing)return;
     refreshing=true;
     try{
-     overlay.clearLayers();rows=[];
+     overlay.clearLayers();rows=[];overlapRows=[];
      const level=select.value;
      const bounds=mapRef.getBounds();
      const ext={north:bounds.getNorth(),south:bounds.getSouth(),east:bounds.getEast(),west:bounds.getWest()};
@@ -197,6 +206,7 @@
        if(match.status==='invalid'){invalid++;continue;}
        if(match.status==='ambiguous'){ambiguous++;continue;}
        if(match.status!=='matched'){unlinked++;continue;}
+       overlapRows.push({feature,school:match.school});
        if(!allowed.has(match.school))continue;
        rows.push({feature,school:match.school});
       }
@@ -239,7 +249,7 @@
     button.setAttribute('aria-pressed',String(enabled));
     button.textContent='GIS 경계 클릭 선택: '+(enabled?'켬':'끔');
     if(enabled)redraw();
-    else{overlay.clearLayers();rows=[];status.textContent='경계 선택 모드를 껐습니다. 기존 학교 마커와 배정 지도는 유지됩니다.';}
+    else{overlay.clearLayers();rows=[];overlapRows=[];status.textContent='경계 선택 모드를 껐습니다. 기존 학교 마커와 배정 지도는 유지됩니다.';}
    });
    select.addEventListener('change',()=>{if(enabled)redraw();});
    mapRef.on('moveend',()=>{if(enabled)redraw();});
