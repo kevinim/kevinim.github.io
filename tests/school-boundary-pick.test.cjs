@@ -185,7 +185,7 @@ test('three-home-district school boundary picker remains informational and does 
 
 test('keyboard polygon activation cannot bypass the pointer geometry and overlap guard',()=>{
  const source=fs.readFileSync('features/school-boundary-pick.js','utf8');
- assert.match(source,/if\(!point\)\{\s*status\.textContent=.*?\s*return;/s,
+ assert.match(source,/if\(!point\)\{\s*announce\(.*?\);\s*return;/s,
   'When the polygon cannot yield a verified point, keyboard must fail closed');
  assert.match(source,/const center=shape\.getBounds\?\.\(\)\.getCenter\?\.\(\);/,
   'Keyboard selects a deterministic point of its rendered source shape');

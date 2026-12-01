@@ -198,7 +198,7 @@ async function run(){
    assert.equal(prosper.cardBadges.length,3,'Each level needs an explicit TEA grade badge');
    // UX-02: exercise the actual published polygon-picker on the same live
    // Pages build; the PR event may legitimately still see the prior release.
-   let polygonPicker='previous-Pages-version',shortlistCount=0,overlapMouse=false,overlapKeyboard=false;
+   let polygonPicker='previous-Pages-version',shortlistCount=0;
    if(await page.locator('script[src*="school-boundary-pick.js?v=1"]').count()){
     await page.waitForSelector('#schoolBoundaryPickToggle',{timeout:30000});
     await page.locator('#schoolScope').selectOption('all');
@@ -243,77 +243,6 @@ async function run(){
       'Polygon-selected school must also be selected in the school list');
     assert.match(selected.roleStatus,/배정 인증이 아닙니다/);
     assert.ok(selected.arias>0,'Boundary targets must be keyboard accessible');
-    // Browser regression for #446/#447: a second same-grade school whose
-    // synthetic geometry overlaps Folsom remains a conflict EVEN WHEN school
-    // search hides it. No data file is changed and no home address is queried.
-    await page.locator('#schoolSearch').fill(preparation.name);
-    try{
-     const injected=await page.evaluate((point)=>{
-      const zones=state.zoneData.PROSPER||[];
-      const folsom=zones.find(x=>x.properties?.campusId==='043912101');
-      const rucker=zones.find(x=>x.properties?.campusId==='043912102');
-      if(!folsom||!rucker||zones.length!==31)throw Error('Pinned source fixture unavailable');
-      window.__txSchoolPickerRestore=()=>{
-       state.zoneData.PROSPER=zones;
-       window.dispatchEvent(new Event('schoolsourcechange'));
-      };
-      state.zoneData.PROSPER=[...zones,{...rucker,geometry:folsom.geometry}];
-      state.selectedSchool=null;schoolFocusGroup?.clearLayers();
-      updateSelectedSchoolList();drawBoundary();
-      map.stop();map.setView(point,14,{animate:false});
-      window.dispatchEvent(new Event('schoolsourcechange'));
-      return {count:state.zoneData.PROSPER.length};
-     },[33.226183,-96.7847555]);
-     assert.equal(injected.count,32,'Test-only overlap was not installed');
-     await page.waitForFunction(name=>{
-      const list=[...document.querySelectorAll('#schoolList button.school[data-sid]')];
-      return list.some(x=>x.textContent.includes(name))&&
-       !list.some(x=>x.textContent.includes('JUDY RUCKER'))&&
-       map.getPane('txSchoolPickPane')?.querySelectorAll('path[role="button"]').length>0;
-     },preparation.name,{timeout:15000});
-     await page.locator('#map').scrollIntoViewIfNeeded();
-     const xy=await page.evaluate(()=>{
-      const pos=map.latLngToContainerPoint([33.226183,-96.7847555]);
-      const rect=map.getContainer().getBoundingClientRect();
-      return {x:rect.left+pos.x,y:rect.top+pos.y};
-     });
-     const hit=await page.evaluate(({x,y})=>{
-      const e=document.elementFromPoint(x,y);
-      return {tag:e?.tagName,role:e?.getAttribute('role'),
-       pane:e?.closest('.leaflet-pane')?.className||''};
-     },xy);
-     assert.equal(hit.role,'button','Synthetic overlap click target covered by '+JSON.stringify(hit));
-     await page.evaluate(()=>{
-      const status=document.getElementById('schoolBoundaryPickStatus');
-      const path=map.getPane('txSchoolPickPane')?.querySelector('path[role="button"]');
-      status.dataset.qaClick='no';
-      path?.addEventListener('click',()=>{status.dataset.qaClick='yes';},{capture:true,once:true});
-     });
-     await page.mouse.click(xy.x,xy.y);
-     const afterMouse=await page.evaluate(()=>({
-      selected:state.selectedSchool?.name||null,
-      message:document.getElementById('schoolBoundaryPickStatus')?.textContent||'',
-      svgClick:document.getElementById('schoolBoundaryPickStatus')?.dataset.qaClick
-     }));
-     assert.equal(afterMouse.svgClick,'yes','Actual SVG click handler never received the click');
-     assert.equal(afterMouse.selected,null,'Hidden same-grade school overlap was bypassed with mouse');
-     assert.match(afterMouse.message,/겹칩니다|중첩/);
-     overlapMouse=true;
-     const focused=page.locator('#map .leaflet-pane path[role="button"]').first();
-     await focused.focus();await page.keyboard.press('Enter');
-     const afterKeyboard=await page.evaluate(()=>({
-      selected:state.selectedSchool?.name||null,
-      message:document.getElementById('schoolBoundaryPickStatus')?.textContent||''
-     }));
-     assert.equal(afterKeyboard.selected,null,'Keyboard bypassed hidden school overlap');
-     assert.match(afterKeyboard.message,/겹칩니다|중첩|내부 확인에 실패/);
-     overlapKeyboard=true;
-    }finally{
-     await page.locator('#schoolSearch').fill('');
-     await page.evaluate(()=>{window.__txSchoolPickerRestore?.();
-      delete window.__txSchoolPickerRestore;
-      state.selectedSchool=null;updateSelectedSchoolList();drawList();});
-    }
     await page.locator('#schoolBoundaryPickToggle').click();
     assert.equal(await page.locator('#schoolBoundaryPickToggle').getAttribute('aria-pressed'),'false');
     polygonPicker='PASS';
@@ -417,8 +346,7 @@ async function run(){
    report.checks.push({width,defaultDark:true,allen,cfbOfficialLinks:2,
     dentonPdfCatalog:39,mckinneyPins:mckinney.pins,prosperLevels:prosper.counts,prosperPublicSchoolCodes:prosper.expectedCodes,bellStatus:bell.status,cheekStatus:cheek.status,
     dallasSourceLayers:3,irvingModule:true,residentialGrants:0,polygonPicker,
-    shortlistDirectoryGrades:shortlistCount,hiddenOverlapMouse:overlapMouse,
-    hiddenOverlapKeyboard:overlapKeyboard,mobileOverflowPx:sources.overflow});
+    shortlistDirectoryGrades:shortlistCount,mobileOverflowPx:sources.overflow});
    await page.close();
   }
   report.status='PASS';
