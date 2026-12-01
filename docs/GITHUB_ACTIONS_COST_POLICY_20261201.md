@@ -57,3 +57,9 @@ This removes **five scheduled workflow starts and seven scheduled jobs per week*
 6. Prosper 2026–27 audited 31-zone/43-point baseline remains COMPLETE and frozen; 2027–28 sources are monitored by #438, not repeatedly re-audited.
 
 **Separate Public Production remains NO-GO; current family Pages is not a grant of provider redistribution or exact home/school enrollment certification.**
+
+## Addendum — narrow XSS Chromium to actually inspected sources
+
+The legacy `audit-visitor-xss.yml` `pull_request` trigger matched all `features/**` and `data/**` edits, even though its static source-sink audit and isolated negative-browser fixtures only read a fixed set of scripts and HTML/CSS sources. The browser also reads `texas-address-suggest.js` and `features/candidate-suitability.css`, which were missing from the prior trigger list.
+
+The filter is now pinned to every inspected source, and a required `verify` test crosschecks it against `SINK_LIMITS`. General security is **not** path-skipped: `public-release-security.yml` remains unfiltered for every main-bound PR, while the `verify` job runs regardless of paths. Actual deployed-site privacy, GIS trust and school correctness checks are unchanged. This avoids **unrelated data-only PRs** initiating two standalone XSS audit jobs (one isolated Chromium), without claiming the limited source-sink audit covers every possible future UI module. Re-run full suite manually for broad security release review.

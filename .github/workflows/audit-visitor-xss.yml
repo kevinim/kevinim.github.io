@@ -11,8 +11,18 @@ on:
       - 'school-zone-ui.js'
       - 'candidate-compare.js'
       - 'trusted-link-policy.js'
-      - 'features/**'
-      - 'data/**'
+      # Only inspected source modules (all source-sink paths below) trigger
+      # expensive isolated Chromium. The mandatory unfiltered security gate
+      # and the protected verify still run for every main-bound PR.
+      - 'features/reviewed-bootstrap.js'
+      - 'features/geojson-upload-guard.js'
+      - 'features/commute/workplace-destinations.js'
+      - 'features/dashboard-extras.js'
+      - 'features/healthcare/map-layer.js'
+      - 'features/resilience/winter-map.js'
+      - 'features/candidate-suitability.css'
+      - 'texas-address-suggest.js'
+      - 'scripts/test-candidate-suitability-browser.cjs'
       - 'scripts/audit-visitor-xss-sinks.cjs'
       - 'scripts/audit-csp-readiness.cjs'
       - 'scripts/test-visitor-xss-browser.cjs'
