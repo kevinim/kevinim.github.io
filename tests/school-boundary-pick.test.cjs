@@ -135,3 +135,50 @@ test('browser resource budget waits for deferred first-party requests without al
  assert.match(code,/after\.resourceRequests<=before\.resourceRequests\+5\+providerAdded\+mapFirstAdded\+approvedLayoutAdded/,
   'Do not broaden the asset budget to silence the performance regression');
 });
+
+test('Plano high and senior-high polygons are different attendance layers, not a false same-grade overlap',()=>{
+ const high={name:'Plano High',district:'PISD',type:'high'};
+ const senior={name:'Plano Senior High',district:'PISD',type:'high'};
+ const rows=[
+  {school:high,feature:{properties:{gradeLevel:'high'},geometry:{within:true}}},
+  {school:senior,feature:{properties:{gradeLevel:'senior'},geometry:{within:true}}}
+ ];
+ const contains=(_p,g)=>g?.within===true;
+ assert.equal(picker.uniqueAtPoint(rows,[-96.7,33.1],contains).status,'overlap',
+  'Without source-grade separation, two normal Plano layers falsely conflict');
+ assert.equal(picker.uniqueAtPoint(rows,[-96.7,33.1],contains,'high').school,high);
+ assert.equal(picker.uniqueAtPoint(rows,[-96.7,33.1],contains,'senior').school,senior);
+ assert.equal(picker.uniqueAtPoint(rows,[-96.7,33.1],contains,'elementary').status,'outside');
+});
+
+test('search, ZIP or rating filters cannot hide a second overlapping campus at the clicked grade',()=>{
+ const shown={name:'A Elementary',district:'PROSPER',type:'elementary'};
+ const hidden={name:'B Elementary',district:'PROSPER',type:'elementary'};
+ const extraHigh={name:'C High',district:'PROSPER',type:'high'};
+ const geo=(school,gradeLevel)=>({school,feature:{
+  properties:{gradeLevel},geometry:{within:true}}});
+ const sourceRows=[geo(shown,'elementary'),geo(hidden,'elementary'),geo(extraHigh,'high')];
+ const contains=(_p,g)=>g.within;
+ assert.equal(picker.uniqueAtPoint(sourceRows,[-96.7,33.1],contains,'elementary').status,'overlap',
+  'All linked source polygons, not just rendered school buttons, must be checked');
+ assert.equal(picker.uniqueAtPoint([sourceRows[0]],[-96.7,33.1],contains,'elementary').school,shown,
+  'This is the unsafe filtered-only regression being prevented');
+ const pickerSource=fs.readFileSync('features/school-boundary-pick.js','utf8');
+ assert.match(pickerSource,/overlapRows\.push\(\{feature,school:match\.school\}\);\s*if\(!allowed\.has\(match\.school\)\)continue;/,
+  'Keep overlap census independent from the displayed school list');
+ assert.match(pickerSource,/uniqueAtPoint\(overlapRows,point,/,
+  'Actual click handler must use the unfiltered census');
+ assert.match(pickerSource,/row\.feature\?\.properties\?\.gradeLevel/,
+  'Actual click must preserve source-specific High and Senior High grades');
+ assert.match(pickerSource,/overlay\.clearLayers\(\);rows=\[\];overlapRows=\[\];/,
+  'Address clear, refresh and toggle-off must not retain stale overlap polygons');
+});
+
+test('three-home-district school boundary picker remains informational and does not grant enrollment',()=>{
+ const keys=picker.SOURCES.map(x=>x.district);
+ assert.ok(keys.includes('PROSPER')&&keys.includes('AISD')&&keys.includes('043907'));
+ const text=fs.readFileSync('features/school-boundary-pick.js','utf8');
+ assert.match(text,/학교 위치·경계는 거주지 공식 배정 인증이 아닙니다/);
+ assert.match(text,/주소·학교 목록 필터 밖/);
+ assert.doesNotMatch(text,/APPROVED_AUTO_DISTRICTS\s*=|\.assignment\s*=/);
+});
