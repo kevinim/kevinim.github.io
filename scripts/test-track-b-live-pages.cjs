@@ -243,9 +243,103 @@ async function run(){
       'Polygon-selected school must also be selected in the school list');
     assert.match(selected.roleStatus,/배정 인증이 아닙니다/);
     assert.ok(selected.arias>0,'Boundary targets must be keyboard accessible');
+    // Browser regression for #446/#447: a second same-grade school whose
+    // synthetic geometry overlaps Folsom remains a conflict EVEN WHEN school
+    // search hides it. No data file is changed and no home address is queried.
+    let overlapMouse=false,overlapKeyboard=false;
+    await page.locator('#schoolSearch').fill(preparation.name);
+    try{
+     const injected=await page.evaluate((point)=>{
+      const zones=state.zoneData.PROSPER||[];
+      const folsom=zones.find(x=>x.properties?.campusId==='043912101');
+      const rucker=zones.find(x=>x.properties?.campusId==='043912102');
+      if(!folsom||!rucker||zones.length!==31)throw Error('Pinned source fixture unavailable');
+      window.__txSchoolPickerRestore=()=>{
+       state.zoneData.PROSPER=zones;
+       window.dispatchEvent(new Event('schoolsourcechange'));
+      };
+      state.zoneData.PROSPER=[...zones,{...rucker,geometry:folsom.geometry}];
+      state.selectedSchool=null;updateSelectedSchoolList();
+      map.stop();map.setView(point,14,{animate:false});
+      window.dispatchEvent(new Event('schoolsourcechange'));
+      return {count:state.zoneData.PROSPER.length};
+     },[33.226183,-96.7847555]);
+     assert.equal(injected.count,32,'Test-only overlap was not installed');
+     await page.waitForFunction(name=>{
+      const list=[...document.querySelectorAll('#schoolList button.school[data-sid]')];
+      return list.some(x=>x.textContent.includes(name))&&
+       !list.some(x=>x.textContent.includes('JUDY RUCKER'))&&
+       map.getPane('txSchoolPickPane')?.querySelectorAll('path[role="button"]').length>0;
+     },preparation.name,{timeout:15000});
+     await page.locator('#map').scrollIntoViewIfNeeded();
+     const xy=await page.evaluate(()=>{
+      const pos=map.latLngToContainerPoint([33.226183,-96.7847555]);
+      const rect=map.getContainer().getBoundingClientRect();
+      return {x:rect.left+pos.x,y:rect.top+pos.y};
+     });
+     await page.mouse.click(xy.x,xy.y);
+     const afterMouse=await page.evaluate(()=>({
+      selected:state.selectedSchool?.name||null,
+      message:document.getElementById('schoolBoundaryPickStatus')?.textContent||''
+     }));
+     assert.equal(afterMouse.selected,null,'Hidden same-grade school overlap was bypassed with mouse');
+     assert.match(afterMouse.message,/겹칩니다|중첩/);
+     overlapMouse=true;
+     const focused=page.locator('#map .leaflet-pane path[role="button"]').first();
+     await focused.focus();await page.keyboard.press('Enter');
+     const afterKeyboard=await page.evaluate(()=>({
+      selected:state.selectedSchool?.name||null,
+      message:document.getElementById('schoolBoundaryPickStatus')?.textContent||''
+     }));
+     assert.equal(afterKeyboard.selected,null,'Keyboard bypassed hidden school overlap');
+     assert.match(afterKeyboard.message,/겹칩니다|중첩|내부 확인에 실패/);
+     overlapKeyboard=true;
+    }finally{
+     await page.locator('#schoolSearch').fill('');
+     await page.evaluate(()=>{window.__txSchoolPickerRestore?.();
+      delete window.__txSchoolPickerRestore;
+      state.selectedSchool=null;updateSelectedSchoolList();drawList();});
+    }
     await page.locator('#schoolBoundaryPickToggle').click();
     assert.equal(await page.locator('#schoolBoundaryPickToggle').getAttribute('aria-pressed'),'false');
     polygonPicker='PASS';
+    // Exercise the actual Pages school-list click handler and source/grade
+    // identity for E/M/H in each of the three user-shortlisted ISDs.
+    // These are SCHOOL DIRECTORY interactions, not home-to-school assignments.
+    await page.locator('#levels button[data-v="all"]').click();
+    const shortlist=await page.evaluate(()=>{
+     state.schoolQuery='';state.level='all';drawList();
+     const picker=window.TXSchoolBoundaryPick;
+     const tested=[];
+     const poly={type:'Polygon',coordinates:[[[-96.5,33.3],[-96.4,33.3],
+      [-96.4,33.4],[-96.5,33.3]]]};
+     for(const district of ['PROSPER','AISD','043907']){
+      for(const grade of ['elementary','middle','high']){
+       const school=state.schools.find(s=>s.district===district&&s.type===grade
+        &&Array.isArray(s.ll)&&s.ll.length===2&&s.ll.every(Number.isFinite)
+        &&picker.resolve({type:'Feature',properties:{school:s.name,
+         gradeLevel:grade,sourceDistrict:district},geometry:poly},
+         district,state.schools).school===s);
+       if(!school)throw Error('Missing unique '+district+'/'+grade+' directory identity');
+       const button=[...document.querySelectorAll('#schoolList button.school[data-sid]')]
+        .find(b=>state.schools[Number(b.dataset.sid)]===school);
+       if(!button)throw Error('School list omitted '+district+'/'+grade);
+       button.click(); // The real DOM handler, not a direct schoolClicked() call.
+       const selected=state.selectedSchool===school&&
+        button.getAttribute('aria-pressed')==='true'&&
+        document.querySelector('#detailContent h3')?.textContent===school.name;
+       if(!selected)throw Error('List/map/detail did not synchronize '+district+'/'+grade);
+       if(window.ConditionalSchoolRelease.releaseSummary().currentYearResidentialDistrictApprovals!==0)
+        throw Error('Unapproved address school certification');
+       tested.push({district,grade,selected:true});
+      }
+     }
+     state.selectedSchool=null;updateSelectedSchoolList();drawDetail();drawSchools();
+     return tested;
+    });
+    assert.equal(shortlist.length,9,'3 ISDs x 3 grades not all browser-tested');
+    assert.ok(shortlist.every(x=>x.selected));
+
    }else if(process.env.GITHUB_EVENT_NAME!=='pull_request'){
     assert.fail('Deployed Pages is missing mandatory UX-02 boundary picker asset');
    }
@@ -307,7 +401,9 @@ async function run(){
    await page.screenshot({path:path.join(outdir,'track-b-live-'+width+'.png'),timeout:25000});
    report.checks.push({width,defaultDark:true,allen,cfbOfficialLinks:2,
     dentonPdfCatalog:39,mckinneyPins:mckinney.pins,prosperLevels:prosper.counts,prosperPublicSchoolCodes:prosper.expectedCodes,bellStatus:bell.status,cheekStatus:cheek.status,
-    dallasSourceLayers:3,irvingModule:true,residentialGrants:0,polygonPicker,mobileOverflowPx:sources.overflow});
+    dallasSourceLayers:3,irvingModule:true,residentialGrants:0,polygonPicker,
+    shortlistDirectoryGrades:shortlist.length,hiddenOverlapMouse:overlapMouse,
+    hiddenOverlapKeyboard:overlapKeyboard,mobileOverflowPx:sources.overflow});
    await page.close();
   }
   report.status='PASS';
