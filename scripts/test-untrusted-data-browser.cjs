@@ -38,7 +38,7 @@ const keep=(k,x)=>KEEP.has(k)||typeof x!=='string';
    route.fulfill({contentType:'application/json',body:JSON.stringify(body)});
   });
   await page.route(/nominatim\.openstreetmap\.org/,route=>{seen.add('nominatim');route.fulfill({contentType:'application/json',
-   body:JSON.stringify([{lat:'33.0700',lon:'-96.8200',display_name:'8181 Communications Pkwy, Plano'+PROBE,name:'Office'+PROBE}])})});
+   body:JSON.stringify([{lat:'33.0700',lon:'-96.8200',display_name:'100 Example Pkwy, Plano'+PROBE,name:'Office'+PROBE}])})});
   await page.route(/router\.project-osrm\.org/,async route=>{seen.add('osrm');try{const r=await route.fetch();const j=await r.json();route.fulfill({contentType:'application/json',body:JSON.stringify(poison(j,(k,x)=>typeof x!=='string'||k==='code'))})}catch{route.fulfill({contentType:'application/json',body:'{"code":"Ok","routes":[],"durations":[[0]]}'})}});
   // Parcel service and school finders: real responses, every string poisoned.
   for(const re of [/services2\.arcgis\.com\/uXyoacYrZTPTKD3R/,/portal\.metrostudygis\.com/,/services4\.arcgis\.com\/uBV8NRVfoRJv7qWn/,/static\.friscoisd\.org/]){

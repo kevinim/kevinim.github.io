@@ -5,13 +5,14 @@ const os=require('node:os');
 const path=require('node:path');
 const vm=require('node:vm');
 const test=require('node:test');
+const {containsRetiredWorkplaceAddress}=require('../scripts/retired-workplace-marker.cjs');
 const {sanitizeExtractedAssets,verifyExternalCspIntegrity,safeFiles,validatePreviewOutput}=require('../scripts/build-public-preview.cjs');
 const original=fs.readFileSync('index.html','utf8');
 const originalJs=fs.readFileSync('dashboard-main.js','utf8');
 const safe=sanitizeExtractedAssets(original,originalJs);
 const preview=safe.html+'\n'+safe.js;
 test('public preview removes personal default office and fixed commute sources',()=>{
- assert.equal(/\bJPM\b|JPMorgan|JPM_ADDRESS|jpm-|8181 Communications/i.test(preview),false);
+ assert.equal(/\bJPM|jpm-/i.test(preview)||containsRetiredWorkplaceAddress(preview),false);
  assert.equal(preview.includes("TxBoundedJson.requestJson('./dfw-outside-public.json'"),true);
  assert.equal(/<input id="destination" value=""/.test(preview),true);
  assert.equal(preview.includes('<option value="custom" selected>'),true);
@@ -57,7 +58,7 @@ test('source and sanitized preview remain external-only with strict CSP',()=>{
 test('sanitized public bootstrap is actually transformed and no private original is copied',()=>{
  assert.notEqual(safe.js,originalJs);
  assert.ok(safe.js.length>45000,'Unexpectedly empty sanitized bootstrap');
- assert.equal(/\\bJPM\\b|JPMorgan|JPM_ADDRESS|jpm-|8181 Communications|jpmMinutes/i.test(safe.js),false);
+ assert.equal(/\bJPM|jpm-/i.test(safe.js)||containsRetiredWorkplaceAddress(safe.js),false);
  assert.ok(safe.js.includes("TxBoundedJson.requestJson('./dfw-outside-public.json'"));
  assert.ok(safe.html.includes('./features/area-assessment.js'));
  assert.ok(safe.html.includes('./features/west-dfw/official-finder.js'));

@@ -107,7 +107,7 @@ CFBISD's [official enrollment FAQ](https://www.cfbisd.edu/enrollment-page/freque
 | `tea-ratings-2026.json` | 2,282 TEA DFW-area campus records | 2026 preliminary accountability ratings downloaded Nov 3, 2026; school-ID linked where possible |
 | `nces-locations-2024.json` | 2,213 location records | 2024–25 school address/coordinate reference; coordinates are not proof of current assignment |
 | `dfw-zcta-boundaries.geojson` and `county-scopes.json` | Regional ZIP polygons and county scopes | ZIP statistics boundaries **are not** school attendance boundaries |
-| `jpm-road-times-2026-11-04.json`, `jpm-60min-isochrone-2026-11-04.geojson` | ZIP representative route calculations and 60-minute isochrone | Road network estimates from Nov 4, 2026; **no traffic** or parcel-specific guarantee |
+| Retired personalized commute caches (removed in #137; see #139) | Former ZIP representative route calculations and 60-minute isochrone | Road network estimates from Nov 4, 2026; **no traffic** or parcel-specific guarantee |
 | `prosper-celina-reference-2026.geojson` | 13 partial reference polygons | City of Celina updated September 9, 2026; academic school year **not documented**; **archived only, NOT loaded** |
 | `prosper-attendance-2026.geojson` | **31 full Prosper campus attendance zones** | **Official 2026–27 Infofinder i**: 20 elementary, 7 middle, 4 high; exact school year and identifiers verified. **Live school boundary and address-candidate use after 43/43 official crosschecks** |
 | `plano-official-feeder-reference-2026.json` | 11 official Plano feeder routes | Published page current but academic year not stated; Jackson east/west Coit split |

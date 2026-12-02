@@ -6,6 +6,7 @@ const path=require('node:path');
 const cp=require('node:child_process');
 const crypto=require('node:crypto');
 const gate=require('./public-release-gate.cjs');
+const {containsRetiredWorkplaceAddress}=require('./retired-workplace-marker.cjs');
 const OUTPUT='dist/public-preview';
 function replaceExact(text,needle,replacement,label){
  const pos=text.indexOf(needle);
@@ -104,7 +105,7 @@ function sanitizeIndex(source){
    +'<b>현재 화면은 검토용 공개 프리뷰로 운영 배포가 승인되지 않았습니다.</b></aside>';
  s=replaceExact(s,afterHeader,afterHeader+notice,'public privacy notice placement');
  s=relockSanitizedCsp(s);
- if(/\bjpm\b|JPM|JPMorgan|jpm-|8181 Communications/i.test(s))
+ if(/JPM/i.test(s)||containsRetiredWorkplaceAddress(s))
    throw Error('Personal commute identifier remains in public HTML; review required');
  if(/<input id="destination" value="[^"]+"/.test(s))
    throw Error('A non-empty default commute destination remains');
@@ -132,8 +133,9 @@ function sanitizeExtractedAssets(sourceHtml,sourceJs){
   !sourceJs.includes('const DATA=[')||
   !sourceJs.includes("TxBoundedJson.requestJson('./dfw-outside-public.json'"))
   throw Error('Unexpected source bootstrap; privacy review required');
- const privateTokens=/\bJPM\b|JPMorgan|JPM_ADDRESS|jpm-|8181\s+Communications|\bjpmMinutes\b/i;
- if(privateTokens.test(sourceHtml)||privateTokens.test(sourceJs))
+ const privateTokens=/\bJPM|jpm-/i;
+ if(privateTokens.test(sourceHtml)||privateTokens.test(sourceJs)||
+  containsRetiredWorkplaceAddress(sourceHtml)||containsRetiredWorkplaceAddress(sourceJs))
   throw Error('Unsanitized personalized public source is forbidden');
  if(!/<input id="destination" value=""/.test(sourceHtml)||
   !sourceHtml.includes('<option value="custom" selected>')||

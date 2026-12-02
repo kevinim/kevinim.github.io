@@ -6,6 +6,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const assert=require('node:assert/strict');
 const {verifyExternalCspIntegrity}=require('./build-public-preview.cjs');
+const {containsRetiredWorkplaceAddress}=require('./retired-workplace-marker.cjs');
 const base=path.resolve('dist/public-preview');
 const build=cp.spawnSync(process.execPath,['scripts/build-public-preview.cjs',base],{encoding:'utf8'});
 if(build.status!==0){process.stderr.write('Preview build failed: '+build.stderr.slice(0,650)+'\n');process.exit(1);}
@@ -55,7 +56,7 @@ function walk(dir,rel=''){
 for(const f of walk(base)){
  if(!/\.(?:html|js|json|geojson|css)$/i.test(f))continue;
  const content=fs.readFileSync(path.join(base,f),'utf8');
- assert.equal(/\bJPM\b|JPMorgan|JPM_ADDRESS|\bjpmMinutes\b|jpm-|8181 Communications/i.test(content),false,
+ assert.equal(/\bJPM|jpm-/i.test(content)||containsRetiredWorkplaceAddress(content),false,
   'Personalized office reference remains in bundled file '+f);
  if(/\.html$|\.js$/i.test(f)){
   for(const match of content.matchAll(/(?:\b(?:src|href)=["']\.\/([^"'?#]+)|\bfetch\(["']\.\/([^"'?#]+))/g)){

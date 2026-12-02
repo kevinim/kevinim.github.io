@@ -623,8 +623,8 @@ test('active 2026-27 campus selection excludes 20 officially inactive schools',(
  assert.ok(html.includes('학교 위치 출처:'));
 });
 test('school assignment candidates require precise residential geocoder results',()=>{
- const q='8181 Communications Pkwy, Plano, TX 75024';
- const make=(score,type,zip='75024',region='TX')=>({score,address:'8181 Communications Pkwy, Plano, TX '+zip,location:{x:-96.8,y:33.1},attributes:{Addr_type:type,Postal:zip,Region:region}});
+ const q='1234 Example Ln, Plano, TX 75024';
+ const make=(score,type,zip='75024',region='TX')=>({score,address:'1234 Example Ln, Plano, TX '+zip,location:{x:-96.8,y:33.1},attributes:{Addr_type:type,Postal:zip,Region:region}});
  assert.equal(assessResidentialGeocode(q,make(100,'PointAddress')).usableForSchoolCandidate,true);
  assert.equal(assessResidentialGeocode(q,make(98,'Subaddress')).usableForSchoolCandidate,true);
  assert.equal(assessResidentialGeocode(q,make(100,'StreetAddress')).usableForSchoolCandidate,false);
