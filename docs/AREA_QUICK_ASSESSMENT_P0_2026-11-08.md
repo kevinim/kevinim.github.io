@@ -13,7 +13,7 @@ Replace redundant four top demographic KPI cards **visually** with a small ZIP-l
 | `data/dfw-crime-zip-cities-2023-2025.json` | 310 ZIP overlap profiles / 133 cities; FBI 2023–2025 | Major municipality's 2025 violent/property reports per 100k, **only when >=50% ZIP overlap** and sufficient reporting; otherwise unknown/mixed | City-level police data is **NOT** ZIP/address-level safety. No new P43 map/score |
 | `data/noaa-storm-events-dfw-2024-2025.json` | 90 county/year/category rows, 12 counties, 5 event categories | Selected ZIP's primary county: 2024–25 hail/flood reported event counts | NOAA event reports, not risk probability, non-reporting != safety |
 | `county-scopes.json` | ZIP-to-primary county mapping | Identify NOAA county | Cross-county ZIPs are approximate |
-| `jpm-road-times-2026-11-04.json` | 292 ZIP representative point road times | Show only when user-selected destination exactly equals cached JPM Plano destination | OSRM/OSM, retrieved 2026-11-04, excludes traffic |
+| Retired workplace road-time cache (removed in #137) | 292 ZIP representative point road times | Show only when user-selected destination exactly equals the cached workplace destination (retired in #137) | OSRM/OSM, retrieved 2026-11-04, excludes traffic |
 | `data/phase2a-fema-nri-dfw-2025.geojson` | 2025 NRI tract-level map already in app | **Map navigation only**; this P0 UI does not generate a risk score from tract geometry | Census tract risk is not address/parcel flood designation; dataset's feature count not reverified in this audit |
 | NFHL on-demand query / existing school maps | Live providers and historical reference geometry | Keep unchanged; only turn on existing map layers through user click | Network/provider data may differ from repo snapshot |
 
@@ -22,7 +22,7 @@ Replace redundant four top demographic KPI cards **visually** with a small ZIP-l
 - Major-city FBI summary requires municipality coverage share >= 50% and outside-city coverage < 50%. Otherwise label mixed/unknown; never translate missing rates into safe/low.
 - NOAA counts cannot be mapped to an individual ZIP or property; they are reported for the *primary county*. Zero reported is not zero risk.
 - Existing FEMA/NFHL and school boundary source labels and toggles are not modified.
-- Commute static baseline applies **only** to the exact cached JPM office; for other destinations the user must use route calculations.
+- Commute static baseline applies **only** to the exact cached workplace destination (retired in #137); for other destinations the user must use route calculations.
 - No composite danger rating; no “safe”/“good school” claims; no rent, purchase cost, HOA or insurance calculation.
 
 ## UI and regression requirements

@@ -2,6 +2,8 @@
 // Read-only audit against the LIVE GitHub Pages origin. No house/workplace
 // address is sent; no page state is mutated. Never print old file contents.
 import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+const {containsRetiredWorkplaceAddress}=createRequire(import.meta.url)('./retired-workplace-marker.cjs');
 
 const ORIGIN='https://kevinim.github.io';
 const retired=[
@@ -27,12 +29,14 @@ async function main(){
  assert.match(html,/<input\s+id="destination"\s+value=""/);
  assert.match(html,/<option\s+value="custom"\s+selected>/);
  assert.match(html,/id="oneHourOverlay"\s+hidden\s+disabled/);
- assert.doesNotMatch(html,/JPM_ADDRESS|jpmMinutes|8181\s+Communications/i);
+ assert.doesNotMatch(html,/JPM_ADDRESS|jpmMinutes/i);
+ assert.equal(containsRetiredWorkplaceAddress(html),false);
  const source=await get('/dashboard-main.js',true);
  assert.equal(source.status,200,'public JS missing');
  const code=await source.text();
  assert.ok(code.length>40000,'unexpectedly tiny JS response');
- assert.doesNotMatch(code,/JPM_ADDRESS|jpmMinutes|jpm-(?:road-times|60min-isochrone|outside-dfw)|8181\s+Communications/i);
+ assert.doesNotMatch(code,/JPM_ADDRESS|jpmMinutes|jpm-(?:road-times|60min-isochrone|outside-dfw)/i);
+ assert.equal(containsRetiredWorkplaceAddress(code),false);
  const results=[];
  for(const entry of retired){
   const plain=await get(entry.path);

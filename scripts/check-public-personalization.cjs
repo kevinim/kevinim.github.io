@@ -3,12 +3,13 @@
 // Run: node scripts/check-public-personalization.cjs [directory]
 const fs = require('node:fs');
 const path = require('node:path');
+const {containsRetiredWorkplaceAddress} = require('./retired-workplace-marker.cjs');
 const root = path.resolve(process.argv[2] || '.');
 const checks = [
   {name:'personalized office preset', re:/\bJPM_ADDRESS\b|<option\s+value=["']jpm["']|\bjpm\s*:\s*JPM_ADDRESS/i},
   {name:'precomputed personal commute dataset', re:/jpm-(?:60min-isochrone|road-times|outside-dfw)/i},
   {name:'precomputed personal commute field', re:/\bjpmMinutes\b/i},
-  {name:'personal office address', re:/8181\s+Communications\s+(?:Pkwy|Parkway)/i}
+  {name:'personal office address', test:containsRetiredWorkplaceAddress}
 ];
 const findings = [];
 const excluded = new Set(['.git','node_modules','.cache','coverage']);
@@ -28,7 +29,7 @@ function walk(dir, rel = '') {
     const file = path.join(dir,entry.name);
     if (fs.statSync(file).size > 8*1024*1024) continue;
     const content = fs.readFileSync(file,'utf8');
-    for (const check of checks) if (check.re.test(content)) findings.push({file:name,category:check.name});
+    for (const check of checks) if (check.re ? check.re.test(content) : check.test(content)) findings.push({file:name,category:check.name});
   }
 }
 walk(root);

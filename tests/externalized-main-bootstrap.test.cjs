@@ -5,6 +5,7 @@ const fs=require('node:fs');
 const cp=require('node:child_process');
 const path=require('node:path');
 const crypto=require('node:crypto');
+const {containsRetiredWorkplaceAddress}=require('../scripts/retired-workplace-marker.cjs');
 const root=path.resolve(__dirname,'..');
 const show=(sha,file)=>cp.execFileSync('git',['show',sha+':'+file],{cwd:root,encoding:'utf8'});
 // Pin reviewed main BEFORE the intentional privacy removal. This guards
@@ -120,7 +121,7 @@ function replacePatternOnce(source,re,to){
  return source.replace(re,to);
 }
 function expectedPublicHtml(source){
- let s=replaceOnce(source,'<option value="jpm">JPMorgan Chase · Plano</option>','');
+ let s=replacePatternOnce(source,/<option value="jpm">[^<]*<\/option>/,'');
  s=replaceOnce(s,'<option value="custom">다른 주소 직접 입력</option>',
   '<option value="custom" selected>다른 주소 직접 입력</option>');
  s=replacePatternOnce(s,/<input id="destination" value="[^"]*"/,
@@ -557,7 +558,9 @@ test('strict script CSP preserved exactly and personal office artifacts absent',
  assert.ok(newCsp.includes("script-src 'self' https://unpkg.com;"));
  assert.doesNotMatch(newCsp,/unsafe-eval|'sha256-/);
  const all=html+'\n'+js;
- assert.doesNotMatch(all,/\bJPM\b|JPMorgan|JPM_ADDRESS|jpm-|8181\s+Communications|\bjpmMinutes\b/i);
+ assert.doesNotMatch(all,/\bJPM|jpm-/i);
+ assert.equal(containsRetiredWorkplaceAddress(all),false);
+ assert.equal(containsRetiredWorkplaceAddress(old+oldJs),true,'hash detector must still recognize the retired baseline value');
  assert.match(html,/<input id="destination" value=""/);
  assert.ok(html.includes('id="oneHourOverlay" hidden disabled'));
  assert.ok(js.includes("TxBoundedJson.requestJson('./dfw-outside-public.json'"));

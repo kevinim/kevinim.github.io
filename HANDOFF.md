@@ -28,7 +28,7 @@ The 2026-11-09 addition of 18 adjacent ISD links to 11 existing registry entries
 1. Read `BOUNDARIES.md` and the active school-data provenance and test files first. Current school assignment is a primary feature.
 2. Inspect **current** GitHub branches, open PRs, deployments, and production regressions. At the time of this note, PR #53 (`refactor/district-registry-20261107`) was open; do not assume its current status.
 3. Address outstanding P0 regressions (especially **Allen schools/markers disappearing or showing 0 results**) before adding new map layers. Earlier fixes/tests did not always prevent production recurrence. Verify the deployed site, not only unit tests.
-4. Existing commute datasets and hazard modules (`jpm-road-times-2026-11-04.json`, `jpm-60min-isochrone-2026-11-04.geojson`, `phase2a-fema-hazards.js`, `phase2a-nfhl-flood.js`) should be examined before extending or duplicating logic.
+4. Existing hazard modules (`phase2a-fema-hazards.js`, `phase2a-nfhl-flood.js`; the former personalized commute caches were removed in #137, see #139) should be examined before extending or duplicating logic.
 5. P40–P43 below are **proposed work labels**, not proof that GitHub issues, PRs, or implementation branches exist. Check for naming collisions before registering.
 
 ## 1. Approved goals and order

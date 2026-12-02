@@ -13,7 +13,7 @@ Review date: 2026-11-09. This integration supersedes the stale conflicting boots
 
 Never copy the raw `dashboard-main.js` to `dist/public-preview`. The public preview build uses a validated in-memory reconstruction of the old hash-locked inline bootstrap **only while running the existing fail-closed sanitizer**. It then extracts the independently sanitized JS into `dist/public-preview/dashboard-main.js` and strips the temporary SHA token, producing a separately verified external-only CSP.
 
-Existing office preset, fixed commute cache, personal 60-minute isochrone, provider data, and office-centric external requests are removed. The sanitized output must contain no JPM/office references. Unrecognized source shape, unexpected CSP directives or extra executable inline script abort the build. New source code is not a permission to publish the preview.
+Existing office preset, fixed commute cache, personal 60-minute isochrone, provider data, and office-centric external requests are removed. The sanitized output must contain no employer/office references. Unrecognized source shape, unexpected CSP directives or extra executable inline script abort the build. New source code is not a permission to publish the preview.
 
 **Public Production release remains blocked** by the existing five explicit attestations (family/private source isolation, vendor terms, GIS/data license, live browser signoff, owner signoff). This PR changes the existing GitHub Pages static app only after review; it does not provision Cloudflare family UAT, new accounts or a public Prod environment.
 

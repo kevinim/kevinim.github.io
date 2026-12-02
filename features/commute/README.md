@@ -4,7 +4,7 @@
 
 ## Existing assets to re-use
 - `index.html` contains the destination chooser, ZIP / selected-home OSRM driving route/road-network time, and saved commute overview.
-- `jpm-road-times-2026-11-04.json` is traffic-free representative ZIP road time (not actual morning/PM conditions).
+- The former precomputed workplace road-time cache was removed in #137 (see #139); use live route calculation for any destination.
 - Do not duplicate or replace these modules; add UI later after Claude's concurrent layout work finishes and the latest main is rechecked.
 
 ## Core calculator
