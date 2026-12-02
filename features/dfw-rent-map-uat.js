@@ -1,12 +1,16 @@
 'use strict';
-/* Separate, opt-in rent-map exploration UAT. Does not call rental APIs. */
+/* Rent search panel (main flow). Builds Redfin links only; no rental APIs,
+   automated listing collection or listing storage. Filters persist in this browser only. */
 (function () {
   const preview=/\/rent-map-uat\.html$/i.test(location.pathname);
   if(!preview&&!/(?:\/|\/index\.html)$/i.test(location.pathname))return;
   const core=window.DfwRentMapUatCore;
   if (!core) return;
   const $=id=>document.getElementById(id);
-  const state={referenceLayer:null,referenceVisible:false,ready:false};
+  const state={referenceLayer:null,referenceVisible:false,ready:false,storage:null,restoring:false};
+  const TEXT_IDS=['rentMapMinPrice','rentMapMaxPrice','rentMapMinBeds','rentMapMaxBeds','rentMapMinBaths'];
+  const CHECK_IDS={dogs:'rentMapDogs',cats:'rentMapCats',parking:'rentMapParking',laundry:'rentMapLaundry',
+    furnished:'rentMapFurnished',pool:'rentMapPool',ac:'rentMapAC',dishwasher:'rentMapDishwasher'};
   function getMap() {
     try { return typeof map !== 'undefined' && map && typeof map.setView==='function' ? map : null; }
     catch (_) { return null; }
@@ -63,6 +67,77 @@
         ' · Redfin에서 실제 검색 조건을 확인하세요.');
     }
     $('rentMapNoListings').textContent='가격은 월 렌트 기준입니다. 결과와 필터 적용 여부는 Redfin에서 확인하세요. 이 지도에는 실시간 매물 핀이 없습니다.';
+    // Persist only valid filters; an invalid edit keeps the last valid saved set.
+    if(!error&&!state.restoring)core.saveRentFilters(state.storage,filters);
+    updateSchoolLink();
+  }
+  function restoreFilters() {
+    const f=core.loadRentFilters(state.storage);
+    state.restoring=true;
+    try{
+      const set=(id,v)=>{const n=$(id);if(n)n.value=v===null||v===undefined?'':String(v);};
+      set('rentMapMinPrice',f.minPrice);set('rentMapMaxPrice',f.maxPrice);
+      set('rentMapMinBeds',f.minBeds);set('rentMapMaxBeds',f.maxBeds);set('rentMapMinBaths',f.minBaths);
+      for(const [key,id] of Object.entries(CHECK_IDS)){const n=$(id);if(n)n.checked=f[key]===true;}
+      if(!core.isEmptyFilters(f)){const more=document.querySelector('#rentMapUatPanel .rent-map-more');
+        if(more&&(f.minBaths!==null||Object.keys(CHECK_IDS).some(k=>f[k])))more.open=true;}
+    }finally{state.restoring=false;}
+    return !core.isEmptyFilters(f);
+  }
+  function homeZipList() {
+    try{
+      if(typeof home==='undefined'||!home||!Array.isArray(home.ll)||typeof homeZipMatches!=='function')return [];
+      return homeZipMatches(home.ll).map(d=>d.z);
+    }catch(_){return [];}
+  }
+  // Mirrors the canonical address panel (#homeAssignmentPriority) rather than
+  // re-deriving assignment, so every fail-closed exception stays authoritative.
+  function prioritySnapshot() {
+    const panel=$('homeAssignmentPriority');
+    const hidden=!panel||panel.hidden;
+    const schools=hidden?[]:[...panel.querySelectorAll('#homeAssignmentPrioritySchools .home-assignment-school')].map(card=>({
+      name:card.querySelector('.home-school-main strong')?.textContent||'',
+      detail:[...card.querySelectorAll('.home-school-chip')].map(c=>c.textContent.trim()).filter(Boolean).join(' · ')
+    }));
+    return {hidden,schools,status:hidden?'':($('homeAssignmentPriorityStatus')?.textContent||'')};
+  }
+  function updateSchoolLink() {
+    const box=$('rentSchoolLink');
+    if(!box)return;
+    let homePresent=false;
+    try{homePresent=typeof home!=='undefined'&&!!home;}catch(_){}
+    const snap=prioritySnapshot();
+    const model=core.rentSchoolLinkModel({selectedZip:selectedZip(),homePresent,homeZips:homeZipList(),
+      priorityHidden:snap.hidden,priorityStatus:snap.status,schools:snap.schools});
+    box.dataset.state=model.state;
+    $('rentSchoolLinkTitle').textContent=model.title;
+    $('rentSchoolLinkDetail').textContent=model.detail;
+    const list=$('rentSchoolLinkSchools');
+    list.replaceChildren();
+    for(const sc of model.schools){
+      const li=el('li');li.appendChild(el('strong','',sc.name));
+      if(sc.detail)li.appendChild(el('small','',sc.detail));
+      list.appendChild(li);
+    }
+    list.hidden=!model.schools.length;
+    $('rentSchoolLinkFinder').textContent='⚠ '+model.finderNote+' · 렌트 조건은 학교 배정과 무관';
+    const go=$('rentSchoolLinkGo');
+    go.textContent=model.state==='no-address'||model.state==='zip-mismatch'?'매물 주소 입력하러 가기':'주소별 배정 패널 보기';
+  }
+  function goToAddressOrAssignment() {
+    const panel=$('homeAssignmentPriority');
+    if(panel&&!panel.hidden&&$('rentSchoolLink')?.dataset.state!=='zip-mismatch'){
+      panel.scrollIntoView({behavior:'smooth',block:'start'});return;
+    }
+    const input=$('homeAddress');
+    if(input){input.scrollIntoView({behavior:'smooth',block:'center'});input.focus({preventScroll:true});}
+  }
+  function ensureSchoolLinkStyles() {
+    if(document.querySelector('link[data-rent-school-link-css]'))return;
+    const css=document.createElement('link');
+    css.rel='stylesheet';css.href='./features/rent-school-link.css?v=1';
+    css.dataset.rentSchoolLinkCss='1';
+    document.head.appendChild(css);
   }
   function setScopeNote(m) {
     $('rentMapMapScale').textContent=core.mapScaleLabel(m.getZoom());
@@ -138,10 +213,18 @@
       '<label><input id="rentMapDishwasher" type="checkbox">식기세척기</label>'+
       '</div></div></details>'+
       '<button id="rentMapResetFilters" class="rent-map-reset" type="button">필터 초기화</button></div>'+
+      '<p id="rentMapFilterPersist" class="rent-map-persist">필터는 이 브라우저에만 저장되어 새로고침 후에도 유지됩니다. 주소·ZIP·매물은 저장하지 않습니다.</p>'+
       '<p id="rentMapFilterStatus" class="rent-map-filter-status" role="status" aria-live="polite"></p>'+
       '<div class="rent-map-search-actions"><a id="rentMapHouses" target="_blank" rel="noopener noreferrer" href="https://www.redfin.com/rentals">단독주택 렌트</a>'+
       '<a id="rentMapApartments" target="_blank" rel="noopener noreferrer" href="https://www.redfin.com/rentals">아파트 렌트</a></div>'+
       '<small id="rentMapNoListings">실제 매물은 원본에서 확인합니다.</small></div></div>'+
+      '<section id="rentSchoolLink" class="rent-school-link" data-state="no-zip" aria-labelledby="rentSchoolLinkHeading">'+
+      '<div class="rent-school-link-head"><h3 id="rentSchoolLinkHeading">이 ZIP + 이 렌트 조건 → 배정 초·중·고</h3>'+
+      '<button id="rentSchoolLinkGo" type="button">매물 주소 입력하러 가기</button></div>'+
+      '<div role="status" aria-live="polite"><strong id="rentSchoolLinkTitle" class="rent-school-link-title">확인 중</strong>'+
+      '<p id="rentSchoolLinkDetail" class="rent-school-link-detail"></p>'+
+      '<ul id="rentSchoolLinkSchools" class="rent-school-link-schools" hidden></ul></div>'+
+      '<p id="rentSchoolLinkFinder" class="rent-school-link-finder"></p></section>'+
       '<p id="rentMapStatus" class="rent-map-status" role="status" aria-live="polite">도시를 누르면 지도 중심이 이동합니다. ZIP 선택은 지도나 지역 선택 메뉴에서 변경하세요.</p>'+
       '<p class="rent-map-source">참고 기준점은 개인 주소나 시설의 정확한 지점이 아닌 주변 지역 표시입니다. Redfin 매물은 별도 사이트에서 제공하며 자동 수집·삽입·동기화하지 않습니다.</p>';
     const nav=panel.querySelector('#rentMapFocus');
@@ -155,21 +238,30 @@
     panel.querySelector('#rentMapFilters').addEventListener('input',updateSearchLinks);
     panel.querySelector('#rentMapFilters').addEventListener('change',updateSearchLinks);
     panel.querySelector('#rentMapResetFilters').addEventListener('click',()=>{
-      for(const id of ['rentMapMinPrice','rentMapMaxPrice','rentMapMinBeds','rentMapMaxBeds','rentMapMinBaths'])$(id).value='';
-      for(const id of ['rentMapDogs','rentMapCats','rentMapParking','rentMapLaundry','rentMapFurnished','rentMapPool','rentMapAC','rentMapDishwasher'])$(id).checked=false;
+      for(const id of TEXT_IDS)$(id).value='';
+      for(const id of Object.values(CHECK_IDS))$(id).checked=false;
+      core.clearRentFilters(state.storage);
       updateSearchLinks();
     });
+    panel.querySelector('#rentSchoolLinkGo').addEventListener('click',goToAddressOrAssignment);
+    ensureSchoolLinkStyles();
     mapBox.before(panel);
+    state.storage=core.browserStorage();
+    const restored=restoreFilters();
     $('zipSelect')?.addEventListener('change',updateSearchLinks);
     const zipLabel=$('k-zip'),areaLabel=$('k-area');
     if(window.MutationObserver&&zipLabel) {
       const observer=new MutationObserver(updateSearchLinks);
       observer.observe(zipLabel,{childList:true,subtree:true,characterData:true});
       if(areaLabel)observer.observe(areaLabel,{childList:true,subtree:true,characterData:true});
+      const priority=$('homeAssignmentPriority');
+      if(priority)new MutationObserver(updateSchoolLink).observe(priority,
+        {attributes:true,attributeFilter:['hidden'],childList:true,subtree:true,characterData:true});
     }
     m.on('zoomend',()=>setScopeNote(m));
     setScopeNote(m);
     updateSearchLinks();
+    if(restored)$('rentMapStatus').textContent='이 브라우저에 저장된 렌트 필터를 불러왔습니다. 필터 초기화로 지울 수 있습니다.';
     state.ready=true;
     window.__rentMapUatReady=true;
   }
@@ -181,7 +273,7 @@
       addUI(m);return;
     }
     if(++attempts<100)setTimeout(boot,250);
-    else console.warn('Rent map UAT: dashboard map did not initialize');
+    else console.warn('Rent search panel: dashboard map did not initialize');
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});
   else boot();

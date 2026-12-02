@@ -92,3 +92,69 @@ test('approved production and noindex UAT share a vetted rental search module',(
  assert.ok(!/localStorage|sessionStorage|document\.cookie|fetch\s*\(/.test(code));
  assert.ok(!/rentcast|api\.redfin|scrap/i.test(code));
 });
+function memoryStorage(){
+ const m=new Map();
+ return {map:m,getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)};
+}
+test('rental filters persist all 13 fields in browser storage and default to empty',()=>{
+ const st=memoryStorage();
+ assert.deepEqual(core.loadRentFilters(st),core.emptyFilters(),'no saved state -> empty filters');
+ assert.equal(core.isEmptyFilters(core.loadRentFilters(st)),true);
+ const all={minPrice:'1800',maxPrice:'3200',minBeds:'3',maxBeds:'4',minBaths:'2',dogs:true,cats:true,parking:true,
+  laundry:true,furnished:true,pool:true,ac:true,dishwasher:true};
+ assert.equal(core.saveRentFilters(st,all),true);
+ const saved=JSON.parse(st.getItem(core.FILTER_KEY));
+ assert.deepEqual(Object.keys(saved).sort(),[...core.FILTER_FIELDS].sort(),'exactly the 13 filters are stored');
+ assert.ok(!/zip|address|listing|75\d{3}/i.test(st.getItem(core.FILTER_KEY)),'no ZIP/address/listing persisted');
+ const restored=core.loadRentFilters(st);
+ // Reload round-trip produces the identical Redfin deep link with all 13 filters.
+ assert.equal(core.redfinUrl('75093','houses',restored),core.redfinUrl('75093','houses',all));
+ assert.equal(core.redfinUrl('75093','houses',restored),
+  'https://www.redfin.com/zipcode/75093/rentals/filter/property-type=house,min-price=1.8k,max-price=3.2k,min-beds=3,max-beds=4,min-baths=2,has-pool,dogs-allowed,cats-allowed,air-conditioning,washer-dryer-in-unit,has-dishwasher,has-parking,is-furnished');
+ core.saveRentFilters(st,core.emptyFilters());
+ assert.equal(st.getItem(core.FILTER_KEY),null,'clearing all filters removes the key');
+});
+test('corrupt or hostile saved filters fall back to empty instead of building a link',()=>{
+ for(const raw of ['{bad json','[]','null','"x"','{"minPrice":"1000,has-pool"}','{"minPrice":99999999}','{"minBeds":4,"maxBeds":2}','{"minBaths":0.5}']){
+  const st=memoryStorage();st.setItem(core.FILTER_KEY,raw);
+  const f=core.loadRentFilters(st);
+  assert.equal(core.isEmptyFilters(f),true,raw);
+  assert.equal(core.redfinUrl('75093','houses',f),'https://www.redfin.com/zipcode/75093/houses-for-rent');
+ }
+ assert.equal(core.saveRentFilters(null,{minPrice:'1'}),false,'no storage available is a safe no-op');
+ const throwing={getItem(){throw new Error('denied')},setItem(){throw new Error('quota')},removeItem(){throw new Error('x')}};
+ assert.deepEqual(core.loadRentFilters(throwing),core.emptyFilters());
+ assert.equal(core.saveRentFilters(throwing,{minPrice:'1'}),false);
+ assert.throws(()=>core.normalizeRentalFilters({minPrice:'1',maxPrice:'0'}),RangeError);
+});
+test('rent -> school link is fail-closed: a ZIP alone never names a school',()=>{
+ const schools=[{name:'Example Elementary',detail:'초등'},{name:'Example Middle',detail:'중등'},{name:'Example High',detail:'고등'}];
+ const noAddr=core.rentSchoolLinkModel({selectedZip:'75093',homePresent:false,schools});
+ assert.equal(noAddr.state,'no-address');assert.deepEqual(noAddr.schools,[]);
+ assert.match(noAddr.detail,/ZIP만으로는 배정 초·중·고를 정할 수 없습니다/);
+ assert.equal(core.rentSchoolLinkModel({selectedZip:'',homePresent:true,homeZips:['75093'],schools}).state,'no-zip');
+ const mismatch=core.rentSchoolLinkModel({selectedZip:'75093',homePresent:true,homeZips:['75024'],schools});
+ assert.equal(mismatch.state,'zip-mismatch');assert.deepEqual(mismatch.schools,[]);
+ for(const homeZips of [[],['75093','75024'],['bad']])
+  assert.equal(core.rentSchoolLinkModel({selectedZip:'75093',homePresent:true,homeZips,schools}).state,'zip-unknown');
+ const withheld=core.rentSchoolLinkModel({selectedZip:'75093',homePresent:true,homeZips:['75093'],priorityHidden:true,schools});
+ assert.equal(withheld.state,'withheld');assert.deepEqual(withheld.schools,[]);
+ assert.equal(core.rentSchoolLinkModel({selectedZip:'75093',homePresent:true,homeZips:['75093'],schools:[]}).state,'withheld');
+ const ok=core.rentSchoolLinkModel({selectedZip:'75093',homePresent:true,homeZips:['75093'],priorityStatus:'GIS 후보 · 배정 미인증',schools});
+ assert.equal(ok.state,'mirrored');assert.equal(ok.schools.length,3);
+ assert.equal(ok.title,'GIS 후보 · 배정 미인증','status text is mirrored verbatim from the address panel');
+ for(const m of [noAddr,mismatch,withheld,ok])assert.match(m.finderNote,/공식 학군 Finder/);
+});
+test('rent panel UI keeps storage behind core helpers and mirrors the canonical assignment panel',()=>{
+ const ui=fs.readFileSync('features/dfw-rent-map-uat.js','utf8');
+ const coreSrc=fs.readFileSync('features/dfw-rent-map-uat-core.js','utf8');
+ assert.ok(!/localStorage|sessionStorage|indexedDB|document\.cookie|sendBeacon|fetch\s*\(/.test(ui),'UI never touches storage directly');
+ assert.ok(!/sessionStorage|indexedDB|document\.cookie|sendBeacon|fetch\s*\(/.test(coreSrc));
+ assert.equal((coreSrc.match(/localStorage/g)||[]).length,2,'single guarded localStorage accessor');
+ assert.match(coreSrc,/const FILTER_KEY='tx-dashboard-rent-filters-v1'/);
+ assert.match(ui,/homeAssignmentPriority/);
+ assert.match(ui,/rentSchoolLinkModel/);
+ assert.ok(!/schoolAssignmentFor|resolveAssignment|DISTRICT_REGISTRY/.test(ui),'no second assignment engine in the rent panel');
+ assert.ok(!/innerHTML\s*=\s*[^'"]*(?:sc\.|model\.|snap\.)/.test(ui),'mirrored school text is never written as HTML');
+ assert.ok(!/\bUAT\b/.test(ui.replace(/DfwRentMapUatCore|__rentMapUatReady|rentMapUatPanel|MAP & RENTALS · UAT|rent-map-uat|DFW 지도 방향 및 렌트 검색 UAT/g,'')),'no stray UAT label outside the noindex preview branch');
+});

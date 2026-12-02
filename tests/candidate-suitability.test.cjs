@@ -108,7 +108,7 @@ test('UI retains original map navigation, in-memory data, CSP-safe stylesheet an
 });
 
 
-test('rental and photos are transient self-reports, not verified home rankings',()=>{
+test('rental and photos are self-reports, not verified home rankings',()=>{
  const {parseCandidateRent,updateCandidateHousing,housingCandidateFact}=require('../candidate-compare.js');
  const base=[home('A'),home('B')];
  assert.equal(housingCandidateFact(base[0]).state,'unknown');
@@ -128,6 +128,7 @@ test('rental and photos are transient self-reports, not verified home rankings',
  assert.equal(fact(signals,'housing').state,'entered');
  assert.equal(orderedCandidateSuitability(signals,'housing')[0].id,'housing');
  const source=fs.readFileSync(path.join(root,'candidate-compare.js'),'utf8');
+ // Persistence is isolated in features/candidate-store.js (explicit add/edit only).
  assert.doesNotMatch(source,/localStorage|sessionStorage|sendBeacon|XMLHttpRequest/);
  assert.match(source,/housingExpanded/);
  assert.match(source,/data-candidate-photos/);
@@ -142,4 +143,53 @@ test('first paint defers comparison stylesheet until a candidate exists',()=>{
  const paint=source.slice(end),empty=paint.indexOf('if (!comparisons.length)');
  const load=paint.indexOf('ensureCandidateSuitabilityStyles();');
  assert.ok(empty>=0&&load>empty&&load<paint.indexOf('const expanded='));
+});
+
+test('deposit, fees and fee-inclusion never fabricate a monthly total',()=>{
+ const m=require('../candidate-compare.js');
+ assert.equal(m.parseCandidateDeposit('0'),0);
+ assert.equal(m.parseCandidateDeposit('60001'),null);
+ assert.equal(m.parseCandidateFees('5001'),null);
+ assert.equal(m.parseCandidateFeesIncluded('maybe'),null);
+ assert.deepEqual(m.candidateMonthlyTotal({}),{total:null,reason:'월세 미입력'});
+ assert.equal(m.candidateMonthlyTotal({monthlyRent:2400}).total,null,'unknown fee arrangement is not $0');
+ assert.equal(m.candidateMonthlyTotal({monthlyRent:2400,feesIncluded:'separate'}).total,null,'separate fees need an amount');
+ assert.equal(m.candidateMonthlyTotal({monthlyRent:2400,feesIncluded:'separate',monthlyFees:150}).total,2550);
+ assert.equal(m.candidateMonthlyTotal({monthlyRent:2400,feesIncluded:'included',monthlyFees:150}).total,2400);
+ let items=[home('A')];
+ for(const [k,v] of [['monthlyRent','2400'],['deposit','2400'],['feesIncluded','separate'],['monthlyFees','150']])
+  items=m.updateCandidateHousing(items,0,k,v);
+ const f=m.housingCandidateFact(items[0]);
+ assert.equal(f.state,'entered');
+ assert.match(f.value,/월세 \$2,400/);assert.match(f.value,/관리비 별도 \$150/);
+ assert.match(f.value,/월 합계 \$2,550/);assert.match(f.value,/보증금 \$2,400/);
+ assert.match(m.housingCandidateFact(home('B')).value,/관리비 포함 여부 미확인/);
+});
+test('candidate store keeps 3 candidates across reload but never stores assignment state',()=>{
+ const store=require('../features/candidate-store.js');
+ const mem=new Map(),st={getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k)};
+ const mk=(i)=>({address:i+' Example Rd, Plano, TX 75093',typedAddress:i+' Example Rd Apt 1, Plano, TX',ll:[33.05+i/1000,-96.8],
+  geocodeQuality:{usableForSchoolCandidate:true,reason:null,score:98,matchType:'PointAddress',matchedZip:'75093',extra:'x'},
+  parcel:{status:'matched',owner:'should not persist'},officialReview:{status:'confirmed'},officialDraft:{x:1},
+  assignment:{status:'current',features:[{properties:{school:'Stale Elementary'}}]},
+  travelMinutes:{commute:'25',church:'abc'},homeNotes:{monthlyRent:2400,deposit:'2400',monthlyFees:'150',feesIncluded:'separate',photosReviewed:true}});
+ assert.equal(store.save([mk(1),mk(2),mk(3),mk(4)],st),true);
+ const raw=mem.get(store.KEY);
+ assert.ok(!/Stale Elementary|should not persist|confirmed|assignment/.test(raw),'no school/parcel/review state persisted');
+ const loaded=store.load(st);
+ assert.equal(loaded.length,3,'max 3 candidates');
+ assert.equal(loaded[0].typedAddress,'1 Example Rd Apt 1, Plano, TX','typed address kept for apartment-split fail-closed checks');
+ assert.equal(loaded[0].parcel,null);assert.equal(loaded[0].officialReview,null);assert.equal(loaded[0].assignment,undefined);
+ assert.deepEqual(loaded[0].travelMinutes,{commute:25,church:null,ballet:null});
+ assert.deepEqual(loaded[0].homeNotes,{monthlyRent:2400,deposit:2400,monthlyFees:150,feesIncluded:'separate',photosReviewed:true});
+ assert.equal(loaded[0].geocodeQuality.extra,undefined);
+ for(const bad of ['{x','{}','[{"address":"","ll":[33,-96.8]}]','[{"address":"x","ll":[0,0]}]','[{"address":"x","ll":["33","-96"]}]'])
+  {mem.set(store.KEY,bad);assert.deepEqual(store.load(st),[],bad);}
+ store.save([mk(1),{...mk(1),address:' 1 example rd, plano, tx 75093 '}],st);
+ assert.equal(store.load(st).length,1,'duplicate addresses collapse');
+ store.save([],st);assert.equal(mem.has(store.KEY),false,'empty list removes the key');
+ store.save([mk(1)],st);store.clear(st);assert.equal(mem.has(store.KEY),false);
+ const src=fs.readFileSync(path.join(root,'features/candidate-store.js'),'utf8');
+ assert.doesNotMatch(src,/sessionStorage|indexedDB|document\.cookie|sendBeacon|fetch\s*\(|XMLHttpRequest|console\./);
+ assert.match(src,/const KEY = 'tx-dashboard-candidates-v1'/);
 });

@@ -108,6 +108,20 @@ function audit(root=ROOT){
    errors.push('theme storage policy changed: inspect before permitting persistence');
   }
  }
+ // 2026-12-02: two reviewed browser-local stores. Any key/scope drift fails.
+ const localStores=[
+  ['features/candidate-store.js',"const KEY = 'tx-dashboard-candidates-v1'",['parcel: null, officialReview: null, officialDraft: null']],
+  ['features/dfw-rent-map-uat-core.js',"const FILTER_KEY='tx-dashboard-rent-filters-v1'",['FILTER_FIELDS']]
+ ];
+ for(const [file,keyDecl,required] of localStores){
+  const absolute=path.join(root,file);
+  if(!fs.existsSync(absolute)){errors.push('missing reviewed local store '+file);continue;}
+  const source=fs.readFileSync(absolute,'utf8');
+  if(!source.includes(keyDecl)||!required.every(x=>source.includes(x)))
+   errors.push(file+': local storage policy changed: inspect before permitting persistence');
+  if(/\b(?:sessionStorage|indexedDB|document\.cookie|navigator\.sendBeacon)\b|\bfetch\s*\(/.test(source))
+   errors.push(file+': local store must not use other persistence or network APIs');
+ }
  const index=path.join(root,'index.html');
  if(fs.existsSync(index)){
   const html=fs.readFileSync(index,'utf8');

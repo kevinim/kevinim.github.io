@@ -10,6 +10,11 @@ on:
       - 'tests/dfw-rent-map-uat.test.cjs'
       - 'tests/dfw-area-explorer-uat.test.cjs'
       - 'scripts/test-rent-map-uat-browser.cjs'
+      - 'scripts/test-rent-persistence-browser.cjs'
+      - 'candidate-compare.js'
+      - 'features/candidate-store.js'
+      - 'features/rent-school-link.css'
+      - 'tests/candidate-suitability.test.cjs'
       - '.github/workflows/verify-rent-map-uat.yml'
   push:
     branches: [main]
@@ -21,6 +26,11 @@ on:
       - 'tests/dfw-rent-map-uat.test.cjs'
       - 'tests/dfw-area-explorer-uat.test.cjs'
       - 'scripts/test-rent-map-uat-browser.cjs'
+      - 'scripts/test-rent-persistence-browser.cjs'
+      - 'candidate-compare.js'
+      - 'features/candidate-store.js'
+      - 'features/rent-school-link.css'
+      - 'tests/candidate-suitability.test.cjs'
       - '.github/workflows/verify-rent-map-uat.yml'
 concurrency:
   group: tx-ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
@@ -43,7 +53,9 @@ jobs:
           node --check features/dfw-rent-map-uat.js
           node --check features/dfw-area-explorer-uat-core.js
           node --check features/dfw-area-explorer-uat.js
-          node --test tests/dfw-rent-map-uat.test.cjs tests/dfw-area-explorer-uat.test.cjs
+          node --check features/candidate-store.js
+          node --check candidate-compare.js
+          node --test tests/dfw-rent-map-uat.test.cjs tests/dfw-area-explorer-uat.test.cjs tests/candidate-suitability.test.cjs
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -69,3 +81,7 @@ jobs:
         env:
           NODE_PATH: rent-map-browser-tmp/node_modules
         run: node scripts/test-rent-map-uat-browser.cjs
+      - name: Rent filters + candidates survive reload; rent->school link stays fail-closed
+        env:
+          NODE_PATH: rent-map-browser-tmp/node_modules
+        run: node scripts/test-rent-persistence-browser.cjs

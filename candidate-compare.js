@@ -14,17 +14,44 @@ function parseCandidateRent(value){
  if(value===null||value===undefined||String(value).trim()==='')return null;
  const n=Number(value);return Number.isInteger(n)&&n>=1&&n<=30000?n:null;
 }
+function parseCandidateWhole(value,min,max){
+ if(value===null||value===undefined||String(value).trim()==='')return null;
+ const n=Number(value);return Number.isInteger(n)&&n>=min&&n<=max?n:null;
+}
+function parseCandidateDeposit(value){return parseCandidateWhole(value,0,60000)}
+function parseCandidateFees(value){return parseCandidateWhole(value,0,5000)}
+function parseCandidateFeesIncluded(value){return value==='included'||value==='separate'?value:null}
+const CANDIDATE_HOUSING_PARSERS=Object.freeze({monthlyRent:parseCandidateRent,deposit:parseCandidateDeposit,
+ monthlyFees:parseCandidateFees,feesIncluded:parseCandidateFeesIncluded,photosReviewed:v=>v===true});
 function updateCandidateHousing(items,index,key,value){
  if(!Array.isArray(items)||!Number.isInteger(index)||index<0||index>=items.length||
-   !['monthlyRent','photosReviewed'].includes(key))return items;
+   !Object.prototype.hasOwnProperty.call(CANDIDATE_HOUSING_PARSERS,key))return items;
  return items.map((item,i)=>i===index?{...item,homeNotes:{...(item.homeNotes||{}),
-   [key]:key==='photosReviewed'?value===true:parseCandidateRent(value)}}:item);
+   [key]:CANDIDATE_HOUSING_PARSERS[key](value)}}:item);
+}
+// Monthly outlay is shown only when every needed part is known; an unknown
+// fee arrangement is never silently treated as $0 or as included.
+function candidateMonthlyTotal(notes){
+ const n=notes||{},rent=parseCandidateRent(n.monthlyRent),fees=parseCandidateFees(n.monthlyFees),
+  mode=parseCandidateFeesIncluded(n.feesIncluded);
+ if(rent===null)return {total:null,reason:'월세 미입력'};
+ if(mode==='included')return {total:rent,reason:'관리비 월세 포함'};
+ if(mode==='separate')return fees===null?{total:null,reason:'관리비 별도 · 금액 미입력'}:
+  {total:rent+fees,reason:'월세 + 관리비 $'+fees.toLocaleString('en-US')};
+ return {total:null,reason:'관리비 포함 여부 미확인'};
 }
 function housingCandidateFact(item){
  const notes=item?.homeNotes||{},rent=parseCandidateRent(notes.monthlyRent),photo=notes.photosReviewed===true;
- return {id:'housing',label:'임대료 · 매물 사진',state:rent===null&&!photo?'unknown':'entered',
-  value:(rent===null?'월 임대료 미입력':'월 $'+rent.toLocaleString('en-US'))+' · 사진 '+(photo?'검토 표시':'미검토'),
-  note:'직접 입력·선택한 매물 정보 · 사진·가격·가용성 별도 확인 · 서버 저장 안 함'};
+ const deposit=parseCandidateDeposit(notes.deposit),fees=parseCandidateFees(notes.monthlyFees),
+  mode=parseCandidateFeesIncluded(notes.feesIncluded),sum=candidateMonthlyTotal(notes);
+ const any=rent!==null||photo||deposit!==null||fees!==null||mode!==null;
+ const money=n=>'$'+n.toLocaleString('en-US');
+ return {id:'housing',label:'월세 · 보증금 · 관리비',state:any?'entered':'unknown',
+  value:(rent===null?'월세 미입력':'월세 '+money(rent))+
+   ' · 관리비 '+(mode==='included'?'포함':mode==='separate'?(fees===null?'별도(금액 미입력)':'별도 '+money(fees)):'포함 여부 미확인')+
+   ' · 월 합계 '+(sum.total===null?'계산 불가('+sum.reason+')':money(sum.total))+
+   ' · 보증금 '+(deposit===null?'미입력':money(deposit))+' · 사진 '+(photo?'검토 표시':'미검토'),
+  note:'직접 입력한 매물 정보 · 실제 가격·조건·가용성은 매물 제공처에서 별도 확인 · 이 브라우저에만 저장'};
 }
 function updateCandidateMinutes(items,index,key,value){
   if(!Array.isArray(items)||!Number.isInteger(index)||index<0||index>=items.length||
@@ -78,22 +105,33 @@ function addCandidate(items, candidate) {
   return [...items, { address: candidate.address, typedAddress:candidate.typedAddress||candidate.address, ll: [...candidate.ll], geocodeQuality: candidate.geocodeQuality ? {...candidate.geocodeQuality} : null, parcel: candidate.parcel?.status==='matched' ? {...candidate.parcel} : null, officialReview: candidate.officialReview ? {...candidate.officialReview} : null, officialDraft: candidate.officialDraft ? {...candidate.officialDraft} : null }];
 }
 function removeCandidate(items, index) { return items.filter((_, i) => i !== index); }
-if (typeof module !== 'undefined') module.exports = { addCandidate, removeCandidate, normalizedCandidateAddress, parseCandidateMinutes, updateCandidateMinutes, candidateSuitability, orderedCandidateSuitability, parseCandidateRent, updateCandidateHousing, housingCandidateFact };
+if (typeof module !== 'undefined') module.exports = { addCandidate, removeCandidate, normalizedCandidateAddress, parseCandidateMinutes, updateCandidateMinutes, candidateSuitability, orderedCandidateSuitability, parseCandidateRent, parseCandidateDeposit, parseCandidateFees, parseCandidateFeesIncluded, candidateMonthlyTotal, updateCandidateHousing, housingCandidateFact };
 if (typeof document !== 'undefined') {
   let comparisons = [];
   let focusPriority='school';
-  const criterionNames={school:'학교',commute:'Plano 출근',church:'교회',ballet:'발레',hazards:'재난·정전',healthcare:'응급의료',housing:'임대·사진'};
+  const criterionNames={school:'학교',commute:'Plano 출근',church:'교회',ballet:'발레',hazards:'재난·정전',healthcare:'응급의료',housing:'월세·보증금·관리비'};
+  // Browser-local persistence lives in features/candidate-store.js (explicit add/edit only).
+  // Resolved at DOMContentLoaded: the deferred store module runs after this file.
+  let store=null;
+  function persist(){if(store)store.save(comparisons)}
   function housingInputs(item,index){
-    const rent=parseCandidateRent(item?.homeNotes?.monthlyRent);
-    const checked=item?.homeNotes?.photosReviewed===true?' checked':'';
-    return '<details class="candidate-housing-entry"><summary>임대료 · 매물 사진 직접 확인</summary>'+
+    const notes=item?.homeNotes||{},letter='ABC'[index];
+    const rent=parseCandidateRent(notes.monthlyRent),deposit=parseCandidateDeposit(notes.deposit),
+      fees=parseCandidateFees(notes.monthlyFees),mode=parseCandidateFeesIncluded(notes.feesIncluded);
+    const checked=notes.photosReviewed===true?' checked':'';
+    const num=(key,label,min,max,value)=>'<label>'+label+'<input type="number" inputmode="numeric" min="'+min+'" max="'+max+'" step="1"'+
+      ' data-candidate-housing="'+key+'" data-candidate-index="'+index+'" aria-label="후보 '+letter+' '+label+'"'+
+      ' value="'+(value??'')+'"></label>';
+    const opt=(v,label)=>'<option value="'+v+'"'+((mode??'')===v?' selected':'')+'>'+label+'</option>';
+    return '<details class="candidate-housing-entry"><summary>월세 · 보증금 · 관리비 직접 입력</summary>'+
       '<div class="candidate-housing-fields">'+
-      '<label>월 임대료 ($)<input type="number" inputmode="numeric" min="1" max="30000" step="1"'+
-      ' data-candidate-rent="'+index+'" aria-label="후보 '+ 'ABC'[index]+' 월 임대료 (달러)"'+
-      ' value="'+(rent??'')+'"></label>'+
+      num('monthlyRent','월세 ($)',1,30000,rent)+num('deposit','보증금 ($)',0,60000,deposit)+
+      '<label>관리비 포함 여부<select data-candidate-housing="feesIncluded" data-candidate-index="'+index+'" aria-label="후보 '+letter+' 관리비 포함 여부">'+
+      opt('','미확인')+opt('included','월세에 포함')+opt('separate','별도 부과')+'</select></label>'+
+      num('monthlyFees','관리비·고정비 월 ($)',0,5000,fees)+
       '<label class="candidate-housing-photos"><input type="checkbox" data-candidate-photos="'+index+'"'+checked+'>'+
       '<span>매물 사진 검토 표시</span></label></div>'+
-      '<p>직접 작성한 확인 메모입니다. 매물 제공처·사진·실제 가격을 확인하세요. 새로고침 시 삭제됩니다.</p></details>';
+      '<p>직접 작성한 확인 메모입니다. 매물 제공처에서 가격·조건을 확인하세요. 이 브라우저에만 저장되며 후보 삭제 시 함께 지워집니다.</p></details>';
   }
   function drawSuitability(item,assignment,index){
     const facts=orderedCandidateSuitability(candidateSuitability(item,assignment),focusPriority);
@@ -111,7 +149,7 @@ if (typeof document !== 'undefined') {
       '<dl class="candidate-fit-list">'+rows+'</dl>'+
       '<details class="candidate-time-entry"><summary>이동시간 직접 입력 (선택)</summary>'+
       '<div class="candidate-time-fields">'+fields+'</div>'+
-      '<p>사용자 입력값은 검증된 통근시간이 아닙니다. 입력값은 새로고침하면 삭제됩니다.</p></details>'+housingInputs(item,index)+'</section>';
+      '<p>사용자 입력값은 검증된 통근시간이 아닙니다. 이 브라우저에만 저장됩니다.</p></details>'+housingInputs(item,index)+'</section>';
   }
   function ensureCandidateSuitabilityStyles(){
     if(document.querySelector('link[data-candidate-suitability-css]'))return;
@@ -138,6 +176,18 @@ if (typeof document !== 'undefined') {
     const info=document.createElement('p');info.className='candidate-priority-note';
     info.textContent='총점·자동 순위 없음. 학교 배정·통근·지역 위험은 자료와 측정 수준을 각각 확인합니다. 인구 구성은 점수에 사용하지 않습니다.';
     bar.appendChild(info);status.after(bar);
+  }
+  function mountClearAll(){
+    const status=el('candidateStatus');
+    if(!status||el('candidateClearAll')||!store)return;
+    const button=document.createElement('button');
+    button.type='button';button.id='candidateClearAll';button.className='mini-btn candidate-clear-all';
+    button.textContent='저장된 후보 모두 지우기';
+    button.addEventListener('click',()=>{
+      comparisons=[];store.clear();drawCandidates();
+      status.textContent='저장된 후보와 입력값을 이 브라우저에서 모두 지웠습니다.';
+    });
+    status.before(button);
   }
   // Rendering a focused input can dispatch a nested change event during
   // DOM replacement. One renderer owns the container at any moment.
@@ -176,32 +226,34 @@ if (typeof document !== 'undefined') {
         input.value=String(comparisons[index]?.travelMinutes?.[key]??'');
         return;
       }
-      comparisons=updateCandidateMinutes(comparisons,index,key,raw);
+      comparisons=updateCandidateMinutes(comparisons,index,key,raw);persist();
       el('candidateStatus').textContent='사용자 입력 이동시간을 비교 카드에 반영했습니다. 공식 측정·교통량 검증 결과는 아닙니다.';
       drawCandidates();
       const updated=container.querySelector('[data-candidate-minutes="'+key+'"][data-candidate-index="'+index+'"]');
       updated?.focus({preventScroll:true});
     }));
-    container.querySelectorAll('[data-candidate-rent]').forEach(input=>input.addEventListener('change',()=>{
-      const index=Number(input.dataset.candidateRent),raw=input.value,rent=parseCandidateRent(raw);
-      if(raw.trim()!==''&&rent===null){
-        el('candidateStatus').textContent='월 임대료는 1~30,000달러 정수를 입력하거나 비워 주세요.';
-        input.value=String(parseCandidateRent(comparisons[index]?.homeNotes?.monthlyRent)??'');
+    const housingLimits={monthlyRent:'월세는 1~30,000달러',deposit:'보증금은 0~60,000달러',monthlyFees:'관리비는 0~5,000달러'};
+    container.querySelectorAll('[data-candidate-housing]').forEach(input=>input.addEventListener('change',()=>{
+      const index=Number(input.dataset.candidateIndex),key=input.dataset.candidateHousing,raw=input.value;
+      const parsed=updateCandidateHousing([{homeNotes:{}}],0,key,raw)[0].homeNotes[key];
+      if(key!=='feesIncluded'&&raw.trim()!==''&&parsed===null){
+        el('candidateStatus').textContent=(housingLimits[key]||'값')+' 범위의 정수를 입력하거나 비워 주세요.';
+        input.value=String(comparisons[index]?.homeNotes?.[key]??'');
         return;
       }
-      comparisons=updateCandidateHousing(comparisons,index,'monthlyRent',raw);
-      el('candidateStatus').textContent='직접 입력한 임대료를 반영했습니다. 새로고침하면 삭제됩니다.';
+      comparisons=updateCandidateHousing(comparisons,index,key,raw);persist();
+      el('candidateStatus').textContent='직접 입력한 매물 비용을 반영했습니다. 이 브라우저에만 저장됩니다.';
       drawCandidates();
-      container.querySelector('[data-candidate-rent="'+index+'"]')?.focus({preventScroll:true});
+      container.querySelector('[data-candidate-housing="'+key+'"][data-candidate-index="'+index+'"]')?.focus({preventScroll:true});
     }));
     container.querySelectorAll('[data-candidate-photos]').forEach(input=>input.addEventListener('change',()=>{
       const index=Number(input.dataset.candidatePhotos);
-      comparisons=updateCandidateHousing(comparisons,index,'photosReviewed',input.checked);
-      el('candidateStatus').textContent='사진 검토 여부를 반영했습니다. 새로고침하면 삭제됩니다.';
+      comparisons=updateCandidateHousing(comparisons,index,'photosReviewed',input.checked);persist();
+      el('candidateStatus').textContent='사진 검토 여부를 반영했습니다. 이 브라우저에만 저장됩니다.';
       drawCandidates();
       container.querySelector('[data-candidate-photos="'+index+'"]')?.focus({preventScroll:true});
     }));
-    container.querySelectorAll('[data-remove]').forEach(button => button.addEventListener('click', () => { comparisons = removeCandidate(comparisons, +button.dataset.remove); drawCandidates(); }));
+    container.querySelectorAll('[data-remove]').forEach(button => button.addEventListener('click', () => { comparisons = removeCandidate(comparisons, +button.dataset.remove); persist(); drawCandidates(); }));
     container.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => {
       const item = comparisons[+button.dataset.open];
       el('homeAddress').value = item.address;
@@ -218,10 +270,17 @@ if (typeof document !== 'undefined') {
       if (comparisons.some(x => normalizedCandidateAddress(x.address) === normalizedCandidateAddress(home.address))) { status.textContent = '이미 비교함에 있는 주소입니다.'; return; }
       if (comparisons.length === 3) { status.textContent = '최대 3곳까지 비교할 수 있습니다. 기존 후보를 삭제한 뒤 추가하세요.'; return; }
       comparisons = addCandidate(comparisons, home);
-      status.textContent = '후보 ' + 'ABC'[comparisons.length - 1] + '에 추가했습니다.';
+      persist();
+      status.textContent = '후보 ' + 'ABC'[comparisons.length - 1] + '에 추가했습니다.'+(store?' 이 브라우저에 저장되어 새로고침 후에도 유지됩니다.':'');
       drawCandidates();
     });
+    store=window.CandidateStore||null;
     mountPriority();
+    mountClearAll();
+    if(store){
+      comparisons=store.load();
+      if(comparisons.length)el('candidateStatus').textContent='이 브라우저에 저장된 후보 '+comparisons.length+'곳을 불러왔습니다. 학교 배정은 현재 자료로 다시 확인합니다.';
+    }
     drawCandidates();
   });
 }

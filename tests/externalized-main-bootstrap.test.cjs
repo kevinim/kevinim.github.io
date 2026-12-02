@@ -21,6 +21,18 @@ const regionalCacheRefs=[
  ['./features/area-assessment.js?v=4','./features/area-assessment.js?v=3']
 ];
 let normalizedMainHtml=rawHtml;
+// 2026-12-02 rent/candidate persistence: reverse ONLY these exact reviewed
+// deltas (one same-origin storage module, three cache keys, two notices).
+for(const [next,prior] of [
+ ['<script src="./candidate-compare.js?v=6"></script><script src="./features/candidate-store.js?v=1" defer></script>',
+  '<script src="./candidate-compare.js?v=5"></script>'],
+ ['<script src="./features/dfw-rent-map-uat-core.js?v=4">','<script src="./features/dfw-rent-map-uat-core.js?v=3">'],
+ ['<script src="./features/dfw-rent-map-uat.js?v=5" defer>','<script src="./features/dfw-rent-map-uat.js?v=4" defer>'],
+ ['최대 3곳 · 추가한 후보와 직접 입력한 월세·보증금·관리비·이동시간은 이 브라우저에만 저장되어 새로고침 후에도 유지됩니다(학교 배정 결과는 저장하지 않고 매번 다시 확인).',
+  '최대 3곳 · 이 화면에서만 유지되며 새로고침하면 지워집니다.'],
+ ['비교함에 추가한 후보는 이 브라우저 로컬 저장소에만 저장되며 삭제 또는 “저장된 후보 모두 지우기”로 지울 수 있습니다.',
+  '비교함은 이 화면을 닫거나 새로고침하면 지워집니다.']
+])normalizedMainHtml=replaceOnce(normalizedMainHtml,next,prior);
 // UX-08 source-index v3 is reviewed; normalize only its asset key before
 // the protected historical HTML comparison. Melissa v7 and photo v5 remain.
 normalizedMainHtml=replaceOnce(normalizedMainHtml,

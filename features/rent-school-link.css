@@ -1,0 +1,23 @@
+/* Rent panel: filter-persistence note and fail-closed ZIP -> school link block.
+   Loaded on demand by features/dfw-rent-map-uat.js (no first-paint cost). */
+.rent-map-persist{margin:6px 0 0;font-size:10.5px;line-height:1.5;color:#55708f}
+.rent-school-link{margin-top:12px;border:1px solid #d7e4f1;border-left:4px solid #8a9bb3;background:#fff;border-radius:10px;padding:11px 12px}
+.rent-school-link[data-state="mirrored"]{border-left-color:#2f7d4f}
+.rent-school-link[data-state="withheld"],.rent-school-link[data-state="zip-mismatch"],.rent-school-link[data-state="zip-unknown"]{border-left-color:#c27a12}
+.rent-school-link-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.rent-school-link-head h3{margin:0;font-size:13px;color:#1f3c63}
+.rent-school-link-head button{min-height:34px;padding:7px 10px;border-radius:7px;border:1px solid #2759b3;background:#2759b3;color:#fff;font-size:11px;font-weight:800;cursor:pointer}
+.rent-school-link-title{display:block;margin:8px 0 3px;font-size:12.5px;color:#183252}
+.rent-school-link-detail{margin:0;font-size:11px;line-height:1.55;color:#4c627e}
+.rent-school-link-schools{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:5px}
+.rent-school-link-schools li{display:flex;flex-direction:column;gap:2px;padding:6px 8px;border-radius:7px;background:#f3f7fc}
+.rent-school-link-schools strong{font-size:12px;color:#183252;overflow-wrap:anywhere}
+.rent-school-link-schools small{font-size:10.5px;color:#5a6f88}
+.rent-school-link-finder{margin:8px 0 0;font-size:11px;font-weight:750;color:#8a4b00}
+.rent-school-link button:focus-visible{outline:3px solid #76a6e5;outline-offset:2px}
+html[data-theme="dark"] .rent-school-link{background:#1d344f;border-color:#476381}
+html[data-theme="dark"] .rent-school-link-head h3,html[data-theme="dark"] .rent-school-link-title,html[data-theme="dark"] .rent-school-link-schools strong{color:#eef6ff}
+html[data-theme="dark"] .rent-school-link-detail,html[data-theme="dark"] .rent-school-link-schools small,html[data-theme="dark"] .rent-map-persist{color:#bed0e5}
+html[data-theme="dark"] .rent-school-link-schools li{background:#253c59}
+html[data-theme="dark"] .rent-school-link-finder{color:#ffcf8a}
+@media(max-width:520px){.rent-school-link-head button{width:100%}}

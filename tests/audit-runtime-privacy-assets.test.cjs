@@ -48,6 +48,11 @@ test('every public HTML entrypoint rejects external script or stylesheet lacking
   fs.mkdirSync(path.join(root,'features'));
   fs.writeFileSync(path.join(root,'features','theme-toggle.js'),
    "const KEY='tx-dashboard-theme-v1';localStorage.setItem(KEY,next)");
+  // Reviewed browser-local stores (2026-12-02) must keep their exact key/scope.
+  fs.writeFileSync(path.join(root,'features','candidate-store.js'),
+   "const KEY = 'tx-dashboard-candidates-v1';parcel: null, officialReview: null, officialDraft: null");
+  fs.writeFileSync(path.join(root,'features','dfw-rent-map-uat-core.js'),
+   "const FILTER_KEY='tx-dashboard-rent-filters-v1';FILTER_FIELDS");
   for(const name of ['home-lookup-v2.js','home-lookup.js','texas-address-suggest.js',
     'candidate-compare.js','collin-parcel-check.js','school-assignment.js'])
    fs.writeFileSync(path.join(root,name),'// synthetic inert input');
@@ -113,5 +118,17 @@ test('local assets are checked without counting external CDN URLs',()=>{
   assert.match(missing.errors.join(' '),/missing referenced static asset/);
   const traversal=scanAssetReferences('<script src="./../../private.js"></script>',root,'index.html');
   assert.match(traversal.errors.join(' '),/escaped publication root/);
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('reviewed local stores fail the audit if their key or scope drifts',()=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'tx-local-store-check-'));
+ try{
+  fs.mkdirSync(path.join(root,'features'));
+  fs.writeFileSync(path.join(root,'features','candidate-store.js'),"const KEY = 'other';sessionStorage.x=1");
+  const errors=audit(root).errors;
+  assert.ok(errors.some(x=>/candidate-store\.js: local storage policy changed/.test(x)));
+  assert.ok(errors.some(x=>/candidate-store\.js: local store must not use other persistence/.test(x)));
+  assert.ok(errors.some(x=>/missing reviewed local store features\/dfw-rent-map-uat-core\.js/.test(x)));
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
