@@ -20,10 +20,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # pinned
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6 # pinned
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # pinned
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7 # pinned
         with:
           node-version: '24'
       - name: Install isolated public-site browser QA

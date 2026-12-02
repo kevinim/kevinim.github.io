@@ -49,7 +49,9 @@ test('every main-bound PR still has core security checks and full-history scanni
  assert.match(y,/^      - name: Scan PR change history with Gitleaks Action/m);
 });
 test('all PR workflows isolate the current PR and cancel only stale PR runs',()=>{
- assert.ok(workflows.size>=100,'unexpected workflow inventory shrink');
+ // 2026-12-02: intentional consolidation (7 verify-tea-* -> verify-tea.yml).
+ // Shrinking is allowed only through reviewed merges guarded below.
+ assert.ok(workflows.size>=90,'unexpected workflow inventory shrink');
  let prCount=0,scoped=0,automatic=0;
  const labels=new Map();
  for(const [name,y] of workflows){
@@ -219,4 +221,40 @@ test('mandatory public-preview browser still runs but never downloads apt font d
  assert.match(y,/playwright install chromium/,'browser binary is still installed');
  assert.doesNotMatch(y,/playwright install --with-deps chromium/,
    'Avoid failing external apt mirror downloads before mandatory browser QA');
+});
+
+test('consolidated TEA workflow keeps every former check, runs the browser test once, and pins actions',()=>{
+ const y=workflows.get('verify-tea.yml');
+ assert.ok(y,'consolidated TEA workflow must exist');
+ for(const old of ['verify-tea-2026-extracts.yml','verify-tea-2026-missingness-qa.yml','verify-tea-academic-uat-layer.yml',
+  'verify-tea-display-quality-guard.yml','verify-tea-integration-progress-release.yml',
+  'verify-tea-peims-2025-26-enrollment-total-audit.yml','verify-tea-school-profiles.yml'])
+  assert.equal(workflows.has(old),false,'superseded workflow re-added: '+old);
+ for(const check of ['scripts/verify-tea-2026-extracts.cjs','tests/tea-2026-official-extracts.test.cjs',
+  'tests/tea-2026-missingness-independent-qa.test.cjs','tests/tea-academic-uat-panel.test.cjs',
+  'scripts/build-tea-academic-uat-progress.cjs --check','tests/carrollton-school-insights.test.cjs',
+  'tests/tea-peims-priority-campus.test.cjs','tests/tea-display-quality-guard.test.cjs',
+  'tests/tea-campus-enrichment-pipeline.test.cjs','scripts/build-tea-district-profiles.cjs --check',
+  'tests/tea-district-profiles.test.cjs','scripts/build-tea-profile-progress.cjs --check',
+  'tests/tea-integration-progress-release.test.cjs','tests/tea-peims-enrollment-total-audit-allen-mckinney.test.cjs',
+  'tests/tea-peims-2025-26-gender-parity-audit.test.cjs','tests/tea-peims-2025-26-statewide-parity-audit.test.cjs'])
+  assert.ok(y.includes(check),'consolidation dropped: '+check);
+ assert.equal(y.split('node scripts/test-carrollton-tea-insights-browser.cjs').length,2,'browser test runs exactly once');
+ assert.match(y,/bash scripts\/ci-run-suite\.sh/,'failures publish command + assertion summary');
+ assert.match(y,/fail-fast: false/,'one failing suite must not hide the others');
+});
+test('checkout and setup-node use one immutable SHA pin each across all workflows',()=>{
+ const pins=new Map();
+ for(const [name,y] of workflows)for(const m of y.matchAll(/uses:\s*(actions\/(?:checkout|setup-node))@([^\s#]+)/g)){
+  assert.match(m[2],/^[0-9a-f]{40}$/,'mutable action ref in '+name);
+  (pins.get(m[1])||pins.set(m[1],new Set()).get(m[1])).add(m[2]);
+ }
+ assert.deepEqual([...pins.get('actions/checkout')],['d23441a48e516b6c34aea4fa41551a30e30af803']);
+ assert.deepEqual([...pins.get('actions/setup-node')],['949feb2413d6458794dcd2491c4babbbce0c15c1']);
+});
+test('CI suite runner reports the failing command and first assertion',()=>{
+ const src=fs.readFileSync(path.resolve(__dirname,'../scripts/ci-run-suite.sh'),'utf8');
+ assert.match(src,/GITHUB_STEP_SUMMARY/);assert.match(src,/::error title=/);
+ assert.match(src,/Failing command/);assert.match(src,/PS4="\+CMD: "/);
+ assert.doesNotMatch(src,/\benv\b\s*$|printenv|set\s+-o\s+allexport/m,'never dumps environment');
 });

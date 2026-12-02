@@ -23,10 +23,10 @@ jobs:
     name: Residential policy integrity (not enrollment approval)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # pinned checkout v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6 # pinned checkout v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # pinned setup-node v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7 # pinned setup-node v7
         with:
           node-version: '24'
       - name: Syntax and positive/negative policy test
@@ -52,10 +52,10 @@ jobs:
     runs-on: ubuntu-latest
     needs: policy-integrity
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # pinned checkout v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6 # pinned checkout v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # pinned setup-node v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7 # pinned setup-node v7
         with:
           node-version: '24'
       - name: Strict Track C residential release gate (never ignore failure)

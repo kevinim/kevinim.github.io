@@ -1,0 +1,140 @@
+name: TEA data, school panels and PEIMS audits (consolidated)
+# 2026-12-02: replaces 7 overlapping verify-tea-* workflows
+# (2026-extracts, 2026-missingness-qa, academic-uat-layer,
+# display-quality-guard, integration-progress-release,
+# peims-2025-26-enrollment-total-audit, school-profiles). Every former
+# node check runs in one named matrix suite; the shared Carrollton browser
+# test, previously run by 4 workflows, now runs once. Failures publish the
+# failing command and first assertion via scripts/ci-run-suite.sh.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'data/tea-accountability-2026-verified-batch.json'
+      - 'data/tea-staar-meets-2026-verified-batch.json'
+      - 'data/tea-2026-staar-missing-row-qa-exceptions.json'
+      - 'data/tea-profile-progress-2026.json'
+      - 'data/tea-district-profiles-2026/**'
+      - 'data/tea-ethnicity-2025-26-priority.json'
+      - 'data/tea-peims-2025-26-*.json'
+      - 'tea-ratings-2026.json'
+      - 'features/carrollton-school-insights.js'
+      - 'features/carrollton-school-insights.css'
+      - 'scripts/verify-tea-2026-extracts.cjs'
+      - 'scripts/build-tea-academic-uat-progress.cjs'
+      - 'scripts/build-tea-profile-progress.cjs'
+      - 'scripts/build-tea-district-profiles.cjs'
+      - 'scripts/test-carrollton-tea-insights-browser.cjs'
+      - 'scripts/ci-run-suite.sh'
+      - 'tests/tea-*.test.cjs'
+      - 'tests/carrollton-school-insights.test.cjs'
+      - 'docs/TEA_2026_*.md'
+      - 'docs/TEA_PEIMS_2025-26_*.md'
+      - '.github/workflows/verify-tea.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'data/tea-accountability-2026-verified-batch.json'
+      - 'data/tea-staar-meets-2026-verified-batch.json'
+      - 'data/tea-2026-staar-missing-row-qa-exceptions.json'
+      - 'data/tea-profile-progress-2026.json'
+      - 'data/tea-district-profiles-2026/**'
+      - 'data/tea-ethnicity-2025-26-priority.json'
+      - 'data/tea-peims-2025-26-*.json'
+      - 'tea-ratings-2026.json'
+      - 'features/carrollton-school-insights.js'
+      - 'features/carrollton-school-insights.css'
+      - 'scripts/verify-tea-2026-extracts.cjs'
+      - 'scripts/build-tea-academic-uat-progress.cjs'
+      - 'scripts/build-tea-profile-progress.cjs'
+      - 'scripts/build-tea-district-profiles.cjs'
+      - 'scripts/test-carrollton-tea-insights-browser.cjs'
+      - 'scripts/ci-run-suite.sh'
+      - 'tests/tea-*.test.cjs'
+      - 'tests/carrollton-school-insights.test.cjs'
+      - 'docs/TEA_2026_*.md'
+      - 'docs/TEA_PEIMS_2025-26_*.md'
+      - '.github/workflows/verify-tea.yml'
+  workflow_dispatch:
+concurrency:
+  group: tx-ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+permissions:
+  contents: read
+jobs:
+  suites:
+    name: TEA ${{ matrix.suite }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: 2026 extracts, missingness and academic layer
+            commands: |
+              node --check scripts/verify-tea-2026-extracts.cjs
+              node --check tests/tea-2026-official-extracts.test.cjs
+              node --check tests/tea-2026-missingness-independent-qa.test.cjs
+              node scripts/verify-tea-2026-extracts.cjs
+              node --test tests/tea-2026-official-extracts.test.cjs tests/tea-2026-missingness-independent-qa.test.cjs tests/tea-academic-uat-panel.test.cjs
+              node scripts/build-tea-academic-uat-progress.cjs --check
+          - suite: school panels, display guard and district profiles
+            commands: |
+              node --check features/carrollton-school-insights.js
+              node --check scripts/test-carrollton-tea-insights-browser.cjs
+              node --test tests/carrollton-school-insights.test.cjs tests/tea-peims-priority-campus.test.cjs tests/tea-display-quality-guard.test.cjs tests/tea-campus-enrichment-pipeline.test.cjs
+              node scripts/build-tea-district-profiles.cjs --check
+              node --test tests/tea-district-profiles.test.cjs
+          - suite: profile progress release
+            commands: |
+              node scripts/build-tea-profile-progress.cjs --check
+              node --test tests/tea-integration-progress-release.test.cjs
+          - suite: PEIMS 2025-26 enrollment and parity audits
+            commands: |
+              node --test tests/tea-peims-enrollment-total-audit-allen-mckinney.test.cjs tests/tea-peims-2025-26-gender-parity-audit.test.cjs tests/tea-peims-2025-26-statewide-parity-audit.test.cjs
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Run suite (failure summary on error)
+        env:
+          SUITE: ${{ matrix.suite }}
+          COMMANDS: ${{ matrix.commands }}
+        run: bash scripts/ci-run-suite.sh "$SUITE" "$COMMANDS"
+  browser:
+    name: TEA school click 1280/390 browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install free Playwright Chromium
+        run: |
+          mkdir -p tea-profile-browser-tmp
+          cd tea-profile-browser-tmp
+          npm init -y >/dev/null
+          npm install --no-fund --no-audit --ignore-scripts playwright@1.65.0
+          ./node_modules/.bin/playwright install --with-deps chromium
+      - name: Serve staged files
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/tea-browser-http.log 2>&1 &
+          sleep 2
+      - name: Verify 1280px desktop and 390px mobile school clicks
+        env:
+          NODE_PATH: ${{ github.workspace }}/tea-profile-browser-tmp/node_modules
+        run: bash scripts/ci-run-suite.sh "TEA school click browser" "node scripts/test-carrollton-tea-insights-browser.cjs"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: tea-school-click-browser
+          path: artifacts/carrollton-tea-insights/
+          if-no-files-found: warn
