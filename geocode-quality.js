@@ -20,40 +20,69 @@ function streetNumber(value){
 }
 // A five-digit civic number at the start is not a postal ZIP.
 function trailingZip(value){
- const m=/(?:^|[\s,])(\d{5})(?:-\d{4})?\s*$/.exec(String(value||'').trim());
+ // Autocomplete text ends in ", USA"; it must not hide the typed ZIP.
+ const text=String(value||'').trim().replace(/[\s,]+(?:USA|UNITED STATES)\.?$/i,'');
+ const m=/(?:^|[\s,])(\d{5})(?:-\d{4})?\s*$/.exec(text);
  return m?m[1]:null;
 }
 // A matching civic number is insufficient when Esri returns a different road.
-// Normalize common TX road-name directionals and suffixes and discard any unit.
+// Compare the complete road name: numbered roads (County Road 123 / 124),
+// trailing directions (Dr N / Dr S) and words after a suffix are significant.
 // Ambiguous street comparison stays reference-only.
 const ROAD_ALIASES=Object.freeze({
  NORTH:'N',SOUTH:'S',EAST:'E',WEST:'W',
  STREET:'ST',ROAD:'RD',DRIVE:'DR',LANE:'LN',AVENUE:'AVE',
  BOULEVARD:'BLVD',PARKWAY:'PKWY',COURT:'CT',CIRCLE:'CIR',
  PLACE:'PL',TRAIL:'TRL',TERRACE:'TER',HIGHWAY:'HWY',
- ROUTE:'RTE',CROSSING:'XING',ALLEY:'ALY'
+ ROUTE:'RTE',CROSSING:'XING',ALLEY:'ALY',
+ COVE:'CV',POINT:'PT',BEND:'BND',RIDGE:'RDG',CREEK:'CRK',SQUARE:'SQ',
+ HOLLOW:'HOLW',VIEW:'VW',GROVE:'GRV',GLEN:'GLN',PLAZA:'PLZ',
+ EXPRESSWAY:'EXPY',FREEWAY:'FWY'
 });
-const ROAD_ENDINGS=new Set([
- 'ST','RD','DR','LN','AVE','BLVD','PKWY','CT','CIR','PL','TRL',
- 'TER','HWY','RTE','XING','ALY','WAY','LOOP'
-]);
-function streetKey(value){
- const raw=String(value||'');
- const first=raw.split(',')[0]
-  .replace(/\b(?:APT|APARTMENT|UNIT|SUITE|STE)\b.*$/i,'')
-  .replace(/#.*$/,'');
- const match=/^\s*\d{1,6}[A-Z]?\s+(.+)$/i.exec(first);
- if(!match)return null;
- const tokens=match[1].toUpperCase().replace(/[^A-Z0-9]+/g,' ')
+const UNIT_TEXT=/(?:\b(?:APT|APARTMENT|UNIT|SUITE|STE)\b|\b(?:BLDG|BUILDING)\b\.?\s*#?\s*(?:[A-Z]?\d+[A-Z]?|[A-Z])\b|#).*$/i;
+function addressTokens(value){
+ return String(value||'').toUpperCase().replace(/[^A-Z0-9]+/g,' ')
   .trim().split(/\s+/).filter(Boolean).map(t=>ROAD_ALIASES[t]||t);
- if(!tokens.length)return null;
- let end=-1;
- for(let i=1;i<tokens.length;i++)if(ROAD_ENDINGS.has(tokens[i]))end=i;
- if(end!==-1)return tokens.slice(0,end+1).join(' ');
- return raw.includes(',')?tokens.join(' '):null;
 }
+// {street,rest}: tokens of the first comma segment without the house number or
+// unit, and tokens of what follows it (city, state, ZIP).
+function addressParts(value){
+ const segments=String(value||'').split(',');
+ const first=segments[0].replace(UNIT_TEXT,'');
+ const match=/^\s*\d{1,6}[A-Z]?\s+(.+)$/i.exec(first);
+ return {street:match?addressTokens(match[1]):[],
+  rest:addressTokens(segments.slice(1).map(x=>x.replace(UNIT_TEXT,'')).join(' '))};
+}
+function cityTokens(rest){
+ const end=rest.findIndex(t=>t==='TX'||t==='TEXAS'||/^\d{5}$/.test(t));
+ return end===-1?rest:rest.slice(0,end);
+}
+const startsWith=(tokens,prefix)=>prefix.every((t,i)=>tokens[i]===t);
+// Tokens typed after the road without a comma may only be the returned city,
+// state and ZIP; anything else means that the road itself is different.
+function streetMatches(requested,returned){
+ if(!requested.street.length||!returned.street.length||!returned.rest.length||
+    !startsWith(requested.street,returned.street))return false;
+ let extra=requested.street.slice(returned.street.length);
+ const city=cityTokens(returned.rest);
+ if(city.length&&startsWith(extra,city))extra=extra.slice(city.length);
+ return /^(?:TX|TEXAS)?\s?(?:\d{5}(?: \d{4})?)?$/.test(extra.join(' '));
+}
+// A street typed without any city keeps the existing choice-list behavior; a
+// typed city that differs from the returned one must not be silently replaced.
+function cityMatches(requested,returned){
+ const typed=cityTokens(requested.rest.length&&cityTokens(requested.rest).length
+  ?requested.rest:requested.street.slice(returned.street.length));
+ const city=cityTokens(returned.rest);
+ return !typed.length||(typed.length===city.length&&startsWith(typed,city));
+}
+// Includes a bare unit typed as its own segment ("100 Main St, 204, Allen").
 function mentionsUnit(value){
- return /(?:\b(?:APT|APARTMENT|UNIT|SUITE|STE)\b|#\s*[A-Z0-9])/i.test(String(value||''));
+ return UNIT_TEXT.test(String(value||''))||/,\s*(?:\d{1,4}[A-Z]?|[A-Z]\d{1,4})\s*,/i.test(String(value||''));
+}
+function residentialBuilding(value){
+ const m=/\b(?:BLDG|BUILDING)\b\.?\s*#?\s*([A-Z]?\d+[A-Z]?|[A-Z])\b/i.exec(String(value||''));
+ return m?m[1].toUpperCase():null;
 }
 // A high-score road interpolation is still not a building / apartment placement.
 function assessResidentialGeocode(requestedAddress,c){
@@ -61,8 +90,10 @@ function assessResidentialGeocode(requestedAddress,c){
  const requestedUnit=residentialUnit(requestedAddress);
  const requestedNumber=streetNumber(requestedAddress);
  const returnedNumbers=[c?.address,a.Match_addr].map(streetNumber).filter(Boolean);
- const requestedStreet=streetKey(requestedAddress);
- const returnedStreets=[c?.address,a.Match_addr].map(streetKey).filter(Boolean);
+ const requested=addressParts(requestedAddress);
+ const returned=[c?.address,a.Match_addr].filter(Boolean).map(addressParts);
+ const requestedBuilding=residentialBuilding(requestedAddress);
+ const returnedBuildings=[c?.address,a.Match_addr].map(residentialBuilding).filter(Boolean);
  const returnedUnits=[c?.address,a.Match_addr].map(residentialUnit).filter(Boolean);
  const inputZip=trailingZip(requestedAddress);
  const returnedZips=[a.Postal,c?.address].map(trailingZip).filter(Boolean);
@@ -73,16 +104,19 @@ function assessResidentialGeocode(requestedAddress,c){
  else if(!requestedNumber)reason='주거지 번지수를 확인할 수 없습니다.';
  else if(!returnedNumbers.length||returnedNumbers.some(n=>n!==requestedNumber))
   reason='입력한 주거지 번지수와 검색 결과가 일치하지 않습니다.';
- else if(!requestedStreet||!returnedStreets.length||returnedStreets.some(x=>x!==requestedStreet))
+ else if(!returned.length||returned.some(x=>!streetMatches(requested,x)))
   reason='입력한 도로명과 검색 결과 도로명이 일치하지 않습니다.';
  else if(returnedZips.length>1&&new Set(returnedZips).size>1)
   reason='검색 결과의 ZIP 정보가 서로 일치하지 않습니다.';
  else if(inputZip&&(!candidateZip||inputZip!==candidateZip))reason='입력 ZIP과 검색 결과 ZIP이 일치하지 않습니다.';
+ else if(!inputZip&&returned.some(x=>!cityMatches(requested,x)))
+  reason='입력한 도시와 검색 결과 도시가 일치하지 않습니다. ZIP을 포함해 다시 검색하세요.';
  else if(!Number.isFinite(score)||score<95)reason='주소 일치도가 95점 미만입니다.';
  else if(!['PointAddress','Subaddress'].includes(type))reason='건물 또는 호수 단위 주소가 아닌 추정 위치입니다.';
  else if(mentionsUnit(requestedAddress)&&!requestedUnit)reason='아파트 호수 입력이 불완전합니다.';
  else if(requestedUnit&&type!=='Subaddress')reason='입력한 호수와 일치하는 세부 주소 좌표가 확인되지 않았습니다.';
  else if(requestedUnit&&!returnedUnits.includes(requestedUnit))reason='검색 결과에서 동일한 아파트 호수를 확인하지 못했습니다.';
+ else if(requestedBuilding&&!returnedBuildings.includes(requestedBuilding))reason='검색 결과에서 동일한 아파트 건물 번호를 확인하지 못했습니다.';
  return {usableForSchoolCandidate:reason===null,reason,score:Number.isFinite(score)?score:null,matchType:type||null,matchedZip:candidateZip};
 }
 // Prefer precisely matched residences, keep distinct Texas results, and avoid picking one

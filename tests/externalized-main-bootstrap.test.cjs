@@ -30,7 +30,7 @@ normalizedMainHtml=replaceOnce(normalizedMainHtml,
 // P1 reviewed geocode unit verification: reverse only the approved static cache pin.
 // Every other byte remains subject to the immutable historical bootstrap comparison.
 normalizedMainHtml=replaceOnce(normalizedMainHtml,
- './geocode-quality.js?v=2','./geocode-quality.js?v=1');
+ './geocode-quality.js?v=3','./geocode-quality.js?v=1');
 // P0 audited West DFW Carroll enrollment-link label fix: only this cache pin differs.
 normalizedMainHtml=replaceOnce(normalizedMainHtml,
  'features/west-dfw/panel.js?v=3','features/west-dfw/panel.js?v=2');
@@ -39,7 +39,7 @@ for(const [newRef,oldRef] of regionalCacheRefs){
   'Exactly one reviewed P3 cache reference required: '+newRef);
  normalizedMainHtml=normalizedMainHtml.replace(newRef,oldRef);
 }
-normalizedMainHtml=normalizedMainHtml.replace('./home-lookup-v2.js?v=29','./home-lookup-v2.js?v=27')
+normalizedMainHtml=normalizedMainHtml.replace('./home-lookup-v2.js?v=30','./home-lookup-v2.js?v=27')
  .replace('./official-school-review.js?v=5','./official-school-review.js?v=1');
 
 /* The six-section UI is a presentation-only change. Subtract its EXACT
@@ -89,7 +89,7 @@ for(const [next,previous] of [
  ['home-lookup-v2.js?v=27','home-lookup-v2.js?v=20'],
  ['denton-official-zone-references.js?v=2','denton-official-zone-references.js?v=1'],
  ['features/dashboard-extras.css?v=5','features/dashboard-extras.css?v=4'],
- ['candidate-compare.js?v=5','candidate-compare.js?v=4'],
+ ['candidate-compare.js?v=6','candidate-compare.js?v=4'],
  ['cfb-official-bridge.js?v=3','cfb-official-bridge.js?v=2'],
  ['home-school-manual-bridge.js?v=3','home-school-manual-bridge.js?v=1']
 ])normalizedMainHtml=replaceOnce(normalizedMainHtml,next,previous);
