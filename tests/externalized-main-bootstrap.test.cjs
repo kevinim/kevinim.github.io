@@ -7,6 +7,8 @@ const path=require('node:path');
 const crypto=require('node:crypto');
 const {containsRetiredWorkplaceAddress}=require('../scripts/retired-workplace-marker.cjs');
 const root=path.resolve(__dirname,'..');
+// Baselines must be commits on main: a commit that only a feature branch holds
+// disappears from CI checkouts when that branch is deleted.
 const show=(sha,file)=>cp.execFileSync('git',['show',sha+':'+file],{cwd:root,encoding:'utf8'});
 // Pin reviewed main BEFORE the intentional privacy removal. This guards
 // the entire unchanged school/map bootstrap instead of waiving integrity.
@@ -30,7 +32,7 @@ normalizedMainHtml=replaceOnce(normalizedMainHtml,
 // P1 reviewed geocode unit verification: reverse only the approved static cache pin.
 // Every other byte remains subject to the immutable historical bootstrap comparison.
 normalizedMainHtml=replaceOnce(normalizedMainHtml,
- './geocode-quality.js?v=2','./geocode-quality.js?v=1');
+ './geocode-quality.js?v=3','./geocode-quality.js?v=1');
 // P0 audited West DFW Carroll enrollment-link label fix: only this cache pin differs.
 normalizedMainHtml=replaceOnce(normalizedMainHtml,
  'features/west-dfw/panel.js?v=3','features/west-dfw/panel.js?v=2');
@@ -39,7 +41,7 @@ for(const [newRef,oldRef] of regionalCacheRefs){
   'Exactly one reviewed P3 cache reference required: '+newRef);
  normalizedMainHtml=normalizedMainHtml.replace(newRef,oldRef);
 }
-normalizedMainHtml=normalizedMainHtml.replace('./home-lookup-v2.js?v=29','./home-lookup-v2.js?v=27')
+normalizedMainHtml=normalizedMainHtml.replace('./home-lookup-v2.js?v=30','./home-lookup-v2.js?v=27')
  .replace('./official-school-review.js?v=5','./official-school-review.js?v=1');
 
 /* The six-section UI is a presentation-only change. Subtract its EXACT
@@ -89,7 +91,7 @@ for(const [next,previous] of [
  ['home-lookup-v2.js?v=27','home-lookup-v2.js?v=20'],
  ['denton-official-zone-references.js?v=2','denton-official-zone-references.js?v=1'],
  ['features/dashboard-extras.css?v=5','features/dashboard-extras.css?v=4'],
- ['candidate-compare.js?v=5','candidate-compare.js?v=4'],
+ ['candidate-compare.js?v=6','candidate-compare.js?v=4'],
  ['cfb-official-bridge.js?v=3','cfb-official-bridge.js?v=2'],
  ['home-school-manual-bridge.js?v=3','home-school-manual-bridge.js?v=1']
 ])normalizedMainHtml=replaceOnce(normalizedMainHtml,next,previous);
@@ -206,14 +208,14 @@ test('pre-existing dashboard remains byte-exact except approved personal commute
  assert.equal(hash(approved),hash(show('d1e30f1cdd8a5bfe0199e75d4c1533c42964494d','dashboard-main.js')),
   'Prior main remains the exact reviewed workplace and school baseline');
  assert.equal(hash(show('4de683d2f27b4db9117ed8a92c8f572c869ae3ca','dashboard-main.js')),
-  hash(show('f81a800d4855b00037ad63599c9c879515b6fa43','dashboard-main.js')),
+  hash(show('00fa0878bddfc90fae163d9d0d58d1b58b3373d9','dashboard-main.js')),
   'District-sharded main must preserve the previously reviewed dashboard renderer');
  assert.equal(hash(show('a9785b33d7c60dba43281aba27b9e1fd25d14180','dashboard-main.js')),
-  hash(show('0d2bf41dad7d9d92f5265d760fee27fa219a3e56','dashboard-main.js')),
+  '23cce77bb89769e31d66e1d373079f0c0521dcd1a0b641b9ee2a2cbd47d45243',
   'Before TX load performance work, the reviewed marker renderer remained byte-identical');
  // P9 preserves the historical approved JS and checks only five exact heatmap
  // substitutions. Any unrelated runtime drift still fails the entire SHA-256.
- let perfP9=show('b12bbb62e9cd57441ffd9000850b1c1f837a6821','dashboard-main.js');
+ let perfP9=show('52776f3c87933d5e8c4374aaadfd460f246c0a71','dashboard-main.js');
  perfP9=replaceOnce(perfP9,
   'function metricRange(){const a=scopedZips().map(d=>d[state.metric]).filter(Number.isFinite);return a.length?[Math.min(...a),Math.max(...a)]:[null,null]}',
   'function metricRange(scoped=scopedZips()){const a=scoped.map(d=>d[state.metric]).filter(Number.isFinite);return a.length?[Math.min(...a),Math.max(...a)]:[null,null]}');
@@ -536,7 +538,7 @@ test('main index is byte-exact to newest approved CFB baseline, except home look
   assert.ok(html.indexOf('id="schoolDataDetails"')<html.indexOf('id="cfbOfficialRezoningReference"'));
  }
 
- const originalPanel=show('b1a787eb6bd877318a1275a4a29225069782ece7','index.html')
+ const originalPanel=show('b7c330aab35f0183a234f057acb2ab1e35f38943','index.html')
   .match(/<section class="panel cfb-inline-panel" id="cfbOfficialFinderPanel"[\s\S]*?<\/section>/)?.[0];
  const actualPanel=html.match(/<section class="panel cfb-inline-panel" id="cfbOfficialFinderPanel"[\s\S]*?<\/section>/)?.[0];
  assert.ok(originalPanel&&actualPanel,'Merged CFB Finder is retained');

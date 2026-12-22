@@ -47,7 +47,7 @@ async function candidateCard(browser, width) {
       window.el = id => document.getElementById(id);
       window.homeZipMatches = () => [];
       window.schoolAssignmentFor = () => ({ status: 'unavailable' });
-      window.assignmentHtml = () => 'School assignment not verified';
+      window.candidateSchoolHtml = () => 'School assignment not verified';
       window.home = { address: payload, typedAddress: payload, ll: [33.1, -96.8] };
       window.useHomeCandidate = () => true;
     }, PROBE);

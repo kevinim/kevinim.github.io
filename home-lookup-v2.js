@@ -92,6 +92,41 @@ function assignmentHtml(result){
  const frisco=result.district==='FISD',current=districtZoneDisplay(result.district,state.liveFinder)==='official',near=['boundary-review','finder-boundary-review'].includes(result.status);
  return '<b>'+(near?'경계 인접 · 학교 배정 확인 필요':districtInfo(result.district)?.label?.[result.status]||'공식 경계 참고 · '+(districtName(result.district,'ko')||result.district))+'</b><br>'+(near?'<span class="source">집 지도 핀이 현재 GIS 경계에서 약 '+result.edge.distanceMeters+'m 떨어져 있습니다. '+result.edge.thresholdMeters+'m 검토 구간이므로 주소·학년·건물별 배정을 공식 검색기로 확인하세요.</span><br>':'')+result.features.map(f=>{const p=f.properties;return escape(p.school+' · '+(p.grades||({elementary:'초등',middle:'중등',high:'고등'})[p.gradeLevel]||'학년 미확인'))+' <b>'+escape(ratingText(assignmentRating(p,result.district)))+'</b>'}).join('<br>')+(frisco&&result.features.some(f=>/nelson/i.test(f.properties.school))?'<br>넬슨 신규 학생은 웨스터 배정 예외 확인':'')+(current?'<br><span class="source">2026–27 공식 경계 기반 후보입니다. 실제 집 주소·학년·전학/특수 프로그램 예외·등록 자격은 학군 공식 검색기에서 확인하세요.</span>':'<br><span class="source">각 경계의 원본 연도와 학교별 확인 범위가 다릅니다. 현 학년도 배정은 공식 Finder에서 다시 확인하세요.</span>');
 }
+// McKinney evidence gate shared by the searched-home panel and comparison cards.
+function mckinneyCrosscheckFor(item,raw){
+ return window.McKinneyFinderCrosscheck?.crosscheck({
+  raw,geocodePrecise:item.geocodeQuality?.usableForSchoolCandidate===true,
+  sourceLive:state.liveFinder?.['043907']===true,
+  registry:DISTRICT_REGISTRY,official:window.TrustedLinkPolicy?.official,
+  schools:state.schools,ratings:state.ratings||[]
+ })||null;
+}
+// Comparison cards must not show a school that the searched-home panel would
+// withhold (boundary-adjacent, historical, retired or overlapping zones).
+function candidateSchoolHtml(item,raw=schoolAssignmentFor(item)){
+ if(raw.district==='AISD'&&raw.status==='unverified-year')return assignmentHtml(raw);
+ const released=window.ConditionalSchoolRelease?.apply(raw)||{status:'conditional-finder-only'};
+ if(released.status!=='conditional-finder-only')return assignmentHtml(released);
+ const plan=window.SchoolReferencePreview?.plan(raw,DISTRICT_REGISTRY,window.TrustedLinkPolicy?.official);
+ const cross=raw.district==='043907'?mckinneyCrosscheckFor(item,raw):null;
+ const live=item.mckinneyLiveCheck;
+ const view=raw.district!=='043907'?plan:live?.kind==='source-conflict'?live:cross;
+ if(view?.kind!=='reference-only')return '<b>학교 후보 미표시 · 공식 Finder 확인 필요</b><br>'+
+  escape(view?.reason||'학교 경계 자료를 확인하지 못했습니다.')+' 이 주소에 학교가 없다는 뜻은 아닙니다.';
+ const levels={elementary:'초등',middle:'중등',high:'고등',senior:'Senior High'};
+ const order=Object.values(levels),rank=c=>order.indexOf(c.levelText||c.level);
+ const rows=[...view.candidates].sort((a,b)=>rank(a)-rank(b)).map(c=>{
+  const level=c.levelText||c.level;
+  const feature=raw.features.find(f=>String(f.properties.school).trim()===c.school&&levels[f.properties.gradeLevel]===level);
+  const rating=feature?assignmentRating(feature.properties,raw.district):null;
+  return escape(level+' · '+c.school+(c.grades?' ('+c.grades+')':''))+' <b>'+escape(ratingText(rating))+'</b>';
+ });
+ const notes=[view.missing.length?'미확인 학교급: '+view.missing.join(', '):'',
+  ...(view.sourceWarnings||[]),...(plan?.notices||[])].filter(Boolean);
+ return '<b>GIS 참고 후보 · 배정 미인증 · '+escape(districtName(raw.district,'ko')||raw.district)+' '+escape(plan?.year||'2026–27 Finder')+'</b><br>'+
+  rows.join('<br>')+'<br><span class="source">'+(notes.length?escape(notes.join(' '))+' ':'')+
+  '실제 배정은 학군 공식 Finder에서 주소·학년·호수로 확인하세요.</span>';
+}
 function homeSchoolMatches(s){
  if(!home)return false;
  const result=home.assignment;
@@ -384,12 +419,7 @@ function renderHome(){
   // McKinney pilot: cross-check the currently loaded district-linked Finder
   // layers, grade-by-grade, against the verified campus directory. This never
   // constitutes a direct residence-enrollment grant or a Finder UI API response.
-  home.mckinneyCrosscheck=window.McKinneyFinderCrosscheck?.crosscheck({
-   raw:rawSchoolCandidate,geocodePrecise:home.geocodeQuality?.usableForSchoolCandidate===true,
-   sourceLive:state.liveFinder?.['043907']===true,
-   registry:DISTRICT_REGISTRY,official:window.TrustedLinkPolicy?.official,
-   schools:state.schools,ratings:state.ratings||[]
-  })||null;
+  home.mckinneyCrosscheck=mckinneyCrosscheckFor(home,rawSchoolCandidate);
   const referenceControl=referencePlan?.kind==='reference-only'
    ?'<div class="home-reference-control"><button id="homeReferencePreviewToggle" class="mini-btn" type="button" aria-controls="homeReferencePreviewResult" aria-expanded="'+(home.referencePreviewRequested?'true':'false')+'">GIS 경계·출처 상세 보기</button><div id="homeReferencePreviewResult" role="status" aria-live="polite"></div></div>'
    :'';

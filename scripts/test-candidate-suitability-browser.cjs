@@ -29,7 +29,7 @@ const css=fs.readFileSync(path.join(root,'features/candidate-suitability.css'),'
       .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
     window.homeZipMatches=()=>[];
     window.schoolAssignmentFor=()=>({status:'finder-current'});
-    window.assignmentHtml=()=>'<b>GIS 후보 · 배정 미인증</b>';
+    window.candidateSchoolHtml=()=>'<b>GIS 후보 · 배정 미인증</b>';
     window.useHomeCandidate=selection=>{window.lastOpened=selection.address;return true;};
     window.home={address:'100 Oak St, Plano, TX 75093',ll:[33,-96.7],
       geocodeQuality:{usableForSchoolCandidate:true}};

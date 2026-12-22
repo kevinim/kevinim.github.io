@@ -302,7 +302,7 @@ test('P0 Plano senior-high home marker and map source legend are accurate',()=>{
  assert.ok(home.includes('schoolLevelMatchesAssignment(s,f.properties.gradeLevel)'));
  assert.ok(home.includes("result.district!==s.district)return false"));
  assert.ok(html.includes('./school-assignment.js?v=6'));
- assert.ok(html.includes('./home-lookup-v2.js?v=29'));
+ assert.ok(html.includes('./home-lookup-v2.js?v=30'));
  assert.ok(html.includes('현행 공식 Finder가 사용하는 플레이노·루이스빌 경계는 파란색'));
  assert.ok(html.includes('플레이노 저장본과 앨런 과거 GIS는 주황색 점선 참고'));
 });
@@ -639,7 +639,7 @@ test('school assignment candidates require precise residential geocoder results'
  assert.ok(src.includes("status:'needs-address-verification'"));
  assert.ok(src.includes('if(!item?.geocodeQuality?.usableForSchoolCandidate)'));
  assert.ok(src.includes('candidate.savedGeocodeQuality||assessResidentialGeocode'));
- assert.ok(html.includes('./geocode-quality.js?v=2'));
+ assert.ok(html.includes('./geocode-quality.js?v=3'));
 });
 test('official CFB 2026-27 feeder contradiction is not auto-resolved',()=>{
  const c=cfbFeeder.officialSourceConflicts.find(x=>x.school==='Farmers Branch');
