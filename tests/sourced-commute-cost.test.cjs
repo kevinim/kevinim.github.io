@@ -3,21 +3,21 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const model=require('../features/commute/sourced-cost-core.js');
 const fuel=JSON.parse(fs.readFileSync(path.join(__dirname,'..','data/aaa-dfw-fuel-prices.json'),'utf8'));
 const counties=JSON.parse(fs.readFileSync(path.join(__dirname,'..','county-scopes.json'),'utf8'));
-const date=new Date('2026-11-09T12:00:00Z');
-test('verified AAA 2026-11-08 snapshot distinguishes Collin / Dallas from Tarrant metro',()=>{
+const date=new Date('2026-12-23T12:00:00Z');
+test('verified AAA 2026-12-22 snapshot distinguishes Collin / Dallas from Tarrant metro',()=>{
  const allen=model.getLocalFuel({snapshot:fuel,counties,zip:'75013',grade:'regular',now:date});
  assert.deepEqual([allen.status,allen.metro,allen.price,allen.priceDate],
-  ['available','Dallas',3.3431,'2026-11-08']);
+  ['available','Dallas',2.8970,'2026-12-22']);
  const westlake=model.getLocalFuel({snapshot:fuel,counties,zip:'76092',grade:'regular',now:date});
  assert.equal(westlake.metro,'Fort Worth-Arlington');
- assert.equal(westlake.price,3.3749);
+ assert.equal(westlake.price,2.8946);
  const premium=model.getLocalFuel({snapshot:fuel,counties,zip:'75013',grade:'premium',now:date});
- assert.equal(premium.price,4.1342);
+ assert.equal(premium.price,3.6980);
  assert.equal(model.getLocalFuel({snapshot:fuel,counties,zip:'99999',now:date}).price,null);
 });
 test('stale or malformed gas price is never sold as live or zero',()=>{
  assert.equal(model.getLocalFuel({snapshot:fuel,counties,zip:'75013',
-   now:new Date('2026-12-12T12:00:00Z')}).status,'stale');
+   now:new Date('2027-01-22T12:00:00Z')}).status,'stale');
  assert.equal(model.getLocalFuel({snapshot:fuel,counties,zip:'75013',
    grade:'electricity',now:date}).price,null);
  const corrupt=structuredClone(fuel);corrupt.metro.Dallas.regular=-1;
