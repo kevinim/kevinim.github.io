@@ -346,6 +346,35 @@ if (typeof document !== 'undefined') {
     remove(id){commit(library.filter(x=>x.id!==id),'후보를 삭제했습니다.',true);},
     clear(){commit([],'저장된 후보를 모두 삭제했습니다.',true);},
     undo(){if(undoLibrary)commit(undoLibrary,'삭제를 되돌렸습니다.');},
+    // Save a home from a listing by its typed address, then look up its location.
+    // Values left empty never erase what is already saved for the same home.
+    async addListing(input){
+      const fail=message=>({ok:false,message});
+      const typed=String(input.address||'').trim(),rent=parseCandidateRent(input.monthlyRent),url=store.listingUrl(input.listingUrl);
+      if(!/^\d+[a-z]?\s+\S.*(?:,|\d{5})/i.test(typed))return fail('번지, 도로명, 도시, ZIP이 있는 집 주소를 입력하세요.');
+      if(url===null)return fail('매물 링크는 https:// 로 시작하는 전체 주소를 입력하세요.');
+      if(rent===null&&String(input.monthlyRent??'').trim()!=='')return fail('월 임대료는 1~30,000달러 정수를 입력하거나 비워 주세요.');
+      const now=new Date().toISOString(),room=comparisons.length<3;
+      const record=store.normalizeRecord({address:typed,listingUrl:url,monthlyRent:rent,compared:room},now);
+      if(!record)return fail('저장할 수 없는 형식의 주소입니다. 주소를 다시 확인하세요.');
+      let item=library.find(x=>store.sameHome(x,record)),message;
+      if(item){
+        const patch={compared:item.compared||room,updatedAt:now};
+        if(url)patch.listingUrl=url;
+        if(rent!==null)patch.homeNotes={...item.homeNotes,monthlyRent:rent};
+        message='이미 저장된 후보라 입력한 링크와 임대료만 갱신했습니다.';
+        commit(patchItem(item.id,patch),message);
+      }else{
+        if(library.length>=store.MAX_SAVED)return fail('최대 '+store.MAX_SAVED+'곳까지 저장합니다. 필요 없는 후보를 삭제한 뒤 추가하세요.');
+        item=fromRecord(record);
+        message=room?'후보로 저장하고 비교에 넣었습니다.':'후보로 저장했습니다. 이미 3곳을 비교 중이라 비교에는 넣지 않았습니다.';
+        commit([...library,item],message);
+      }
+      const saved=el('candidateStatus').textContent;
+      if(library.find(x=>x.id===item.id)?.ll)return {ok:true,message:saved};
+      await book.locate(item.id);
+      return {ok:true,message:saved+' '+el('candidateStatus').textContent};
+    },
     exportText:()=>store.exportJson(library.map(toRecord)),
     importText(text){
       const parsed=store.parseImport(text);

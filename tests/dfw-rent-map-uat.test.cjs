@@ -89,6 +89,49 @@ test('approved production and noindex UAT share a vetted rental search module',(
  assert.ok(index.includes('homeForm')&&index.includes('zipSelect'));
  assert.doesNotMatch(index.match(/img-src [^;]+/)?.[0]||'',/redfin\.com/,'No third-party image origin needed for approved favicon');
  const code=fs.readFileSync('features/dfw-rent-map-uat.js','utf8');
- assert.ok(!/localStorage|sessionStorage|document\.cookie|fetch\s*\(/.test(code));
+ assert.ok(!/sessionStorage|document\.cookie|fetch\s*\(/.test(code));
  assert.ok(!/rentcast|api\.redfin|scrap/i.test(code));
+});
+
+function memoryStorage(){
+ const data=new Map();
+ return {data,getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+}
+test('rental conditions survive a reload and hold no ZIP or address',()=>{
+ const storage=memoryStorage();
+ assert.equal(core.loadFilters(storage),null);
+ assert.equal(core.saveFilters(storage,{minPrice:'2000',minBeds:'0',minBaths:'2.5',dogs:true,cats:false}),true);
+ assert.deepEqual(JSON.parse(storage.data.get(core.FILTER_KEY)),{version:1,filters:{minPrice:2000,minBeds:0,minBaths:2.5,dogs:true}});
+ const loaded=core.loadFilters(storage);
+ assert.equal(loaded.minBeds,0);assert.equal(loaded.dogs,true);assert.equal(loaded.maxPrice,null);
+ assert.throws(()=>core.saveFilters(storage,{minPrice:3000,maxPrice:2000}),RangeError);
+ assert.equal(core.loadFilters(storage).minPrice,2000,'an invalid range keeps the last usable conditions');
+ core.saveFilters(storage,{});
+ assert.equal(storage.data.size,0,'reset removes the stored record');
+});
+test('damaged, foreign or blocked storage falls back to no conditions',()=>{
+ for(const text of ['{','null','[]','{"version":2,"filters":{"minPrice":1}}','{"version":1,"filters":{"minPrice":"1,has-pool"}}']){
+  const storage=memoryStorage();storage.data.set(core.FILTER_KEY,text);
+  assert.equal(core.loadFilters(storage),null,text);
+ }
+ const blocked={getItem(){throw Error('no')},setItem(){throw Error('no')},removeItem(){throw Error('no')}};
+ assert.equal(core.loadFilters(blocked),null);assert.equal(core.loadFilters(null),null);
+ assert.equal(core.saveFilters(blocked,{dogs:true}),false);assert.equal(core.saveFilters(null,{}),false);
+});
+test('a condition Redfin does not apply is reported and left out of the link',()=>{
+ const check={checkedAt:'2026-12-22',results:{minPrice:'applied',furnished:'unsupported',maxBeds:'unsupported'}};
+ const f={minPrice:2000,maxBeds:3,furnished:true,pool:true};
+ assert.deepEqual(core.filtersInState(f,'unsupported',check),['maxBeds','furnished']);
+ assert.deepEqual(core.filtersInState(f,'unchecked',check),['pool']);
+ assert.equal(core.redfinUrl('75093','houses',f,check),
+  'https://www.redfin.com/zipcode/75093/rentals/filter/property-type=house,min-price=2k,has-pool');
+ assert.equal(core.redfinUrl('75093','houses',{furnished:true},check),'https://www.redfin.com/zipcode/75093/houses-for-rent');
+});
+test('every recorded check names a real condition, a known result and a date',()=>{
+ const entries=Object.entries(core.FILTER_CHECK.results);
+ for(const [key,result] of entries){
+  assert.ok(Object.hasOwn(core.FILTER_LABELS,key),key);
+  assert.ok(['applied','unsupported'].includes(result),result);
+ }
+ if(entries.length)assert.match(core.FILTER_CHECK.checkedAt,/^20\d\d-\d\d-\d\d$/);
 });

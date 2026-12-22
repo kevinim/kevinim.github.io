@@ -1,5 +1,6 @@
 'use strict';
-/* Separate, opt-in rent-map exploration UAT. Does not call rental APIs. */
+/* Rental search panel: builds Redfin links and saves a found home as a candidate.
+   Does not call rental APIs or read Redfin pages. */
 (function () {
   const preview=/\/rent-map-uat\.html$/i.test(location.pathname);
   if(!preview&&!/(?:\/|\/index\.html)$/i.test(location.pathname))return;
@@ -20,22 +21,28 @@
   function selectedZip() {
     return core.safeZip($('zipSelect')?.value||$('k-zip')?.textContent);
   }
+  const FIELDS={minPrice:'rentMapMinPrice',maxPrice:'rentMapMaxPrice',minBeds:'rentMapMinBeds',maxBeds:'rentMapMaxBeds',
+    minBaths:'rentMapMinBaths',dogs:'rentMapDogs',cats:'rentMapCats',parking:'rentMapParking',laundry:'rentMapLaundry',
+    furnished:'rentMapFurnished',pool:'rentMapPool',ac:'rentMapAC',dishwasher:'rentMapDishwasher'};
+  const EXTRA_FIELDS=Object.keys(FIELDS).slice(4);
+  let saveFailed=false;
+  function browserStorage() { try{return window.localStorage;}catch(_){return null;} }
   function selectedRentalFilters() {
-    return {
-      minPrice:$('rentMapMinPrice')?.value||'',
-      maxPrice:$('rentMapMaxPrice')?.value||'',
-      minBeds:$('rentMapMinBeds')?.value||'',
-      maxBeds:$('rentMapMaxBeds')?.value||'',
-      minBaths:$('rentMapMinBaths')?.value||'',
-      dogs:!!$('rentMapDogs')?.checked,
-      cats:!!$('rentMapCats')?.checked,
-      parking:!!$('rentMapParking')?.checked,
-      laundry:!!$('rentMapLaundry')?.checked,
-      furnished:!!$('rentMapFurnished')?.checked,
-      pool:!!$('rentMapPool')?.checked,
-      ac:!!$('rentMapAC')?.checked,
-      dishwasher:!!$('rentMapDishwasher')?.checked
-    };
+    return Object.fromEntries(Object.entries(FIELDS).map(([key,id])=>{
+      const input=$(id);
+      return [key,input?.type==='checkbox'?input.checked:input?.value||''];
+    }));
+  }
+  function showRentalFilters(filters) {
+    for(const [key,id] of Object.entries(FIELDS)){
+      if($(id).type==='checkbox')$(id).checked=filters?.[key]===true;
+      else $(id).value=filters?.[key]??'';
+    }
+  }
+  // An invalid range is not saved, so the last usable conditions survive a reload.
+  function filtersEdited() {
+    try{saveFailed=!core.saveFilters(browserStorage(),selectedRentalFilters());}catch(_){}
+    updateSearchLinks();
   }
   function updateSearchLinks() {
     const zip=selectedZip(),place=$('k-area')?.textContent?.trim()||'지역';
@@ -60,7 +67,15 @@
         ' · 추가 조건 '+(Object.entries(filters).filter(([key,val])=>
           !['minPrice','maxPrice','minBeds','maxBeds'].includes(key)&&
           val!==null&&val!==false).length)+'개'+
-        ' · Redfin에서 실제 검색 조건을 확인하세요.');
+        ' · '+(saveFailed?'이 브라우저에 저장하지 못했습니다.':'이 브라우저에 저장됩니다.'));
+    }
+    const support=$('rentMapFilterSupport');
+    if(support){
+      const names=wanted=>error?'':core.filtersInState(filters,wanted).map(key=>core.FILTER_LABELS[key]).join(', ');
+      const unsupported=names('unsupported'),unchecked=names('unchecked');
+      support.textContent=[unsupported&&'Redfin 미지원이라 링크에서 뺀 조건: '+unsupported+'. 매물 설명에서 직접 확인하세요.',
+        unchecked&&'Redfin 적용을 아직 확인하지 못한 조건: '+unchecked+'. 열린 페이지의 필터 표시를 확인하세요.'].filter(Boolean).join(' ');
+      support.hidden=!support.textContent;
     }
     $('rentMapNoListings').textContent='가격은 월 렌트 기준입니다. 결과와 필터 적용 여부는 Redfin에서 확인하세요. 이 지도에는 실시간 매물 핀이 없습니다.';
   }
@@ -105,6 +120,62 @@
       ?'Plano 업무지구, Irving Las Colinas, Dallas Mockingbird 주변을 별도 참고 마커로 표시했습니다. 위치는 대략적입니다.'
       :'생활 기준점 마커를 숨겼습니다. 학교·ZIP 지도 레이어는 그대로 유지됩니다.';
   }
+  // A listing the user liked on Redfin becomes a saved home with its school lookup.
+  // The link is only read as text for a suggested address; the page is never fetched.
+  function addCandidateForm(host) {
+    const book=window.CandidateBook;
+    if(!book?.addListing)return;
+    const form=el('form','rent-map-filters');
+    form.id='rentMapCandidateForm';form.noValidate=true;
+    form.innerHTML=
+      '<label style="grid-column:1/-1">매물 링크 (선택)<input id="rentMapCandidateUrl" type="url" maxlength="2048" autocomplete="off" placeholder="https://www.redfin.com/TX/…"></label>'+
+      '<label style="grid-column:1/-1">집 주소<input id="rentMapCandidateAddress" maxlength="200" autocomplete="off" placeholder="번지 도로명, 도시, TX ZIP" aria-describedby="rentMapCandidateNote"></label>'+
+      '<label>월 임대료 ($, 선택)<input id="rentMapCandidateRent" type="number" inputmode="numeric" min="1" max="30000" step="1"></label>'+
+      '<button class="rent-map-reset" style="align-self:end;min-height:37px" type="submit">후보로 저장하고 학교 조회</button>';
+    const note=el('p','rent-map-filter-status','누르면 주소가 Esri 주소 검색으로 전송됩니다. 입력한 내용은 이 브라우저에만 저장됩니다.');
+    note.id='rentMapCandidateNote';
+    const status=el('p','rent-map-filter-status');
+    status.id='rentMapCandidateStatus';status.setAttribute('role','status');
+    const details=el('details','rent-map-more');
+    details.append(el('summary','','마음에 드는 매물을 집 후보로 저장'),form,note,status);
+    host.append(details);
+    // Only people who open this form need the link reader.
+    details.addEventListener('toggle',()=>{
+      if(!details.open||window.RedfinUatCore||document.querySelector('script[data-redfin-link]'))return;
+      const script=el('script');
+      script.src='./features/redfin-uat-core.js?v=1';script.dataset.redfinLink='1';
+      script.addEventListener('load',suggestAddress);
+      document.head.append(script);
+    });
+    const url=form.querySelector('#rentMapCandidateUrl'),address=form.querySelector('#rentMapCandidateAddress'),
+      rent=form.querySelector('#rentMapCandidateRent');
+    const say=(text,invalid=false)=>{status.textContent=text;status.dataset.invalid=String(invalid);};
+    let suggested='';
+    function suggestAddress() {
+      const parsed=window.RedfinUatCore?.parseRedfinUrl(url.value);
+      // Never replace an address the user typed or corrected.
+      if(address.value.trim()!==suggested)return;
+      suggested=address.value=parsed?.suggestedAddress||'';
+      say(suggested?'링크에서 주소를 읽었습니다. 매물의 실제 주소와 호수가 맞는지 확인하세요.':
+        parsed?.ok?'이 링크에는 완전한 주소가 없습니다. 주소를 직접 입력하세요.':'');
+    }
+    url.addEventListener('input',suggestAddress);
+    form.addEventListener('submit',async event=>{
+      event.preventDefault();
+      const button=form.querySelector('button');
+      if(button.disabled)return;
+      button.disabled=true;say('저장하고 주소 위치를 확인하는 중입니다…');
+      const parsed=window.RedfinUatCore?.parseRedfinUrl(url.value);
+      const result=await book.addListing({address:address.value,monthlyRent:rent.value,
+        listingUrl:parsed?.ok?parsed.sourceUrl:url.value});
+      button.disabled=false;
+      say(result.message,!result.ok);
+      if(!result.ok)return;
+      form.reset();suggested='';
+      const link=el('a','','후보 비교로 이동');link.href='#candidateStatus';
+      status.append(' ',link);
+    });
+  }
   function addUI(m) {
     if($('rentMapUatPanel')) return;
     const host=document.querySelector('.mapcol'),mapBox=host?.querySelector('.mapbox');
@@ -114,7 +185,7 @@
     panel.setAttribute('aria-label',preview?'DFW 지도 방향 및 렌트 검색 UAT':'DFW 지도 방향 및 렌트 검색');
     panel.innerHTML=
       '<div class="rent-map-heading"><div><span class="rent-map-eyebrow">'+(preview?'MAP & RENTALS · UAT':'MAP & RENTALS')+'</span><h2>내가 보는 동네, 렌트 매물 연결</h2></div><span class="rent-map-chip">무료 · 원본 연결</span></div>'+
-      '<p class="rent-map-desc">동네 위치를 먼저 확인하고, 선택한 ZIP의 실제 렌트 매물을 Redfin에서 바로 엽니다. 링크·주소를 복사할 필요가 없습니다.</p>'+
+      '<p class="rent-map-desc">동네 위치를 먼저 확인하고, 선택한 ZIP의 실제 렌트 매물을 Redfin에서 바로 엽니다. 마음에 드는 집은 후보로 저장해 학교와 함께 비교합니다.</p>'+
       '<div class="rent-map-layout"><div class="rent-map-discovery"><div class="rent-map-small-heading">지도에서 지역 찾기</div>'+
       '<div id="rentMapFocus" class="rent-map-focus" role="group" aria-label="지도 중심 이동"></div>'+
       '<div class="rent-map-map-tools"><button type="button" id="rentMapRefs" aria-pressed="false">생활 기준점 표시</button><span id="rentMapMapScale" aria-live="polite">지도 준비 중</span></div></div>'+
@@ -139,6 +210,7 @@
       '</div></div></details>'+
       '<button id="rentMapResetFilters" class="rent-map-reset" type="button">필터 초기화</button></div>'+
       '<p id="rentMapFilterStatus" class="rent-map-filter-status" role="status" aria-live="polite"></p>'+
+      '<p id="rentMapFilterSupport" class="rent-map-filter-status" hidden></p>'+
       '<div class="rent-map-search-actions"><a id="rentMapHouses" target="_blank" rel="noopener noreferrer" href="https://www.redfin.com/rentals">단독주택 렌트</a>'+
       '<a id="rentMapApartments" target="_blank" rel="noopener noreferrer" href="https://www.redfin.com/rentals">아파트 렌트</a></div>'+
       '<small id="rentMapNoListings">실제 매물은 원본에서 확인합니다.</small></div></div>'+
@@ -152,14 +224,18 @@
       nav.appendChild(b);
     }
     panel.querySelector('#rentMapRefs').addEventListener('click',()=>setReferencePlaces(m,!state.referenceVisible));
-    panel.querySelector('#rentMapFilters').addEventListener('input',updateSearchLinks);
-    panel.querySelector('#rentMapFilters').addEventListener('change',updateSearchLinks);
-    panel.querySelector('#rentMapResetFilters').addEventListener('click',()=>{
-      for(const id of ['rentMapMinPrice','rentMapMaxPrice','rentMapMinBeds','rentMapMaxBeds','rentMapMinBaths'])$(id).value='';
-      for(const id of ['rentMapDogs','rentMapCats','rentMapParking','rentMapLaundry','rentMapFurnished','rentMapPool','rentMapAC','rentMapDishwasher'])$(id).checked=false;
-      updateSearchLinks();
-    });
+    panel.querySelector('#rentMapFilters').addEventListener('input',filtersEdited);
+    panel.querySelector('#rentMapFilters').addEventListener('change',filtersEdited);
+    panel.querySelector('#rentMapResetFilters').addEventListener('click',()=>{showRentalFilters(null);filtersEdited();});
+    for(const key of EXTRA_FIELDS)if(core.filterState(key)==='unsupported')
+      panel.querySelector('#'+FIELDS[key]).closest('label').append(' (Redfin 미지원)');
+    addCandidateForm(panel.querySelector('.rent-map-listings'));
     mapBox.before(panel);
+    const saved=core.loadFilters(browserStorage());
+    if(saved){
+      showRentalFilters(saved);
+      if(EXTRA_FIELDS.some(key=>saved[key]))panel.querySelector('.rent-map-more').open=true;
+    }
     $('zipSelect')?.addEventListener('change',updateSearchLinks);
     const zipLabel=$('k-zip'),areaLabel=$('k-area');
     if(window.MutationObserver&&zipLabel) {
