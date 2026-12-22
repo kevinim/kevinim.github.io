@@ -66,7 +66,7 @@ const css=fs.readFileSync(path.join(root,'features/candidate-suitability.css'),'
    await page.selectOption('#candidatePriority','housing');
    assert.match(await page.locator('.candidate-fit-row').first().innerText(),/임대료/);
    await page.selectOption('#candidatePriority','ballet');
-   assert.match(await page.locator('.candidate-fit-row').first().innerText(),/Contemporary Ballet Dallas/);
+   assert.match(await page.locator('.candidate-fit-row').first().innerText(),/발레 수업 이동/);
    await page.evaluate(()=>window.home={address:'200 Maple St, Allen, TX 75013',ll:[33.11,-96.66]});
    await page.locator('#addComparison').click();
    assert.equal(await page.locator('.candidate-card').count(),2);

@@ -58,7 +58,7 @@ function candidateSuitability(item,assignment){
       value:n===null?'이동시간 확인 필요':'사용자 입력 '+n+'분',
       note:n===null?'실제 주소부터 이동경로 확인 필요':'이동수단·시간대 미검증 · 합격 기준 미설정'};
   }
-  return [school,commute,visit('church','Irving 교회 이동'),visit('ballet','Contemporary Ballet Dallas'),
+  return [school,commute,visit('church','교회 이동'),visit('ballet','발레 수업 이동'),
     {id:'hazards',label:'재난·정전',state:'unknown',value:'주택별 확인 필요',
      note:'FEMA/NOAA 과거 집계는 개별 주소 위험·정전확률이 아님'},
     {id:'healthcare',label:'응급의료',state:'unknown',value:'운전시간 확인 필요',
@@ -101,7 +101,7 @@ if (typeof document !== 'undefined') {
       '<dd><span class="candidate-fit-state" data-state="'+f.state+'">'+escape(f.value)+'</span>'+
       '<small>'+escape(f.note)+'</small></dd></div>').join('');
     const minutes=item.travelMinutes||{};
-    const fields=[['commute','Plano 출근'],['church','Irving 교회'],['ballet','발레 수업']]
+    const fields=[['commute','Plano 출근'],['church','교회'],['ballet','발레 수업']]
       .map(([key,label])=>'<label>'+escape(label)+' (분)<input type="number" inputmode="numeric" min="1" max="240" step="1"'+
       ' data-candidate-minutes="'+key+'" data-candidate-index="'+index+'"'+
       ' aria-label="후보 '+ 'ABC'[index]+' '+escape(label)+' 이동시간(분)"'+
