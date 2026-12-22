@@ -291,7 +291,7 @@
   "node scripts/test-cfb-official-source-browser.cjs",
   "node scripts/test-compact-home-finder-browser.cjs",
   "node scripts/test-school-reference-preview-browser.cjs",
-  "node scripts/test-conditional-school-browser.cjs",
+  "node scripts/build-public-preview.cjs && node scripts/test-conditional-school-browser.cjs",
   "node scripts/test-denton-track-b-marker-browser.cjs",
   "node scripts/test-dfw-school-coverage-browser.cjs",
   "node scripts/test-west-dfw-browser.cjs",
