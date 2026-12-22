@@ -7,7 +7,7 @@ const ROOT=path.resolve(__dirname,'..');
 const PAGES=Object.freeze(['index.html','reviewed.html','redfin-uat.html','rent-map-uat.html','school-grade-uat.html']);
 const ADDRESS_SCRIPTS=[
  'home-lookup-v2.js','home-lookup.js','texas-address-suggest.js',
- 'candidate-compare.js','collin-parcel-check.js','school-assignment.js'
+ 'candidate-compare.js','features/candidate-library.js','collin-parcel-check.js','school-assignment.js'
 ];
 const PERSISTENCE=/\b(?:localStorage|sessionStorage|indexedDB|document\.cookie|navigator\.sendBeacon)\b/;
 const LOGGING=/\bconsole\.(?:log|info|warn|error|debug)\s*\(/;
@@ -17,6 +17,19 @@ function auditSensitiveScript(filename,source){
  if(PERSISTENCE.test(source))errors.push(filename+': address flow accesses persistent storage or a telemetry beacon');
  if(LOGGING.test(source))errors.push(filename+': address flow contains console logging; review for typed address leakage');
  if(HISTORY.test(source))errors.push(filename+': address flow alters browser navigation history');
+ return errors;
+}
+// Saved home candidates are the one address flow allowed to persist, and only in
+// this module: two named localStorage keys, no network, no geocoder output.
+function auditCandidateStore(source){
+ const name='features/candidate-store.js',errors=[];
+ if(!source.includes("const KEY='tx-dashboard-home-candidates-v1',UNREADABLE_KEY=KEY+':unreadable';"))
+  errors.push(name+': candidate storage key changed; review the disclosure first');
+ for(const [,key] of source.matchAll(/\.setItem\(([^,]+),/g))
+  if(!['KEY','UNREADABLE_KEY'].includes(key))errors.push(name+': writes an unreviewed storage key');
+ if(/\b(?:sessionStorage|indexedDB|document\.cookie|sendBeacon|fetch|XMLHttpRequest|WebSocket)\b/.test(source))
+  errors.push(name+': candidate storage must stay local and offline');
+ if(LOGGING.test(source)||HISTORY.test(source))errors.push(name+': candidate address may leak to console or history');
  return errors;
 }
 function scanAssetReferences(html,root,page){
@@ -111,6 +124,8 @@ function audit(root=ROOT){
  const index=path.join(root,'index.html');
  if(fs.existsSync(index)){
   const html=fs.readFileSync(index,'utf8');
+  if(html.includes('./features/candidate-store.js?'))
+   errors.push(...auditCandidateStore(fs.readFileSync(path.join(root,'features/candidate-store.js'),'utf8')));
   for(const name of ['home-lookup-v2.js','texas-address-suggest.js'])
    if(!html.includes('./'+name+'?'))errors.push('main page lacks required address handler '+name);
  }
@@ -124,4 +139,4 @@ if(require.main===module){
   uniqueAssets:r.uniqueAssets,errorCount:r.errors.length,errors:r.errors},null,2));
  if(r.errors.length)process.exitCode=1;
 }
-module.exports={audit,auditSensitiveScript,scanAssetReferences};
+module.exports={audit,auditSensitiveScript,auditCandidateStore,scanAssetReferences};

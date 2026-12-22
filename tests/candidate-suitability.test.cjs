@@ -96,7 +96,7 @@ test('priority reorders criteria without aggregate score or demographic steering
   assert.deepEqual(orderedCandidateSuitability(facts,'invalid'),facts);
   assert.equal(facts.some(f=>/indian|korean|ethnic/i.test(f.id)),false);
 });
-test('UI retains original map navigation, in-memory data, CSP-safe stylesheet and accessible inputs',()=>{
+test('UI retains original map navigation, leaves storage to the store module, CSP-safe stylesheet and accessible inputs',()=>{
   const source=fs.readFileSync(path.join(root,'candidate-compare.js'),'utf8');
   const css=fs.readFileSync(path.join(root,'features/candidate-suitability.css'),'utf8');
   assert.match(source,/let comparisons = \[\]/);
@@ -106,7 +106,7 @@ test('UI retains original map navigation, in-memory data, CSP-safe stylesheet an
   assert.match(source,/demographicsExpanded/);
   assert.match(source,/aria-label="후보 /);
   assert.match(source,/data-candidate-suitability-css/);
-  assert.match(source,/candidate-suitability\.css\?v=2/);
+  assert.match(source,/candidate-suitability\.css\?v=3/);
   assert.match(css,/html\[data-theme="dark"\]/);
   assert.match(css,/@media\(max-width:720px\)/);
   assert.match(css,/focus-visible/);

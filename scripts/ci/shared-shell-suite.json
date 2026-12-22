@@ -281,6 +281,7 @@
   "node scripts/test-gis-upload-browser.cjs",
   "node scripts/test-visitor-xss-browser.cjs",
   "node scripts/test-candidate-suitability-browser.cjs",
+  "node scripts/test-candidate-library-browser.cjs",
   "node scripts/test-csp-isolation-browser.cjs",
   "node scripts/test-cfb-raster-atlas-browser.cjs",
   "node scripts/test-map-viewport-sync-browser.cjs",

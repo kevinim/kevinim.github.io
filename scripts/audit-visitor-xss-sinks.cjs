@@ -21,6 +21,9 @@ const SINK_LIMITS = Object.freeze({
   'features/commute/workplace-destinations.js': 1,
   'home-lookup-v2.js': 2,
   'candidate-compare.js': 2,
+  // Saved addresses, links and memos are rendered as text only.
+  'features/candidate-store.js': 0,
+  'features/candidate-library.js': 0,
   'features/dashboard-extras.js': 3,
   'features/healthcare/map-layer.js': 0,
   'features/resilience/winter-map.js': 0,
