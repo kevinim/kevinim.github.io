@@ -12,9 +12,6 @@ on:
       - 'data/tea-peims-2025-26-statewide-parity-audit-2282.json'
       - 'tests/tea-peims-2025-26-statewide-parity-audit.test.cjs'
       - 'docs/TEA_PEIMS_2025-26_STATEWIDE_PARITY_AUDIT_2282.md'
-  push:
-    branches:
-      - 'data/tea-peims-2025-26-enrollment-total-audit-20261111'
 concurrency:
   group: tx-ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}

@@ -3,16 +3,10 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'district-registry.js'
-      - 'school-zone-ui.js'
-      - 'trusted-link-policy.js'
-      - 'index.html'
       - 'data/dfw-neighbor-official-school-links-2026.json'
       - 'tests/dfw-neighbor-finders.test.cjs'
       - 'scripts/test-dfw-neighbor-finders-browser.cjs'
       - '.github/workflows/dfw-neighbor-school-finders-qa.yml'
-  push:
-    branches: [feature/dfw-neighbor-school-finders-20261109]
 concurrency:
   group: tx-ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}

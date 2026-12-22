@@ -3,18 +3,6 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'index.html'
-      - 'rent-map-uat.html'
-      - 'features/dfw-rent-map-uat*'
-      - 'features/dfw-area-explorer-uat*'
-      - 'tests/dfw-rent-map-uat.test.cjs'
-      - 'tests/dfw-area-explorer-uat.test.cjs'
-      - 'scripts/test-rent-map-uat-browser.cjs'
-      - '.github/workflows/verify-rent-map-uat.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'index.html'
       - 'rent-map-uat.html'
       - 'features/dfw-rent-map-uat*'
       - 'features/dfw-area-explorer-uat*'

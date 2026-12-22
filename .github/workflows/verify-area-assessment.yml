@@ -3,7 +3,6 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'index.html'
       - 'features/area-assessment*'
       - 'features/region-compare*'
       - 'tests/region-compare-lazy-loader.test.cjs'

@@ -4,16 +4,11 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - index.html
-      - school-zone-ui.js
       - tests/school-zone-ui.test.cjs
       - scripts/test-school-zone-fallback-browser.cjs
       - features/home-school-manual-bridge.js
       - features/home-school-manual-bridge.css
-      - home-lookup-v2.js
       - .github/workflows/verify-school-zone-ui.yml
-  push:
-    branches: [fix/school-zone-status-and-finder-fallback-20261109]
 
 concurrency:
   group: tx-ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}

@@ -1,7 +1,5 @@
 name: Denton real public residential official Finder grade-by-grade QA (NO DEPLOY)
 on:
-  push:
-    branches: [qa/denton-eight-points-and-2026-gis-source-audit-20261109]
   workflow_dispatch:
 concurrency:
   group: denton-agent02-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}

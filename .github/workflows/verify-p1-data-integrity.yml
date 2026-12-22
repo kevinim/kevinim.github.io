@@ -1,8 +1,5 @@
 name: P1 data integrity QA (PR only)
 on:
-  push:
-    branches:
-      - audit/p1-data-integrity-20261108
   pull_request:
     paths:
       - 'tests/p1-data-integrity.test.cjs'

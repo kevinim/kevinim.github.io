@@ -7,16 +7,10 @@ on:
       - 'data/denton-2026-27-gis-source-disposition.json'
       - 'scripts/check-denton-geopdf-status.cjs'
       - 'tests/denton-geopdf-provenance-and-panel.test.cjs'
-      - 'index.html'
       - 'features/track-b-reference-warning.css'
       - 'tests/denton-official-zone-references.test.cjs'
       - 'scripts/test-track-b-denton-pdf-browser.cjs'
       - '.github/workflows/track-b-denton-official-pdf.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'denton-official-zone-references.js'
-      - 'index.html'
   workflow_dispatch:
 concurrency:
   group: tx-ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}

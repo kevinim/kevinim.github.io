@@ -1,13 +1,9 @@
 name: Denton eight campus exceptions and current-GIS provenance (NO DEPLOY)
 on:
-  push:
-    branches:
-      - qa/denton-eight-points-and-2026-gis-source-audit-20261109
   pull_request:
     branches:
       - main
     paths:
-      - 'index.html'
       - 'data/denton*'
       - 'data/denton/**'
       - 'features/denton*'

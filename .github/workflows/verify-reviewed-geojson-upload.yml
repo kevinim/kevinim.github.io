@@ -3,15 +3,11 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'reviewed.html'
       - 'features/geojson-upload-guard.js'
       - 'features/reviewed-bootstrap.js'
       - 'tests/geojson-upload-guard.test.cjs'
-      - 'tests/strict-script-csp.test.cjs'
       - 'scripts/test-reviewed-upload-browser.cjs'
       - '.github/workflows/verify-reviewed-geojson-upload.yml'
-  push:
-    branches: [security/reviewed-geojson-upload-limits-20261108]
 
 concurrency:
   group: tx-ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}

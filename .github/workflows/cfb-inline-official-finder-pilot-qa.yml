@@ -1,18 +1,13 @@
 name: CFB inline official SchoolSearch pilot QA (NO DEPLOY)
 on:
-  push:
-    branches: [feature/cfb-official-finder-inline-pilot-20261110]
   pull_request:
     branches: [main]
     paths:
-      - 'index.html'
       - 'features/cfb-official-inline.js'
       - 'features/cfb-official-bridge.js'
       - 'features/cfb-official-inline.css'
       - 'tests/cfb-official-inline-embed.test.cjs'
       - 'tests/cfb-official-manual-bridge.test.cjs'
-      - 'tests/csp-network-allowlist.test.cjs'
-      - 'tests/externalized-main-bootstrap.test.cjs'
       - 'scripts/test-cfb-official-inline-live-browser.cjs'
       - '.github/workflows/cfb-inline-official-finder-pilot-qa.yml'
   workflow_dispatch:

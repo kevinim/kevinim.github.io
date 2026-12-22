@@ -15,6 +15,10 @@ const narrowlyScoped=[
   'school-data-preflight.yml','denton-eight-point-gis-audit-qa.yml',
   'live-official-school-sources.yml'
 ];
+const sharedShell=require('../scripts/ci/shared-shell-suite.json');
+// Files such as index.html are tested once by shared-shell-qa.yml instead of by each feature workflow.
+// tests/ci-shared-shell-suite.test.cjs proves that every check those workflows ran is still executed there.
+const triggersOn=(pr,file)=>pr.includes("'"+file+"'")||sharedShell.sharedPaths.includes(file);
 function prEvent(source){
  const lines=source.split(/\r?\n/);
  const start=lines.findIndex(l=>l==='  pull_request:');
@@ -130,7 +134,7 @@ test('relocation extras browser QA is scoped to actual modules rather than every
   "'features/dashboard-extras.css'","'features/commute/**'","'features/healthcare/**'",
   "'features/resilience/**'","'features/map/**'",
   "'.github/workflows/verify-relocation-extras.yml'"
- ])assert.ok(p.includes(source),'missing exercised UI/feature dependency: '+source);
+ ])assert.ok(triggersOn(p,source.slice(1,-1)),'missing exercised UI/feature dependency: '+source);
  assert.ok(y.includes('  workflow_dispatch:'),'retain manual full-suite verification');
 });
 
@@ -159,7 +163,7 @@ test('expensive GIS upload Chromium suite runs only when its actual source surfa
   "'home-lookup-v2.js'","'district-registry.js'","'trusted-link-policy.js'",
   "'school-boundary-match.js'","'features/reviewed-bootstrap.js'",
   "'features/geojson-upload-guard.js'","'.github/workflows/audit-gis-upload-links.yml'"])
-  assert.ok(p.includes(dep),'missing actual GIS/link guard dependency '+dep);
+  assert.ok(triggersOn(p,dep.slice(1,-1)),'missing actual GIS/link guard dependency '+dep);
 });
 
 test('API provider contract source audit is not triggered by unrelated UI features',()=>{
@@ -186,7 +190,7 @@ test('XSS negative-browser PR filter includes every source the browser/static su
   'unrelated source or TEA dataset changes must not install redundant isolated Chromium');
  const {SINK_LIMITS}=require('../scripts/audit-visitor-xss-sinks.cjs');
  for(const file of Object.keys(SINK_LIMITS))
-  assert.ok(p.includes("'"+file+"'"),'missing checked XSS source: '+file);
+  assert.ok(triggersOn(p,file),'missing checked XSS source: '+file);
  for(const dep of [
   'candidate-compare.js','texas-address-suggest.js',
   'features/candidate-suitability.css',
@@ -219,4 +223,13 @@ test('mandatory public-preview browser still runs but never downloads apt font d
  assert.match(y,/playwright install chromium/,'browser binary is still installed');
  assert.doesNotMatch(y,/playwright install --with-deps chromium/,
    'Avoid failing external apt mirror downloads before mandatory browser QA');
+});
+
+test('merged code is not validated a second time by path-scoped push workflows',()=>{
+ // main requires an up-to-date PR branch, so the merged tree is the tree the PR checks already tested.
+ const allowed=new Set(['verify-main-dashboard.yml','public-release-security.yml',
+  'school-data-preflight.yml','live-pages-postdeploy-qa.yml']);
+ for(const [name,y] of workflows){
+  if(/^  push:/m.test(y))assert.ok(allowed.has(name),'redundant push validation: '+name);
+ }
 });

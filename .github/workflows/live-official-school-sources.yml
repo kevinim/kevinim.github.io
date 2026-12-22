@@ -3,11 +3,6 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'index.html'
-      - 'district-registry.js'
-      - 'school-zone-ui.js'
-      - 'home-lookup-v2.js'
-      - 'trusted-link-policy.js'
       - 'features/cfb-*'
       - 'features/dfw-school*'
       - 'data/dfw-*'
@@ -22,11 +17,6 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '15 13 * * 1'
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/live-official-school-sources.yml'
-      - 'scripts/check-official-source-health-live.mjs'
 concurrency:
   group: tx-ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}

@@ -8,7 +8,6 @@ on:
       - data/dfw-school-grade-year-quality-noncfb-20261109
       - main
     paths:
-      - 'district-registry.js'
       - 'data/dfw-school-coverage-matrix-2026.json'
       - 'data/dfw-noncfb-grade-year-source-evidence-2026.json'
       - 'data/dfw-noncfb-campus-transition-evidence-2026.json'

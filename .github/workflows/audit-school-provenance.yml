@@ -4,12 +4,9 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'index.html'
       - 'data/**'
-      - 'district-registry.js'
       - 'school-identity.js'
       - 'school-assignment.js'
-      - 'school-zone-ui.js'
       - 'features/cfb-*'
       - 'features/tea-*'
       - 'features/dfw-school*'

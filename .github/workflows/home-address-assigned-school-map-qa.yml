@@ -1,14 +1,9 @@
 name: Home address school auto-overlay QA
 on:
-  push:
-    branches: [feature/address-selected-auto-school-map-20261109]
   pull_request:
     branches: [main]
     paths:
       - 'home-assignment-map.js'
-      - 'home-lookup-v2.js'
-      - 'dashboard-main.js'
-      - 'index.html'
       - 'tests/home-assignment-map.test.cjs'
       - 'scripts/test-home-assignment-map-browser.cjs'
       - '.github/workflows/home-address-assigned-school-map-qa.yml'

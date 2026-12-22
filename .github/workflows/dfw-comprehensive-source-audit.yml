@@ -6,7 +6,6 @@ on:
       - feature/dfw-parent-guidance-batch6-20261109
       - data/dfw-school-grade-year-quality-noncfb-20261109
     paths:
-      - 'district-registry.js'
       - 'tea-ratings-2026.json'
       - 'data/dfw-school-coverage-matrix-2026.json'
       - 'data/dfw-parent-source-evidence-batch*.json'

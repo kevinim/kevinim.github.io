@@ -3,12 +3,6 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'index.html'
-      - 'reviewed.html'
-      - 'district-registry.js'
-      - 'school-zone-ui.js'
-      - 'trusted-link-policy.js'
-      - 'home-lookup-v2.js'
       - 'features/west-dfw/**'
       - 'data/dfw-*'
       - 'scripts/test-west-dfw-browser.cjs'
@@ -20,7 +14,6 @@ on:
       - 'tests/west-dfw-*'
       - 'tests/audit-west-dfw-*'
       - 'tests/probe-west-dfw-*'
-      - 'tests/strict-script-csp.test.cjs'
       - '.github/workflows/integration-west-dfw-qa.yml'
   workflow_dispatch:
 concurrency:

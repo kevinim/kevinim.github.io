@@ -4,7 +4,6 @@ on:
     branches: [main]
     paths:
       - 'tea-ratings-2026.json'
-      - 'district-registry.js'
       - 'data/school-polygon-linkage-baseline.json'
       - 'data/dfw-school-coverage-matrix-2026.json'
       - 'data/dfw-next-gis-source-candidates-20261121.json'
@@ -21,10 +20,7 @@ on:
       - 'features/dfw-school-coverage-renderer.js'
       - 'features/dfw-school-coverage-panel.css'
       - 'tests/dfw-coverage-mobile-performance.test.cjs'
-      - 'index.html'
       - '.github/workflows/dfw-wide-school-coverage-qa.yml'
-  push:
-    branches: [data/dfw-wide-school-coverage-matrix-20261109]
   workflow_dispatch:
 concurrency:
   group: tx-ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}

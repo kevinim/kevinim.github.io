@@ -6,12 +6,6 @@ on:
       - 'data/crime/**'
       - 'scripts/check-crime-staging.mjs'
       - '.github/workflows/verify-crime-staging.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'data/crime/**'
-      - 'scripts/check-crime-staging.mjs'
-      - '.github/workflows/verify-crime-staging.yml'
   workflow_dispatch:
 
 concurrency:

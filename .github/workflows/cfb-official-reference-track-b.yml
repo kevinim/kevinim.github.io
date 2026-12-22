@@ -3,15 +3,10 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'index.html'
       - 'features/track-b-reference-warning.css'
       - 'tests/cfb-official-rezoning-reference.test.cjs'
       - 'scripts/test-cfb-official-source-browser.cjs'
       - '.github/workflows/cfb-official-reference-track-b.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'index.html'
   workflow_dispatch:
 concurrency:
   group: tx-ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
