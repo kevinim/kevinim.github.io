@@ -6,6 +6,7 @@ Scope: save rental candidates by address, keep notes on each, and compare three 
 | --- | --- |
 | Validation, JSON format, browser storage | `features/candidate-store.js` |
 | Screen state, comparison cards, location lookup | `candidate-compare.js` |
+| Commute from every saved home (loaded once a home is saved) | `features/candidate-commute.js` |
 | Saved list, backup buttons, side-by-side table | `features/candidate-library.js`, `.css` |
 
 ## What is stored
@@ -16,6 +17,17 @@ monthly rent, photo check, three travel times, visit status, lease review status
 Coordinates, the geocoder's matched address and school names are **not** stored. Geocoding uses `forStorage=false`, and a
 stored school could outlive its evidence. After a reload the user presses "위치·학교 조회" for a home; opening the page
 sends no saved address anywhere.
+
+## Commute estimate
+
+"저장된 집 통근 계산" uses the destination in the 출퇴근 경로 panel, or the only registered workplace when that field is
+empty. One click locates the workplace and any unlocated saved homes (Esri), then sends one OSRM `table` request for both
+directions. Estimates live in memory and disappear when the destination or a home's location changes.
+
+- Times are free-flow road estimates. They never mark the 30-minute goal as met, and a typed rush-hour time takes priority.
+- Homes that Esri places only at a street, ZIP or city center are left out and named in the status line.
+- Monthly fuel uses the days, MPG and grade of the existing cost panel and the dated AAA snapshot (refused after 30 days).
+  Tolls and parking are not included. Google Maps links let the user check rush hour and a toll-free route.
 
 ## Rules
 

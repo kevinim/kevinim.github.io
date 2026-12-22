@@ -19,6 +19,7 @@ on:
       - 'candidate-compare.js'
       - 'features/candidate-store.js'
       - 'features/candidate-library.js'
+      - 'features/candidate-commute.js'
       - 'collin-parcel-check.js'
       - 'school-assignment.js'
       - 'features/theme-toggle.js'
