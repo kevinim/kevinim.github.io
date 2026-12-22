@@ -12,8 +12,6 @@ on:
       - 'scripts/denton_*.py'
       - 'scripts/verify_denton_geopdf_staging.py'
       - 'tests/test_denton_*.py'
-  push:
-    branches: [poc/denton-2026-pdf-to-gis-20261109]
   workflow_dispatch:
 concurrency:
   group: denton-2026-pdf-vector-poc-${{ github.ref_name }}

@@ -3,17 +3,6 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'dashboard-main.js'
-      - 'index.html'
-      - 'features/map/**'
-      - 'tests/map-area-label-hierarchy.test.cjs'
-      - 'scripts/test-area-label-browser.cjs'
-      - '.github/workflows/verify-area-label-hierarchy.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'dashboard-main.js'
-      - 'index.html'
       - 'features/map/**'
       - 'tests/map-area-label-hierarchy.test.cjs'
       - 'scripts/test-area-label-browser.cjs'

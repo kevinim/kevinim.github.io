@@ -3,14 +3,9 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'index.html'
-      - 'home-lookup-v2.js'
-      - 'trusted-link-policy.js'
       - 'tests/trusted-outbound-links.test.cjs'
       - 'scripts/test-trusted-outbound-browser.cjs'
       - '.github/workflows/verify-trusted-outbound-links.yml'
-  push:
-    branches: [security/trusted-outbound-links-20261108]
 
 concurrency:
   group: tx-ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}

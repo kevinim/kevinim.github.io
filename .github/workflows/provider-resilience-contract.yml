@@ -3,10 +3,6 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'index.html'
-      - 'reviewed.html'
-      - 'dashboard-main.js'
-      - 'home-lookup-v2.js'
       - 'features/commute/**'
       - 'features/reviewed-bootstrap.js'
       - 'features/geojson-upload-guard.js'

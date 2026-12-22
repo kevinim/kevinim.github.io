@@ -1,7 +1,5 @@
 name: CFB official Finder and manual TEA map live Pages smoke (free)
 on:
-  push:
-    branches: [qa/cfb-live-pages-browser-20261110]
   pull_request:
     branches: [main]
     paths:

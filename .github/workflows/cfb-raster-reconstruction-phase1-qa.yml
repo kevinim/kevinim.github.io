@@ -6,7 +6,6 @@ on:
       - 'data/cfb-approved-zone-raster-reference-2026.json'
       - 'data/cfb-historical-city-gis-links-2020.json'
       - 'data/carrollton-three-isd-boundaries-2025.geojson'
-      - 'home-lookup-v2.js'
       - 'features/cfb-district-jurisdiction.js'
       - 'tests/cfb-district-jurisdiction.test.cjs'
       - 'tests/compact-home-finder.test.cjs'
@@ -16,15 +15,12 @@ on:
       - 'tests/cfb-atlas-lazy-loader.test.cjs'
       - 'tests/cfb-historical-city-gis-links.test.cjs'
       - 'features/cfb-approved-zone-atlas.css'
-      - 'index.html'
       - 'scripts/measure-cfb-raster-registration.cjs'
       - 'scripts/extract-cfb-approved-raster-pixels.py'
       - 'scripts/build-cfb-draft-elementary-geojson.py'
       - 'scripts/recheck-cfb-public-finder-holdouts.cjs'
       - 'scripts/test-cfb-raster-atlas-browser.cjs'
       - 'tests/cfb-raster-atlas-and-georef.test.cjs'
-      - 'tests/csp-network-allowlist.test.cjs'
-      - 'tests/externalized-main-bootstrap.test.cjs'
       - '.github/workflows/cfb-raster-reconstruction-phase1-qa.yml'
   workflow_dispatch:
 concurrency:

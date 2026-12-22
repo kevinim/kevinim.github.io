@@ -3,13 +3,11 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'index.html'
       - 'ui-action-buttons.css'
       - 'features/first-fold-ux.css'
       - 'features/first-render-ui.bundle.css'
       - 'scripts/build-first-render-css.cjs'
       - 'tests/first-render-css-bundle.test.cjs'
-      - 'home-lookup-v2.js'
       - 'scripts/test-responsive-school-ui.cjs'
       - '.github/workflows/verify-mobile-school-ui.yml'
   workflow_dispatch:

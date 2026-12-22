@@ -1,8 +1,5 @@
 name: CFB AG02 georeferencing research (NO DEPLOY)
 on:
-  push:
-    branches:
-      - ag02/cfb-georef-independent-qa-20261110
   pull_request:
     branches:
       - feature/cfb-approved-zones-reference-atlas-20261110

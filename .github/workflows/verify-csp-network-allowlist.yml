@@ -4,13 +4,8 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'index.html'
-      - 'reviewed.html'
-      - 'tests/csp-network-allowlist.test.cjs'
       - 'scripts/test-csp-network-browser.cjs'
       - '.github/workflows/verify-csp-network-allowlist.yml'
-  push:
-    branches: [security/csp-connect-image-allowlist-20261108]
 
 concurrency:
   group: tx-ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}

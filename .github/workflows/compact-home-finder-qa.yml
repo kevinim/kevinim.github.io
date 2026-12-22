@@ -3,8 +3,6 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'home-lookup-v2.js'
-      - 'index.html'
       - 'tests/compact-home-finder.test.cjs'
       - 'scripts/test-compact-home-finder-browser.cjs'
       - 'tests/conditional-school-release.test.cjs'
@@ -14,7 +12,6 @@ on:
       - 'scripts/test-school-reference-preview-browser.cjs'
       - 'scripts/verify-main-data.mjs'
       - 'scripts/test-integrated-features.cjs'
-      - 'tests/externalized-main-bootstrap.test.cjs'
       - '.github/workflows/compact-home-finder-qa.yml'
   workflow_dispatch:
 concurrency:

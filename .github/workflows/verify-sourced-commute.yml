@@ -3,7 +3,6 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'index.html'
       - 'features/commute/sourced-cost*'
       - 'data/aaa-dfw-fuel-prices.json'
       - 'tests/sourced-commute-cost.test.cjs'

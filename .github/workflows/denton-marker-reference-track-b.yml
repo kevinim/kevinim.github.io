@@ -7,15 +7,9 @@ on:
       - 'denton-campus-point-quality.js'
       - 'data/denton-campus-public-points-2026.json'
       - 'data/denton-eight-campus-coordinate-exceptions-2026.json'
-      - 'index.html'
       - 'tests/denton-campus-marker-provenance.test.cjs'
       - 'scripts/test-denton-track-b-marker-browser.cjs'
       - '.github/workflows/denton-marker-reference-track-b.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'features/denton-campus-marker-info.js'
-      - 'index.html'
   workflow_dispatch:
 concurrency:
   group: tx-ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}

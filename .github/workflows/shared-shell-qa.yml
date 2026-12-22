@@ -1,0 +1,83 @@
+name: TX shared dashboard shell QA (consolidated, no deploy)
+# index.html and the other files below are inputs to dozens of feature checks.
+# This runs each of those checks once instead of starting one workflow per feature.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'home-lookup-v2.js'
+      - 'district-registry.js'
+      - 'dashboard-main.js'
+      - 'trusted-link-policy.js'
+      - 'school-zone-ui.js'
+      - 'reviewed.html'
+      - 'tests/externalized-main-bootstrap.test.cjs'
+      - 'tests/csp-network-allowlist.test.cjs'
+      - 'tests/strict-script-csp.test.cjs'
+      - 'scripts/ci/**'
+      - 'tests/ci-shared-shell-suite.test.cjs'
+      - '.github/workflows/shared-shell-qa.yml'
+  workflow_dispatch:
+concurrency:
+  group: tx-ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+permissions:
+  contents: read
+jobs:
+  static:
+    name: Shared shell source, policy and unit checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Run every consolidated static check once
+        run: node scripts/ci/run-shared-shell-suite.cjs static
+  browser:
+    name: Shared shell Chromium ${{ matrix.shard }}
+    needs: static
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['1/3', '2/3', '3/3']
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install isolated Chromium
+        run: |
+          mkdir -p shared-shell-browser-tmp
+          cd shared-shell-browser-tmp
+          npm init -y >/dev/null
+          npm install --no-fund --no-audit --ignore-scripts playwright@1.65.0 leaflet@1.9.4
+          ./node_modules/.bin/playwright install chromium
+      - name: Serve the exact PR source
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/shared-shell-site.log 2>&1 &
+          sleep 2
+      - name: Run this shard of consolidated browser checks
+        env:
+          NODE_PATH: ${{ github.workspace }}/shared-shell-browser-tmp/node_modules
+          SHARD: ${{ matrix.shard }}
+        run: node scripts/ci/run-shared-shell-suite.cjs browser "$SHARD"
+      - name: Keep browser evidence when a check fails
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: shared-shell-browser-${{ strategy.job-index }}
+          path: artifacts/
+          if-no-files-found: ignore
+          retention-days: 7

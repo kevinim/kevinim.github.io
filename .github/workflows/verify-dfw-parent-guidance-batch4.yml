@@ -5,8 +5,6 @@ on:
       - feature/dfw-parent-guidance-next8-20261109
       - main
     paths:
-      - 'district-registry.js'
-      - 'trusted-link-policy.js'
       - 'data/dfw-school-coverage-matrix-2026.json'
       - 'data/dfw-parent-source-evidence-batch4-2026.json'
       - 'tests/dfw-parent-guidance-batch4.test.cjs'

@@ -3,7 +3,6 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'index.html'
       - 'features/compact-footnotes.js'
       - 'tests/compact-footnotes.test.cjs'
       - 'scripts/test-compact-footnotes-browser.cjs'

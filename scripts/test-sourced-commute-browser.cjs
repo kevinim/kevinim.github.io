@@ -10,6 +10,9 @@ const base=(process.env.DASHBOARD_BASE_URL||'http://127.0.0.1:8765/').replace(/\
   for(const width of [390,1280]){
    const page=await browser.newPage({viewport:{width,height:960}});
    const errors=[],epaCalls=[];
+   // The AAA snapshot (2026-11-08) is refused after 30 days by design; the unit
+   // tests cover that. Fix the clock so this test exercises the fresh-price path.
+   await page.clock.setFixedTime(new Date('2026-11-10T12:00:00Z'));
    page.on('pageerror',e=>errors.push(String(e)));
    await page.route(/tile\.openstreetmap\.org|server\.arcgisonline\.com/,r=>
      r.fulfill({status:200,body:'',contentType:'image/png'}));

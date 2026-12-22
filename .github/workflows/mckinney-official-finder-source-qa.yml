@@ -6,8 +6,6 @@ on:
       - 'features/mckinney-finder-crosscheck.js'
       - 'features/mckinney-live-address-lookup.js'
       - 'tests/mckinney-live-address-lookup.test.cjs'
-      - 'home-lookup-v2.js'
-      - 'dashboard-main.js'
       - 'scripts/check-mckinney-official-source-live.mjs'
       - 'tests/mckinney-finder-crosscheck.test.cjs'
       - '.github/workflows/mckinney-official-finder-source-qa.yml'

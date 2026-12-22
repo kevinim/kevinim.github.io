@@ -4,18 +4,9 @@ on:
     branches: [main]
     paths:
       - 'irving-official-spatial.js'
-      - 'home-lookup-v2.js'
-      - 'index.html'
       - 'features/track-b-reference-warning.css'
-      - 'trusted-link-policy.js'
       - 'tests/track-b-reference-gis.test.cjs'
       - '.github/workflows/track-b-reference-irving.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'irving-official-spatial.js'
-      - 'home-lookup-v2.js'
-      - 'index.html'
   workflow_dispatch:
 concurrency:
   group: tx-ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
