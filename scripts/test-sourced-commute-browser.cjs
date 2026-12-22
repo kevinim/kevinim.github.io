@@ -1,7 +1,13 @@
 #!/usr/bin/env node
 'use strict';
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
-const {mkdirSync,writeFileSync}=require('node:fs');
+const {mkdirSync,readFileSync,writeFileSync}=require('node:fs');
+const path=require('node:path');
+// Expected values follow the committed snapshot, so a price refresh does not need edits here.
+const snapshot=JSON.parse(readFileSync(path.join(__dirname,'..','data/aaa-dfw-fuel-prices.json'),'utf8'));
+const priceDate=snapshot.metadata.priceDate,dallasRegular=snapshot.metro.Dallas.regular;
+// 20 mi each way, 20 days, 30 MPG
+const monthlyFuel='$'+(Math.round(40*20/30*dallasRegular*100)/100).toFixed(2);
 const base=(process.env.DASHBOARD_BASE_URL||'http://127.0.0.1:8765/').replace(/\/?$/,'/');
 (async()=>{
  const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
@@ -10,9 +16,9 @@ const base=(process.env.DASHBOARD_BASE_URL||'http://127.0.0.1:8765/').replace(/\
   for(const width of [390,1280]){
    const page=await browser.newPage({viewport:{width,height:960}});
    const errors=[],epaCalls=[];
-   // The AAA snapshot (2026-11-08) is refused after 30 days by design; the unit
+   // The AAA snapshot is refused after 30 days by design; the unit
    // tests cover that. Fix the clock so this test exercises the fresh-price path.
-   await page.clock.setFixedTime(new Date('2026-11-10T12:00:00Z'));
+   await page.clock.setFixedTime(new Date(Date.parse(priceDate+'T12:00:00Z')+2*86400000));
    page.on('pageerror',e=>errors.push(String(e)));
    await page.route(/tile\.openstreetmap\.org|server\.arcgisonline\.com/,r=>
      r.fulfill({status:200,body:'',contentType:'image/png'}));
@@ -38,17 +44,17 @@ const base=(process.env.DASHBOARD_BASE_URL||'http://127.0.0.1:8765/').replace(/\
    assert.equal(await page.locator('#smartLegacyAdvanced').evaluate(el=>el.open),false,
      'manual toll input must be hidden in advanced drawer');
    assert.equal(await page.locator('#tollOut').isVisible(),false);
-   await page.waitForFunction(()=>document.querySelector('#smartGasStatus')?.textContent?.includes('3.3431'),null,{timeout:30000});
+   await page.waitForFunction(p=>document.querySelector('#smartGasStatus')?.textContent?.includes(p),dallasRegular.toFixed(4),{timeout:30000});
    const gasText=await page.locator('#smartGasStatus').innerText();
    assert.match(gasText,/AAA Dallas 평균/);
-   assert.match(gasText,/2026-11-08/);
+   assert.ok(gasText.includes(priceDate));
    await page.locator('#smartVehicleYear').selectOption('2017',{timeout:30000});
    await page.locator('#smartVehicleMake').selectOption('Honda',{timeout:30000});
    await page.locator('#smartVehicleModel').selectOption('Accord',{timeout:30000});
    await page.locator('#smartVehicleOption').selectOption('38145',{timeout:30000});
    await page.waitForFunction(()=>document.querySelector('#smartVehicleStatus')?.textContent?.includes('30 MPG'),null,{timeout:30000});
    assert.equal(await page.locator('#tollMpg').inputValue(),'30');
-   assert.equal(await page.locator('#tollFuel').inputValue(),'3.3431');
+   assert.equal(await page.locator('#tollFuel').inputValue(),String(dallasRegular));
    // Simulates verified OSRM callback to preexisting distance integration,
    // never inventing a toll quote or free-route ETA.
    await page.evaluate(()=>{
@@ -56,8 +62,8 @@ const base=(process.env.DASHBOARD_BASE_URL||'http://127.0.0.1:8765/').replace(/\
      document.querySelector('#tollDays').dispatchEvent(new Event('change',{bubbles:true}));
      window.noteCommuteRouteDistance(32186.88,'zip');
    });
-   await page.waitForFunction(()=>document.querySelector('#smartFastResult')?.textContent?.includes('$89.15'),
-     null,{timeout:15000});
+   await page.waitForFunction(v=>document.querySelector('#smartFastResult')?.textContent?.includes(v),
+     monthlyFuel,{timeout:15000});
    const out=await page.locator('#smartFastResult').innerText();
    const avoid=await page.locator('#smartAvoidResult').innerText();
    assert.match(out,/월 전체비용 미산정/);

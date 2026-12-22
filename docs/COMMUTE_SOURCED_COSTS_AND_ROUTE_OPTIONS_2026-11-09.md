@@ -5,7 +5,7 @@
 
 ### 지금 구현하는 UI
 - 기존 '월 출퇴근 비용' 창은 유지하면서 기본 내용 위에 새 **공식 자료 우선** 패널 추가. 기존 편도 TollTag, TEXpress 수동 입력은 '고급 설정'에 접어둠.
-- AAA 2026-11-08 DFW 평균 유가를 저장본으로 적용. 선택 ZIP 또는 **검색 완료된 주택주소의 ZIP**을 `county-scopes.json`에서 확인해 Collin/Dallas/Denton → Dallas 평균, Tarrant/Parker/Johnson → Fort Worth–Arlington 평균으로 연결. 실제 집 근처 개별 주유소 평균/가격이 아닌 **광역 대리지표**이며, 30일 이상 오래되면 사용 차단.
+- AAA 2026-12-22 DFW 평균 유가를 저장본으로 적용. 선택 ZIP 또는 **검색 완료된 주택주소의 ZIP**을 `county-scopes.json`에서 확인해 Collin/Dallas/Denton → Dallas 평균, Tarrant/Parker/Johnson → Fort Worth–Arlington 평균으로 연결. 실제 집 근처 개별 주유소 평균/가격이 아닌 **광역 대리지표**이며, 30일 이상 오래되면 사용 차단.
 - 등급(Regular/Midgrade/Premium/Diesel)은 공식 EPA 차량 레코드의 fuelType1에 맞춰 자동 선택. FuelEconomy.gov 4단계 메뉴(year/make/model/options) + 선택 vehicle ID의 `comb08` (공인 복합 MPG)를 조회. 사용자가 차량·트림을 선택하지 않거나 CORS/API 연결이 실패하면 값을 만들지 않고 별도 안내. 전기차·복합연료는 가솔린 연비로 환산하지 않음.
 - 현재 OSRM 도로망 거리가 계산됐고 EPA 연비·AAA 유가·월 출근일이 확인되면 **월 예상 유류비만** 자동 산정.
 - 별도 두 카드: (A) '톨 허용 경로 (OSRM 교통량 미반영 값)'와 (B) '통행료 회피 경로'. 후자는 Google Maps 공식 Directions URL의 `avoid=tolls`을 이용해 사용자가 **클릭할 때**만 외부 사이트에서 거리/ETA를 확인. 경로/요금 정보 미확인 상태에서는 톨 $0, 월 총비용, 시간 차이를 **만들지 않음**.
@@ -15,7 +15,7 @@
 - NTTA 공식 구간별 계산기: https://maps.ntta.org/tollcalculator/ — 자체 안내에 TEXpress **미포함**.
 - NTTA 2025–2027 요율표: https://www.ntta.org/sites/default/files/2025-06/NTTAS_2025-2027_Toll%20Rate%20Tables.pdf — 여러 톨 통과 지점에 개별 적용.
 - TEXpress 공식 안내: https://www.txdot.gov/discover/toll-roads-managed-lanes/txdot-toll-roads/txdot-texpress-lanes-toll-rates.html — 50 mph 목표 기반 동적 가격, 통행 시간대/HOV/축수에 영향.
-- AAA Texas Metro: https://gasprices.aaa.com/?state=TX — Nov 8, 2026 (Regular Dallas $3.3431, Fort Worth–Arlington $3.3749/gallon). 다른 유종은 `data/aaa-dfw-fuel-prices.json` 참조.
+- AAA Texas Metro: https://gasprices.aaa.com/?state=TX — Dec 22, 2026 (Regular Dallas $2.8970, Fort Worth–Arlington $2.8946/gallon). 다른 유종은 `data/aaa-dfw-fuel-prices.json` 참조.
 - FuelEconomy.gov 공식 API: https://www.fueleconomy.gov/feg/ws/ — `/ws/rest/vehicle/menu/year|make|model|options` → 차량 ID → `comb08`와 `fuelType1`.
 - Google 공식 Maps URLs: https://developers.google.com/maps/documentation/urls/get-started — `avoid=tolls`는 톨 회피 **선호**이며 완전한 무톨 보증 아님.
 - Google Routes API / TollInfo: https://developers.google.com/maps/documentation/routes/calculate_toll_fees — 지원 지역과 pass에 따라 `tollInfo.estimatedPrice` 가능; 정확한 자동 경로 비교는 제한된 키 및 청구 정책을 갖춘 API 연결 필요.
