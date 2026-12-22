@@ -80,6 +80,13 @@ test('church and ballet have user-entered minutes but no fabricated target',()=>
   assert.equal(fact(rows,'hazards').state,'unknown');
   assert.equal(fact(rows,'healthcare').state,'unknown');
 });
+test('public church and ballet labels stay generic: no named venue or city',()=>{
+  const rows=candidateSuitability(home(),{});
+  assert.equal(fact(rows,'church').label,'교회 이동');
+  assert.equal(fact(rows,'ballet').label,'발레 수업 이동');
+  const source=fs.readFileSync(path.join(root,'candidate-compare.js'),'utf8');
+  assert.ok(source.includes("['church','교회'],['ballet','발레 수업']"));
+});
 test('priority reorders criteria without aggregate score or demographic steering',()=>{
   const facts=candidateSuitability(home(),{});
   const reordered=orderedCandidateSuitability(facts,'ballet');
