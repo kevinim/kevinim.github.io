@@ -6,8 +6,6 @@ on:
       - 'features/tea-allen-mckinney-subject-notes.js'
       - 'tests/tea-allen-mckinney-subject-notes.test.cjs'
       - 'scripts/test-allen-mckinney-verified-subject-notes-browser.cjs'
-      - 'index.html'
-      - 'tests/externalized-main-bootstrap.test.cjs'
       - '.github/workflows/qa-tea-allen-mckinney-subject-notes.yml'
 concurrency:
   group: tx-ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}

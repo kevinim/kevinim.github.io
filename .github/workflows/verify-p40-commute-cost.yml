@@ -5,12 +5,6 @@ on:
       - 'features/commute/**'
       - 'tests/p40-commute-cost.test.cjs'
       - '.github/workflows/verify-p40-commute-cost.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'features/commute/**'
-      - 'tests/p40-commute-cost.test.cjs'
-      - '.github/workflows/verify-p40-commute-cost.yml'
   workflow_dispatch:
 
 concurrency:

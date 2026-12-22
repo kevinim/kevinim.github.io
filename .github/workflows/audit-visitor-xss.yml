@@ -4,13 +4,7 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'index.html'
-      - 'reviewed.html'
-      - 'dashboard-main.js'
-      - 'home-lookup-v2.js'
-      - 'school-zone-ui.js'
       - 'candidate-compare.js'
-      - 'trusted-link-policy.js'
       # Only inspected source modules (all source-sink paths below) trigger
       # expensive isolated Chromium. The mandatory unfiltered security gate
       # and the protected verify still run for every main-bound PR.

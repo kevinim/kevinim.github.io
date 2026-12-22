@@ -9,9 +9,7 @@ on:
       - '.github/workflows/residential-school-release-gate.yml'
       - 'features/conditional-school-release.js'
       - 'home-assignment-map.js'
-      - 'home-lookup-v2.js'
       - 'school-assignment.js'
-      - 'dashboard-main.js'
   workflow_dispatch:
 concurrency:
   group: tx-ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}

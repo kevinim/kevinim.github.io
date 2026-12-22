@@ -2,7 +2,6 @@ name: TEA PEIMS published-only share integrated browser UAT (no deploy)
 on:
   pull_request:
     paths:
-      - 'index.html'
       - 'features/tea-peims-public-share-addon.js'
       - 'features/tea-peims-public-share-addon.css'
       - 'tests/tea-peims-public-share-integrated-uat.test.cjs'

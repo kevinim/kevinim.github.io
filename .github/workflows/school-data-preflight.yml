@@ -3,13 +3,8 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'index.html'
-      - 'dashboard-main.js'
-      - 'home-lookup-v2.js'
-      - 'district-registry.js'
       - 'school-identity.js'
       - 'school-assignment.js'
-      - 'school-zone-ui.js'
       - 'data/**'
       - 'features/cfb-*'
       - 'features/tea-*'

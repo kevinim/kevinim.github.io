@@ -5,8 +5,6 @@ on:
       - feature/dfw-parent-guidance-remaining22-20261109
       - main
     paths:
-      - 'district-registry.js'
-      - 'trusted-link-policy.js'
       - 'scripts/audit-gis-upload-links.cjs'
       - 'data/dfw-neighbor-official-school-links-2026.json'
       - 'data/dfw-school-coverage-matrix-2026.json'

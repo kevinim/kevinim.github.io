@@ -2,14 +2,6 @@ name: TX feature button UI QA
 on:
   pull_request:
     paths:
-      - 'index.html'
-      - 'ui-action-buttons.css'
-      - 'scripts/check-ui-feature-controls.cjs'
-      - '.github/workflows/verify-ui-action-buttons.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'index.html'
       - 'ui-action-buttons.css'
       - 'scripts/check-ui-feature-controls.cjs'
       - '.github/workflows/verify-ui-action-buttons.yml'

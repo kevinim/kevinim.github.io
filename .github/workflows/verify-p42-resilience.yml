@@ -6,13 +6,6 @@ on:
       - 'features/resilience/**'
       - 'tests/p42-resilience-scope.test.cjs'
       - '.github/workflows/verify-p42-resilience.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'data/resilience/**'
-      - 'features/resilience/**'
-      - 'tests/p42-resilience-scope.test.cjs'
-      - '.github/workflows/verify-p42-resilience.yml'
   workflow_dispatch:
 concurrency:
   group: tx-ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}

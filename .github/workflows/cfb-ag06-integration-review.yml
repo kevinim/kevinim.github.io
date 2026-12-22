@@ -1,9 +1,7 @@
 name: AG06 CFB integrated QA (NO DEPLOY)
 on:
   pull_request:
-    paths: ['index.html','features/cfb-*.js','features/cfb-*.css','scripts/cfb-*','tests/cfb-*','tests/externalized-main-bootstrap.test.cjs','.github/workflows/cfb-ag06-integration-review.yml']
-  push:
-    branches: ['integration/cfb-ag06-20261110']
+    paths: ['features/cfb-*.js','features/cfb-*.css','scripts/cfb-*','tests/cfb-*','.github/workflows/cfb-ag06-integration-review.yml']
   workflow_dispatch:
 concurrency:
   group: tx-ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}

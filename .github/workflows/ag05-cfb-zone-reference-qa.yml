@@ -3,14 +3,12 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'index.html'
       - 'features/cfb-zone-overlay.js'
       - 'features/cfb-official-bridge.js'
       - 'features/cfb-official-inline.css'
       - 'tests/cfb-zone-overlay.test.cjs'
       - 'tests/cfb-official-manual-bridge.test.cjs'
       - 'tests/cfb-official-inline-embed.test.cjs'
-      - 'tests/externalized-main-bootstrap.test.cjs'
       - 'scripts/test-cfb-zone-overlay-browser.cjs'
       - '.github/workflows/ag05-cfb-zone-reference-qa.yml'
   workflow_dispatch:

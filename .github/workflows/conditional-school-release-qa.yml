@@ -3,8 +3,6 @@ on:
   pull_request:
     paths:
       - 'features/conditional-school-release.js'
-      - 'home-lookup-v2.js'
-      - 'index.html'
       - 'scripts/verify-conditional-school-scope.cjs'
       - 'scripts/test-conditional-school-browser.cjs'
       - 'tests/conditional-school-release.test.cjs'

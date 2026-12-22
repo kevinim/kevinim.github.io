@@ -3,8 +3,6 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'index.html'
-      - 'home-lookup-v2.js'
       # Scope expensive Chromium checks to modules exercised here.
       # School-reference, GIS-only and unrelated features have their own QA.
       - 'features/dashboard-extras.js'

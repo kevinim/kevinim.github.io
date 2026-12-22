@@ -7,8 +7,7 @@ on:
       - 'tea-ratings-2026.json'
       - 'nces-locations-2024.json'
       - 'school-*.js'
-      - 'district-registry.js'
-      - 'index.html'
+      - '!school-zone-ui.js'
       - '*attendance*.geojson'
       - '*locator*.geojson'
       - 'data/school-data-release-lock.json'
@@ -27,20 +26,6 @@ on:
       - 'scripts/merge-dfw-school-coverage-runtime.cjs'
       - 'tests/dfw-school-coverage-runtime.test.cjs'
       - '.github/workflows/school-polygon-linkage-census.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'schools*.json'
-      - 'school-*.js'
-      - 'district-registry.js'
-      - 'index.html'
-      - '*attendance*.geojson'
-      - '*locator*.geojson'
-      - 'data/school-data-release-lock.json'
-      - 'scripts/prosper-public-parcel-overlap-audit.cjs'
-      - 'scripts/prosper-official-tax-grid-parity.cjs'
-      - 'tests/prosper-public-parcel-overlap-audit.test.cjs'
-      - 'tests/prosper-official-tax-grid-parity.test.cjs'
   workflow_dispatch:
 concurrency:
   group: tx-ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}

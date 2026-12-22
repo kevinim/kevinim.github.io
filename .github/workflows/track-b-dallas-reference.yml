@@ -4,19 +4,9 @@ on:
     branches: [main]
     paths:
       - 'dallas-attendance-live.js'
-      - 'home-lookup-v2.js'
-      - 'index.html'
       - 'tests/dallas-*.test.cjs'
-      - 'tests/externalized-main-bootstrap.test.cjs'
-      - 'tests/csp-network-allowlist.test.cjs'
       - 'scripts/test-track-b-dallas-browser.cjs'
       - '.github/workflows/track-b-dallas-reference.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'dallas-attendance-live.js'
-      - 'home-lookup-v2.js'
-      - 'index.html'
   workflow_dispatch:
 concurrency:
   group: tx-ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}

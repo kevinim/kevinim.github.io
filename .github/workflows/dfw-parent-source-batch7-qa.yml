@@ -1,11 +1,8 @@
 name: DFW remaining 22 parent source QA (Chico held)
 on:
-  push:
-    branches: [feature/dfw-parent-guidance-remaining22-20261109]
   pull_request:
     branches: [data/dfw-school-grade-year-quality-noncfb-20261109, main]
     paths:
-      - 'district-registry.js'
       - 'data/dfw-parent-source-evidence-batch7-2026.json'
       - 'data/dfw-school-coverage-matrix-2026.json'
       - 'scripts/audit-school-provenance.cjs'

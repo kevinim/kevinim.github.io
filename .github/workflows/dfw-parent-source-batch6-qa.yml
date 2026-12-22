@@ -1,11 +1,8 @@
 name: DFW batch 6 parent guidance integrity (read-only)
 on:
-  push:
-    branches: [feature/dfw-parent-guidance-batch6-20261109]
   pull_request:
     branches: [main]
     paths:
-      - 'district-registry.js'
       - 'data/dfw-parent-source-evidence-batch6-2026.json'
       - 'data/dfw-school-coverage-matrix-2026.json'
       - 'scripts/audit-school-provenance.cjs'

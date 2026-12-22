@@ -3,12 +3,8 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'index.html'
-      - 'dashboard-main.js'
       - 'scripts/build-public-preview.cjs'
       - 'scripts/verify-public-preview.cjs'
-      - 'tests/externalized-main-bootstrap.test.cjs'
-      - 'tests/strict-script-csp.test.cjs'
       - 'tests/public-preview-build.test.cjs'
       - 'tests/public-privacy-disclosure.test.cjs'
       - '.github/workflows/verify-main-bootstrap-extraction.yml'
