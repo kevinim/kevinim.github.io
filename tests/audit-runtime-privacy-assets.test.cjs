@@ -49,7 +49,7 @@ test('every public HTML entrypoint rejects external script or stylesheet lacking
   fs.writeFileSync(path.join(root,'features','theme-toggle.js'),
    "const KEY='tx-dashboard-theme-v1';localStorage.setItem(KEY,next)");
   for(const name of ['home-lookup-v2.js','home-lookup.js','texas-address-suggest.js',
-    'candidate-compare.js','collin-parcel-check.js','school-assignment.js'])
+    'candidate-compare.js','features/candidate-library.js','collin-parcel-check.js','school-assignment.js'])
    fs.writeFileSync(path.join(root,name),'// synthetic inert input');
   const pages=['index.html','reviewed.html','redfin-uat.html','rent-map-uat.html','school-grade-uat.html'];
   for(const page of pages){
@@ -114,4 +114,13 @@ test('local assets are checked without counting external CDN URLs',()=>{
   const traversal=scanAssetReferences('<script src="./../../private.js"></script>',root,'index.html');
   assert.match(traversal.errors.join(' '),/escaped publication root/);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+test('saved candidates may persist only through the reviewed local store module',()=>{
+ const {auditCandidateStore,auditSensitiveScript}=require('../scripts/audit-runtime-privacy-assets.cjs');
+ const source=fs.readFileSync(path.join(__dirname,'../features/candidate-store.js'),'utf8');
+ assert.deepEqual(auditCandidateStore(source),[]);
+ for(const bad of ["fetch('/x')","navigator.sendBeacon('/x')","storage.setItem('other',1)","console.log(record)","sessionStorage.x=1"])
+  assert.ok(auditCandidateStore(source+'\n'+bad).length,bad);
+ assert.ok(auditCandidateStore(source.replace('home-candidates-v1','home-v2')).length);
+ assert.ok(auditSensitiveScript('candidate-compare.js','localStorage.setItem(1,2)').length);
 });

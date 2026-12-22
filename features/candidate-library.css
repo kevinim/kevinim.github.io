@@ -1,0 +1,56 @@
+/* Saved home candidates and the side-by-side table. Loaded once a candidate exists. */
+.candidate-library{margin:8px 0 12px}
+.candidate-library-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}
+.candidate-library-bar strong{margin-right:auto}
+.candidate-library .mini-btn{min-height:38px}
+.candidate-library-list{list-style:none;margin:8px 0 0;padding:0}
+.candidate-library-item{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;padding:10px 0;border-top:1px solid #dbe5f3}
+.candidate-library-pick{display:flex;align-items:center;gap:6px;min-height:38px;font-size:12px;cursor:pointer}
+.candidate-library-pick input{width:18px;height:18px;margin:0;accent-color:#3872d7}
+.candidate-library-main{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:12px;min-width:0}
+.candidate-library-main strong{font-size:13px;overflow-wrap:anywhere}
+.candidate-library-facts{display:flex;flex-wrap:wrap;gap:2px 12px;color:#51627c}
+.candidate-library a,.candidate-table a{color:#24499c;font-weight:700}
+.candidate-library-edit{grid-column:2;font-size:12px}
+.candidate-library-edit summary{cursor:pointer;padding:4px 0;color:#31557c;font-weight:700}
+.candidate-library-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:6px 0 10px}
+.candidate-library-fields label{display:grid;gap:4px;min-width:0;color:#4c607c}
+.candidate-library-fields .wide{grid-column:1/-1}
+.candidate-library-fields :is(input,select,textarea){width:100%;min-width:0;min-height:38px;box-sizing:border-box;border:1px solid #a6b9d2;border-radius:7px;padding:6px 8px;background:#fff;color:#132b4a;font:inherit;font-size:13px}
+.candidate-library-fields textarea{resize:vertical;line-height:1.5}
+.candidate-library-fields [aria-invalid="true"]{border-color:#b3401f}
+.candidate-library-actions{display:flex;flex-wrap:wrap;gap:8px}
+.candidate-library :is(input,select,textarea,summary,button,a):focus-visible,.candidate-table a:focus-visible{outline:3px solid #4c85d9;outline-offset:2px}
+
+.candidate-table{margin:0 0 14px}
+.candidate-table table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;line-height:1.5}
+.candidate-table caption{text-align:left;font-weight:700;padding:4px 0 6px}
+.candidate-table :is(th,td){text-align:left;vertical-align:top;padding:8px;border-top:1px solid #dbe5f3;overflow-wrap:anywhere}
+.candidate-table thead td,.candidate-table tbody th{width:88px}
+.candidate-table tbody th{color:#51627c}
+.candidate-table thead :is(b,span){display:block}
+.candidate-table thead b{color:#24499c}
+.candidate-table thead span{font-weight:400}
+.candidate-table-best{display:inline-block;color:#176b4d;font-weight:700}
+.candidate-table-missing{color:#64748b}
+.candidate-table-memo{white-space:pre-wrap}
+.candidate-table .source{margin:0}
+
+html[data-theme="dark"] :is(.candidate-library-item,.candidate-table th,.candidate-table td){border-color:#3c526c}
+html[data-theme="dark"] :is(.candidate-library-facts,.candidate-library-fields label,.candidate-table tbody th,.candidate-table-missing){color:#bbcce1}
+html[data-theme="dark"] :is(.candidate-library a,.candidate-table a,.candidate-library-edit summary,.candidate-table thead b){color:#a9c8ff}
+html[data-theme="dark"] .candidate-library-fields :is(input,select,textarea){background:#162338;color:#edf4ff;border-color:#7089a8}
+html[data-theme="dark"] .candidate-table-best{color:#86dcb8}
+html[data-theme="dark"] .candidate-library-fields [aria-invalid="true"]{border-color:#ff9d80}
+
+/* Phones: the row label sits above its cells so that three homes still fit. */
+@media(max-width:720px){
+ .candidate-library-edit{grid-column:1/-1}
+ .candidate-library-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .candidate-table :is(table,thead,tbody,caption){display:block}
+ .candidate-table tr{display:grid;grid-template-columns:repeat(var(--candidates),minmax(0,1fr));border-top:1px solid #dbe5f3;padding:6px 0}
+ html[data-theme="dark"] .candidate-table tr{border-color:#3c526c}
+ .candidate-table :is(th,td){border:0;padding:2px 6px 2px 0}
+ .candidate-table thead td{display:none}
+ .candidate-table tbody th{grid-column:1/-1;width:auto;font-size:11px}
+}
