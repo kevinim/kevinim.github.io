@@ -90,7 +90,7 @@ function assignmentHtml(result){
  if(result.status==='unavailable')return '자동 연결 자료가 없습니다. 학교가 없다는 뜻은 아닙니다. 아래 학군 공식 검색기에서 주소를 확인하세요.';
  if(result.district==='AISD')return '<b>확인 필요 · 앨런 공식 주소표 (학년도 미표기)</b><br>'+[[result.allen[2],'elementary','K–6'],[result.allen[3],'middle','7–8'],[result.allen[4],'freshman','9'],[result.allen[5],'high','10–12']].map(([n,type,g])=>escape(n+' · '+g)+' <b>'+escape(allenSchoolRating(n,type))+'</b>').join('<br>')+'<br><span class="source">학군 경계와 실제 배정, 건물·호수별 예외는 학군에 확인하세요.</span>';
  const frisco=result.district==='FISD',current=districtZoneDisplay(result.district,state.liveFinder)==='official',near=['boundary-review','finder-boundary-review'].includes(result.status);
- return '<b>'+(near?'경계 인접 · 학교 배정 확인 필요':districtInfo(result.district)?.label?.[result.status]||'공식 경계 참고 · '+(districtName(result.district,'ko')||result.district))+'</b><br>'+(near?'<span class="source">집 지도 핀이 현재 GIS 경계에서 약 '+result.edge.distanceMeters+'m 떨어져 있습니다. '+result.edge.thresholdMeters+'m 검토 구간이므로 주소·학년·건물별 배정을 공식 검색기로 확인하세요.</span><br>':'')+result.features.map(f=>{const p=f.properties;return escape(p.school+' · '+(p.grades||({elementary:'초등',middle:'중등',high:'고등'})[p.gradeLevel]||'학년 미확인'))+' <b>'+escape(ratingText(assignmentRating(p,result.district)))+'</b>'}).join('<br>')+(frisco&&result.features.some(f=>/nelson/i.test(f.properties.school))?'<br>넬슨 신규 학생은 웨스터 배정 예외 확인':'')+(current?'<br><span class="source">2026–27 공식 경계 기반 후보입니다. 실제 집 주소·학년·전학/특수 프로그램 예외·등록 자격은 학군 공식 검색기에서 확인하세요.</span>':'<br><span class="source">각 경계의 원본 연도와 학교별 확인 범위가 다릅니다. 현 학년도 배정은 공식 Finder에서 다시 확인하세요.</span>');
+ return '<b>'+(near?'경계 인접 · 학교 배정 확인 필요':districtInfo(result.district)?.label?.[result.status]||'공식 경계 참고 · '+(districtName(result.district,'ko')||result.district))+'</b><br>'+(near?'<span class="source">집 지도 핀이 현재 GIS 경계에서 약 '+result.edge.distanceMeters+'m 떨어져 있습니다. '+result.edge.thresholdMeters+'m 검토 구간이므로 주소·학년·건물별 배정을 공식 검색기로 확인하세요.</span><br>':'')+result.features.map(f=>{const p=f.properties;return escape(p.school+' · '+(p.grades||({elementary:'초등',middle:'중등',high:'고등'})[p.gradeLevel]||'학년 미확인'))+' <b>'+escape(ratingText(assignmentRating(p,result.district),{id:p.campusId,name:p.school,district:result.district,type:p.gradeLevel}))+'</b>'}).join('<br>')+(frisco&&result.features.some(f=>/nelson/i.test(f.properties.school))?'<br>넬슨 신규 학생은 웨스터 배정 예외 확인':'')+(current?'<br><span class="source">2026–27 공식 경계 기반 후보입니다. 실제 집 주소·학년·전학/특수 프로그램 예외·등록 자격은 학군 공식 검색기에서 확인하세요.</span>':'<br><span class="source">각 경계의 원본 연도와 학교별 확인 범위가 다릅니다. 현 학년도 배정은 공식 Finder에서 다시 확인하세요.</span>');
 }
 // McKinney evidence gate shared by the searched-home panel and comparison cards.
 function mckinneyCrosscheckFor(item,raw){
@@ -120,7 +120,7 @@ function candidateSchoolHtml(item,raw=schoolAssignmentFor(item)){
   const level=c.levelText||c.level;
   const feature=raw.features.find(f=>String(f.properties.school).trim()===c.school&&levels[f.properties.gradeLevel]===level);
   const rating=feature?assignmentRating(feature.properties,raw.district):null;
-  return escape(level+' · '+c.school+(c.grades?' ('+c.grades+')':''))+' <b>'+escape(ratingText(rating))+'</b>';
+  return escape(level+' · '+c.school+(c.grades?' ('+c.grades+')':''))+' <b>'+escape(ratingText(rating,{id:c.campusId,name:c.school,district:raw.district,type:feature?.properties.gradeLevel}))+'</b>';
  });
  const notes=[view.missing.length?'미확인 학교급: '+view.missing.join(', '):'',
   ...(view.sourceWarnings||[]),...(plan?.notices||[])].filter(Boolean);
@@ -269,10 +269,12 @@ function renderAllenStreetReferenceWithoutGeocode(address){
     s.district==='AISD'&&s.type===level&&
     /freshman/i.test(s.name)===freshman&&allenRowMatchesSchool(s,row,state.schools,canonical));
    const grade=meta.length===1?scoreRecord(meta[0].name,'AISD')?.rating:null;
-   const letter=['A','B','C','D','F'].includes(grade)?grade:grade==='Not Rated'?'NR':'—';
-   const badge=document.createElement('span');badge.className='home-school-grade grade-'+(letter==='—'?'unknown':letter.toLowerCase());
-   badge.textContent=letter;badge.setAttribute('aria-label',letter==='—'?'TEA 2026 등급 미연결':'TEA 2026 등급 '+letter);
+   const noGrade=missingRatingInfo({id:meta[0]?.id,name,district:'AISD',type:level},grade,state.ratings?.length>0);
+   const letter=noGrade?noGrade.badge:grade;
+   const badge=document.createElement('span');badge.className='home-school-grade grade-'+(!noGrade?letter.toLowerCase():noGrade.kind==='not-rated'?'nr':'unknown');
+   badge.textContent=letter;badge.setAttribute('aria-label',noGrade?noGrade.label:'TEA 2026 등급 '+letter);
    heading.append(title,badge);card.appendChild(heading);
+   if(noGrade)card.appendChild(missingRatingNote(noGrade));
    const note=document.createElement('div');note.className='home-school-chips';
    const chip=document.createElement('span');chip.className='home-school-chip';chip.textContent=levelText+' · '+grades;note.appendChild(chip);
    const evidence=document.createElement('span');evidence.className='home-school-chip evidence';evidence.textContent='Allen 공식 주소표 참고';note.appendChild(evidence);

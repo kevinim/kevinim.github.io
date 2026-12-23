@@ -48,6 +48,11 @@
 .home-school-grade.grade-c{background:#fff1ce;border-color:#c28011;color:#825509}
 .home-school-grade.grade-d,.home-school-grade.grade-f{background:#fff0ec;border-color:#bb5144;color:#8a2e2a}
 .home-school-grade.grade-nr,.home-school-grade.grade-unknown{background:#eef1f5;border-color:#98a4b4;color:#526274;font-size:14px}
+.home-school-no-grade{margin:0;font-size:12px;line-height:1.5;color:#405775}
+.home-school-no-grade b{display:block;color:#15253c}
+/* A reason is longer than a grade: let it take its own line in narrow columns. */
+#schoolList .school:has(.score.nr){flex-wrap:wrap}
+#schoolList .score.nr{flex:0 1 auto;white-space:normal;color:#526274}
 .home-school-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .home-school-chip{display:inline-flex;align-items:center;padding:4px 7px;min-height:25px;
  font-size:10px;font-weight:800;border-radius:999px;color:#405775;background:#e7edf5}
@@ -82,6 +87,12 @@ html[data-theme="dark"] .home-school-grade.grade-d,
 html[data-theme="dark"] .home-school-grade.grade-f{background:#5a2c28;color:#ffddd3;border-color:#e18873}
 html[data-theme="dark"] .home-school-grade.grade-unknown,
 html[data-theme="dark"] .home-school-grade.grade-nr{background:#324254;color:#dce5f0;border-color:#6b839b}
+html[data-theme="dark"] .home-school-no-grade{color:#c5d5ea}
+html[data-theme="dark"] .home-school-no-grade b{color:#eef4ff}
+html[data-theme="dark"] .cardlink{background:#233d60;color:#d9eaff}
+html[data-theme="dark"] #schoolList .score.nr,
+html[data-theme="dark"] #schoolList small.school-zone-label{background:#2d435e;color:#e8f0fd}
+html[data-theme="dark"] #schoolList .other-label{color:#b8c9de}
 html[data-theme="dark"] .home-school-chip{background:#2d435e;color:#e8f0fd}
 html[data-theme="dark"] .home-school-chip.evidence{background:#4b3c27;color:#ffe6aa;border-color:#806c42}
 html[data-theme="dark"] .home-school-map-button{background:#233d60;color:#d9eaff;border-color:#527aa3}

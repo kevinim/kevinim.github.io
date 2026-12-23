@@ -66,7 +66,7 @@ for(const [newRef,oldRef] of regionalCacheRefs){
   'Exactly one reviewed P3 cache reference required: '+newRef);
  normalizedMainHtml=normalizedMainHtml.replace(newRef,oldRef);
 }
-normalizedMainHtml=normalizedMainHtml.replace('./home-lookup-v2.js?v=31','./home-lookup-v2.js?v=27')
+normalizedMainHtml=normalizedMainHtml.replace('./home-lookup-v2.js?v=32','./home-lookup-v2.js?v=27')
  .replace('./official-school-review.js?v=5','./official-school-review.js?v=1');
 
 /* The six-section UI is a presentation-only change. Subtract its EXACT
@@ -78,7 +78,7 @@ normalizedMainHtml=replaceOnce(normalizedMainHtml,
  '<section id="txCompareSection" class="tx-layout-section" aria-label="5. 지역 나란히 비교"></section>\n'+
  '<section id="txStatsSection" class="tx-layout-section tx-stats-section" aria-labelledby="txStatsTitle"><h2 id="txStatsTitle" class="tx-stats-title">6. 통계 및 상세 정보</h2></section>\n','');
 normalizedMainHtml=replaceOnce(normalizedMainHtml,
- '<link rel="stylesheet" href="./features/dashboard-quick-layout.css?v=2">\n','');
+ '<link rel="stylesheet" href="./features/dashboard-quick-layout.css?v=3">\n','');
 normalizedMainHtml=replaceOnce(normalizedMainHtml,
  '<script src="./features/dashboard-quick-layout.js?v=1" defer></script>\n','');
 
@@ -100,6 +100,8 @@ normalizedMainHtml=replaceOnce(normalizedMainHtml,
 // immutable archival HTML byte comparison; do not relax any other HTML guard.
 normalizedMainHtml=replaceOnce(normalizedMainHtml,
  'features/school-reference-preview.js?v=6','features/school-reference-preview.js?v=1');
+// Missing-rating reasons: unwind only the helper's cache bump.
+normalizedMainHtml=replaceOnce(normalizedMainHtml,'rating-context.js?v=2','rating-context.js?v=1');
 // New-student enrollment warnings: the CSS bundle changes only its cache pin here.
 normalizedMainHtml=replaceOnce(normalizedMainHtml,'first-render-ui.bundle.css?v=4','first-render-ui.bundle.css?v=3');
 // Address-first UI: subtract ONLY exact approved main-page UI/cache deltas.
@@ -113,8 +115,8 @@ normalizedMainHtml=replaceOnce(normalizedMainHtml,
 for(const [next,previous] of [
  ['<input type="checkbox" id="referenceBoundaryOverlay" checked>','<input type="checkbox" id="referenceBoundaryOverlay">'],
  ['map-first-split.css?v=2','map-first-split.css?v=1'],
- ['dashboard-main.js?v=25','dashboard-main.js?v=10'],
- ['allen-lookup.js?v=7','allen-lookup.js?v=5'],
+ ['dashboard-main.js?v=26','dashboard-main.js?v=10'],
+ ['allen-lookup.js?v=8','allen-lookup.js?v=5'],
  ['home-lookup-v2.js?v=27','home-lookup-v2.js?v=20'],
  ['denton-official-zone-references.js?v=2','denton-official-zone-references.js?v=1'],
  ['features/dashboard-extras.css?v=5','features/dashboard-extras.css?v=4'],
@@ -355,6 +357,11 @@ test('pre-existing dashboard remains byte-exact except approved personal commute
     "과거 GIS 경계 '+escape(yrs)+' (현재 배정 보장 X)</b> · 주황색 점선"
   ]
 ])reviewedReferenceJs=replaceOnce(reviewedReferenceJs,newFragment,oldFragment);
+ // Missing-rating reasons: the shared rating text says why a letter is absent.
+ for(const [newFragment,oldFragment] of [
+  ["function ratingText(r,campus=null){if(!r)return missingRatingInfo(campus,null,state.ratings?.length>0).label;","function ratingText(r){if(!r)return 'TEA 미연결';"],
+  ["escape(ratingText(sRating,s))","escape(ratingText(sRating))"]
+ ])reviewedReferenceJs=replaceOnce(reviewedReferenceJs,newFragment,oldFragment);
  // McKinney GIS estimate wording lives only in reviewed address-school/map/rail sections.
  // Reconcile those scoped segments against the protected pre-change source;
  // all other executable bytes remain byte-identical to historical baseline.
