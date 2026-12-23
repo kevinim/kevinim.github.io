@@ -1,4 +1,4 @@
-/* Rental/map UAT helpers: source links only, no live listing feed. */
+/* Rental search helpers: source links and saved conditions only, no live listing feed. */
 (function (root, factory) {
   'use strict';
   const api = factory();
@@ -54,19 +54,51 @@
       ac=f.ac===true,dishwasher=f.dishwasher===true;
     return {minPrice,maxPrice,minBeds,maxBeds,minBaths,dogs,cats,parking,laundry,furnished,pool,ac,dishwasher};
   }
+  // What Redfin's own page did with each condition in the link, checked by hand in
+  // a browser. A link that is built correctly is not proof that Redfin applies it.
+  //   applied     - Redfin showed the condition as selected
+  //   unsupported - Redfin ignored it; it is left out of the link
+  //   unchecked   - not looked at yet
+  const FILTER_LABELS=Object.freeze({minPrice:'최소 월 렌트',maxPrice:'최대 월 렌트',minBeds:'최소 침실',maxBeds:'최대 침실',
+    minBaths:'욕실',dogs:'반려견 허용',cats:'반려묘 허용',parking:'주차 가능',laundry:'실내 세탁기',
+    furnished:'가구 포함',pool:'수영장',ac:'에어컨',dishwasher:'식기세척기'});
+  const FILTER_CHECK=Object.freeze({checkedAt:null,results:Object.freeze({})});
+  function filterState(key,check=FILTER_CHECK) { return check.results[key]||'unchecked'; }
+  const isSet=value=>value!==null&&value!==false;
+  function filtersInState(filters,wanted,check=FILTER_CHECK) {
+    const f=normalizeRentalFilters(filters);
+    return Object.keys(FILTER_LABELS).filter(key=>isSet(f[key])&&filterState(key,check)===wanted);
+  }
+  // Saved conditions: this browser only, conditions only (no ZIP or address).
+  const FILTER_KEY='tx-dashboard-rent-filters-v1';
+  function loadFilters(storage) {
+    try{
+      const data=JSON.parse(storage.getItem(FILTER_KEY));
+      return data?.version===1&&data.filters&&typeof data.filters==='object'?normalizeRentalFilters(data.filters):null;
+    }catch(_){return null;}
+  }
+  function saveFilters(storage,filters) {
+    const set=Object.fromEntries(Object.entries(normalizeRentalFilters(filters)).filter(([,value])=>isSet(value)));
+    try{
+      if(Object.keys(set).length)storage.setItem(FILTER_KEY,JSON.stringify({version:1,filters:set}));
+      else storage.removeItem(FILTER_KEY);
+      return true;
+    }catch(_){return false;}
+  }
   function redfinPrice(value) {
     if(value<1000)return String(value);
     const thousands=Math.floor(value/1000);
     const decimals=String(value%1000).padStart(3,'0').replace(/0+$/,'');
     return thousands+(decimals?'.'+decimals:'')+'k';
   }
-  function redfinUrl(zip,kind,filters) {
+  function redfinUrl(zip,kind,filters,check=FILTER_CHECK) {
     const z=safeZip(zip);
     if (!z)return '';
     if(kind!=='houses'&&kind!=='apartments')return '';
     const f=normalizeRentalFilters(filters);
+    for(const key of filtersInState(f,'unsupported',check))f[key]=typeof f[key]==='boolean'?false:null;
     const prefix='https://www.redfin.com/zipcode/'+z;
-    const hasAny=Object.values(f).some(v=>v===true||(v!==null&&v!==false));
+    const hasAny=Object.values(f).some(isSet);
     if(!hasAny)return prefix+(kind==='apartments'?'/apartments-for-rent':'/houses-for-rent');
     // Apartment filter is called 'multifamily' by Redfin's own rental UI.
     const tokens=['property-type='+(kind==='apartments'?'multifamily':'house')];
@@ -93,5 +125,6 @@
     if (zoom <= 12) return '세부 지역 보기';
     return '도로·학교 상세 보기';
   }
-  return {cities,referencePlaces,safeZip,redfinUrl,normalizeRentalFilters,cityByKey,mapScaleLabel};
+  return {FILTER_KEY,FILTER_LABELS,FILTER_CHECK,filterState,filtersInState,loadFilters,saveFilters,
+    cities,referencePlaces,safeZip,redfinUrl,normalizeRentalFilters,cityByKey,mapScaleLabel};
 });
