@@ -7,7 +7,7 @@ const ROOT=path.resolve(__dirname,'..');
 const PAGES=Object.freeze(['index.html','reviewed.html','redfin-uat.html','rent-map-uat.html','school-grade-uat.html']);
 const ADDRESS_SCRIPTS=[
  'home-lookup-v2.js','home-lookup.js','texas-address-suggest.js',
- 'candidate-compare.js','features/candidate-library.js','collin-parcel-check.js','school-assignment.js'
+ 'candidate-compare.js','features/candidate-library.js','features/candidate-commute.js','collin-parcel-check.js','school-assignment.js'
 ];
 const PERSISTENCE=/\b(?:localStorage|sessionStorage|indexedDB|document\.cookie|navigator\.sendBeacon)\b/;
 const LOGGING=/\bconsole\.(?:log|info|warn|error|debug)\s*\(/;

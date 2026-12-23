@@ -70,8 +70,9 @@
  }
  function updateRow(row,item){
   row.compare.checked=item.compared;
-  const rent=item.homeNotes?.monthlyRent;
-  row.facts.replaceChildren(...[rent?'월 '+money(rent):'임대료 미입력',store.VISIT[item.visitStatus],store.LEASE[item.leaseStatus]]
+  const rent=item.homeNotes?.monthlyRent,commute=window.CandidateCommute?.estimateFor(item);
+  row.facts.replaceChildren(...[rent?'월 '+money(rent):'임대료 미입력',store.VISIT[item.visitStatus],store.LEASE[item.leaseStatus],
+    ...(commute?['통근 추정 '+commute.outMinutes+'분 (교통량 제외)']:[])]
    .map(textContent=>make('span',{textContent})));
   if(row.url!==item.listingUrl){
    row.url=item.listingUrl;
@@ -109,10 +110,29 @@
     return value===min?[format(value),' ',make('span',{className:'candidate-table-best',textContent:mark})]:[format(value)];
    });
   };
+  const missing=text=>make('span',{className:'candidate-table-missing',textContent:text});
+  const commute=window.CandidateCommute;
+  const commutes=items.map(item=>commute?.estimateFor(item)??null);
+  const both=x=>x.outMinutes+x.backMinutes,shortest=lowest(commutes,x=>x?both(x):NaN);
+  const commuteCells=commutes.map(x=>!x?[missing('미계산')]:[
+   '출근 약 '+x.outMinutes+'분 · 퇴근 약 '+x.backMinutes+'분',
+   make('small',{textContent:'편도 '+x.outMiles.toFixed(1)+' / '+x.backMiles.toFixed(1)+'마일'+(x.approximate?' · 건물·호수 위치 미확인':'')}),
+   ...(both(x)===shortest?[make('span',{className:'candidate-table-best',textContent:'가장 짧음'})]:[])]);
+  const fuels=items.map(item=>commute?.fuelFor(item)??null);
+  const fuelCells=fuels.map((x,i)=>[x?'약 '+money(Math.round(x.usd)):missing(commutes[i]?'유가 자료·연비·출근일 확인 필요':'미계산')]);
+  const linkCells=items.map((item,i)=>{
+   const links=commute?.directions(item)||[];
+   return links.length?links.map(({label,href})=>{
+    const link=make('a',{href,target:'_blank',rel:'noopener noreferrer',textContent:label+' ↗',className:'candidate-table-link'});
+    link.setAttribute('aria-label','후보 '+'ABC'[i]+' '+label+' 경로를 Google 지도에서 보기');
+    return link;
+   }):[missing('목적지 없음')];
+  });
   const minutes=key=>amounts(item=>item.travelMinutes?.[key]??NaN,value=>value+'분','가장 짧음');
   const lines=[
    ['월 임대료',amounts(item=>item.homeNotes?.monthlyRent??NaN,money,'가장 낮음')],
-   ['Plano 출근',minutes('commute')],['교회',minutes('church')],['발레 수업',minutes('ballet')],
+   ['통근 추정 (교통량 제외)',commuteCells],['월 유류비 추정',fuelCells],['Google 지도 경로',linkCells],
+   ['출근 시간 (직접 확인)',minutes('commute')],['교회',minutes('church')],['발레 수업',minutes('ballet')],
    ['학교 (참고)',items.map((item,i)=>schoolCell(i))],
    ['방문',items.map(item=>[store.VISIT[item.visitStatus]])],
    ['계약 검토',items.map(item=>[store.LEASE[item.leaseStatus]])],
@@ -124,19 +144,27 @@
   const head=cell('tr','row',cell('td','cell'),...items.map((item,i)=>
    cell('th','columnheader',make('b',{textContent:'후보 '+'ABC'[i]}),make('span',{textContent:item.typedAddress}))));
   const body=lines.map(([label,cells])=>cell('tr','row',cell('th','rowheader',label),...cells.map(parts=>cell('td','cell',...parts))));
-  const grid=make('table',{},make('caption',{textContent:'나란히 비교 · 임대료와 이동시간은 직접 입력한 값'}),
+  const grid=make('table',{},make('caption',{textContent:'나란히 비교 · 임대료와 직접 확인한 이동시간은 입력한 값'}),
    cell('thead','rowgroup',head),cell('tbody','rowgroup',...body));
   grid.setAttribute('role','table');
   grid.style.setProperty('--candidates',items.length);
   table.replaceChildren(grid);
+  const basis=fuels.find(Boolean);
+  if(basis){
+   const note=make('p',{className:'source',textContent:'월 유류비: 월 '+basis.days+'일 왕복, '+basis.mpg+' MPG, AAA '+basis.priceDate+' 지역 평균 $'+basis.price.toFixed(2)+
+   '/gal 기준이며 통행료·주차비는 빠져 있습니다. 출근일과 연비는 출퇴근 경로의 월 출퇴근 비용에서 바꿉니다.'});
+   note.dataset.footnotesKeep='';
+   table.append(note);
+  }
  }
 
  function draw(){
   const items=book.items();
   if(items.length&&!document.querySelector('link[data-candidate-library-css]')){
-   const css=make('link',{rel:'stylesheet',href:'./features/candidate-library.css?v=1'});
+   const css=make('link',{rel:'stylesheet',href:'./features/candidate-library.css?v=2'});
    css.dataset.candidateLibraryCss='1';
-   document.head.append(css);
+   // Only people with saved homes need the commute module.
+   document.head.append(css,make('script',{src:'./features/candidate-commute.js?v=1'}));
   }
   count.textContent='저장된 후보 '+items.length+'곳 · 이 브라우저에만 저장';
   for(const [id,row] of rows)if(!items.some(x=>x.id===id)){row.node.remove();rows.delete(id);}

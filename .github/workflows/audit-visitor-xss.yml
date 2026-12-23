@@ -17,6 +17,7 @@ on:
       - 'features/candidate-suitability.css'
       - 'features/candidate-store.js'
       - 'features/candidate-library.js'
+      - 'features/candidate-commute.js'
       - 'features/candidate-library.css'
       - 'texas-address-suggest.js'
       - 'crime-city-map.js'
@@ -24,7 +25,9 @@ on:
       - 'phase2a-nfhl-flood.js'
       - 'scripts/test-candidate-suitability-browser.cjs'
       - 'scripts/test-candidate-library-browser.cjs'
+      - 'scripts/test-candidate-commute-browser.cjs'
       - 'tests/candidate-store.test.cjs'
+      - 'tests/candidate-commute.test.cjs'
       - 'scripts/audit-visitor-xss-sinks.cjs'
       - 'scripts/audit-csp-readiness.cjs'
       - 'scripts/test-visitor-xss-browser.cjs'
@@ -86,6 +89,6 @@ jobs:
       - name: Run simulated malicious-string browser checks (no network)
         run: NODE_PATH="$PWD/visitor-browser-tmp/node_modules" node scripts/test-visitor-xss-browser.cjs
       - name: Check address suitability UX in 390px and 1366px synthetic Chromium
-        run: NODE_PATH="$PWD/visitor-browser-tmp/node_modules" node scripts/test-candidate-suitability-browser.cjs && NODE_PATH="$PWD/visitor-browser-tmp/node_modules" node scripts/test-candidate-library-browser.cjs
+        run: NODE_PATH="$PWD/visitor-browser-tmp/node_modules" node scripts/test-candidate-suitability-browser.cjs && NODE_PATH="$PWD/visitor-browser-tmp/node_modules" node scripts/test-candidate-library-browser.cjs && NODE_PATH="$PWD/visitor-browser-tmp/node_modules" node scripts/test-candidate-commute-browser.cjs
       - name: Demonstrate effective baseline CSP and strict-mode incompatibility (no network)
         run: NODE_PATH="$PWD/visitor-browser-tmp/node_modules" node scripts/test-csp-isolation-browser.cjs

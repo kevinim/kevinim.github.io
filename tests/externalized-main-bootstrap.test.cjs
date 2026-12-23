@@ -24,11 +24,12 @@ const regionalCacheRefs=[
  ['./features/area-assessment.js?v=4','./features/area-assessment.js?v=3']
 ];
 let normalizedMainHtml=rawHtml;
-// Saved home candidates: undo only its two storage notices and three script tags.
+// Saved home candidates: undo only its storage and commute notices and three script tags.
 for(const [next,previous] of [
+ ['통근 추정은 저장한 집과 출퇴근 경로에서 고른 목적지 사이의 도로를 기준으로 하며 교통량은 반영하지 않습니다.','통근 시간은 사용자가 선택한 목적지와 ZIP 대표점을 기준으로 계산하며 실시간 교통량은 반영하지 않습니다.'],
  ['집 비교함에 추가를 누르면 입력한 주소와 직접 쓴 정보가 이 브라우저에만 저장되고, 그중 3곳씩 비교합니다. 다른 기기로 옮기거나 백업하려면 JSON으로 내보내세요. 학교는','최대 3곳 · 이 화면에서만 유지되며 새로고침하면 지워집니다. 학교는'],
  ['집 비교함에 추가를 누르면 입력한 주소와 직접 쓴 메모·링크가 이 브라우저의 로컬 저장소에만 보관됩니다. 같은 기기의 다른 사용자가 볼 수 있으며 비교함에서 삭제할 수 있습니다. 주소 검색: © Esri.','비교함은 이 화면을 닫거나 새로고침하면 지워집니다. 주소 검색: © Esri.'],
- ['<script src="./features/candidate-store.js?v=1"></script><script src="./candidate-compare.js?v=7"></script><script src="./features/candidate-library.js?v=1" defer></script>','<script src="./candidate-compare.js?v=6"></script>']
+ ['<script src="./features/candidate-store.js?v=1"></script><script src="./candidate-compare.js?v=8"></script><script src="./features/candidate-library.js?v=2" defer></script>','<script src="./candidate-compare.js?v=6"></script>']
 ])normalizedMainHtml=replaceOnce(normalizedMainHtml,next,previous);
 // UX-08 source-index v3 is reviewed; normalize only its asset key before
 // the protected historical HTML comparison. Melissa v7 and photo v5 remain.
