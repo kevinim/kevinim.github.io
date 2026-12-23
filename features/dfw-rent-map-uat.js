@@ -77,7 +77,8 @@
         unchecked&&'Redfin 적용을 아직 확인하지 못한 조건: '+unchecked+'. 열린 페이지의 필터 표시를 확인하세요.'].filter(Boolean).join(' ');
       support.hidden=!support.textContent;
     }
-    $('rentMapNoListings').textContent='가격은 월 렌트 기준입니다. 결과와 필터 적용 여부는 Redfin에서 확인하세요. 이 지도에는 실시간 매물 핀이 없습니다.';
+    $('rentMapNoListings').textContent='가격은 월 렌트 기준입니다. '+(core.FILTER_CHECK.checkedAt?core.FILTER_CHECK.checkedAt+'에 Redfin 화면에서 조건 적용을 확인했습니다. ':'')+
+      '조건에 맞는 매물이 없으면 Redfin이 조건을 벗어난 비슷한 매물을 대신 보여 주니 가격과 조건을 다시 확인하세요. 이 지도에는 실시간 매물 핀이 없습니다.';
   }
   function setScopeNote(m) {
     $('rentMapMapScale').textContent=core.mapScaleLabel(m.getZoom());
