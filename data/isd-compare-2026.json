@@ -1,0 +1,490 @@
+{
+ "schemaVersion": 1,
+ "accountabilityYear": 2026,
+ "schoolYear": "2025-26",
+ "reviewed": "2026-12-23",
+ "districts": [
+  {
+   "id": "allen",
+   "code": "043901",
+   "name": "Allen ISD",
+   "default": true,
+   "facts": {
+    "grade": {
+     "status": "confirmed",
+     "text": "A",
+     "url": "https://txschools.gov/?view=district&id=043901&tab=overview&lng=en",
+     "checked": "2026-12-23",
+     "via": "지역 언론 보도"
+    },
+    "lookup": {
+     "status": "partial",
+     "text": "학군 공식 주소표로 조회합니다. 표에 학년도 표기가 없어 최신 여부는 학군에서 확인해야 합니다.",
+     "url": "https://www.allenisd.org/page/findaschool",
+     "checked": "2026-11-06"
+    },
+    "newStudent": {
+     "status": "unknown",
+     "text": "신규 학생 등록 제한 여부 미확인"
+    },
+    "nextYear": {
+     "status": "unknown",
+     "text": "2027–28 경계 변경 여부 미확인"
+    },
+    "transfer": {
+     "status": "partial",
+     "text": "학군 밖 텍사스 거주자 전입 제도(Allen Advantage)가 있고 학비는 없습니다. 2026년 가을분은 2/2~3/6에 접수했습니다. 2027–28 모집은 미확인.",
+     "url": "https://www.allenisd.org/page/enrollment/",
+     "checked": "2026-12-23",
+     "via": "Allen 고교 학생신문 보도"
+    }
+   },
+   "tea": {
+    "levels": {
+     "elementary": {
+      "campuses": 16,
+      "grades": {
+       "A": 8,
+       "B": 7,
+       "C": 1,
+       "D": 0,
+       "F": 0
+      },
+      "notRated": 0,
+      "score": {
+       "min": 70,
+       "median": 89.5,
+       "max": 94
+      }
+     },
+     "middle": {
+      "campuses": 3,
+      "grades": {
+       "A": 3,
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "F": 0
+      },
+      "notRated": 0,
+      "score": {
+       "min": 91,
+       "median": 94,
+       "max": 94
+      }
+     },
+     "high": {
+      "campuses": 2,
+      "grades": {
+       "A": 2,
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "F": 0
+      },
+      "notRated": 0,
+      "score": {
+       "min": 90,
+       "median": 92,
+       "max": 94
+      }
+     }
+    },
+    "retiredExcluded": 0,
+    "elementaryMeets": {
+     "reading": {
+      "reported": 16,
+      "min": 51,
+      "median": 75.5,
+      "max": 88
+     },
+     "math": {
+      "reported": 16,
+      "min": 39,
+      "median": 64,
+      "max": 83
+     }
+    },
+    "addressUnknown": 0,
+    "campusCities": [
+     {
+      "city": "Allen",
+      "campuses": 19
+     },
+     {
+      "city": "McKinney",
+      "campuses": 1
+     },
+     {
+      "city": "Parker",
+      "campuses": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "mckinney",
+   "code": "043907",
+   "name": "McKinney ISD",
+   "default": true,
+   "facts": {
+    "grade": {
+     "status": "confirmed",
+     "text": "B",
+     "url": "https://txschools.gov/?view=district&id=043907&tab=overview&lng=en",
+     "checked": "2026-12-23",
+     "via": "지역 언론 보도"
+    },
+    "lookup": {
+     "status": "partial",
+     "text": "학군이 쓰는 지도에서 실시간으로 조회합니다. 초등은 2026–27 표기를 확인하고, 중·고는 학년도를 따로 확인하지 못합니다.",
+     "url": "https://www.mckinneyisd.net/page/attendance-zones-maps/",
+     "checked": "2026-11-08"
+    },
+    "newStudent": {
+     "status": "partial",
+     "text": "초등 3곳(Eddins, McNeil, Wolford)이 2026–27부터 일반 배정에서 빠졌습니다. 신규 학생 등록 제한은 미확인.",
+     "url": "https://www.mckinneyisd.net/article/2532090",
+     "checked": "2026-12-23"
+    },
+    "nextYear": {
+     "status": "unknown",
+     "text": "2027–28 경계 변경 여부 미확인. 현재 경계는 2025-12-15에 승인된 2026–27 경계입니다.",
+     "url": "https://www.mckinneyisd.net/article/2600626",
+     "checked": "2026-12-23"
+    },
+    "transfer": {
+     "status": "partial",
+     "text": "K–8은 학군 밖 학생 전입 제도(Choose McKinney)가 있습니다. 일반 고교 전입은 2026–27에 받지 않습니다. 2027–28 모집은 미확인.",
+     "url": "https://www.mckinneyisd.net/o/misd/page/26-27-transfer-process-info",
+     "checked": "2026-12-23"
+    }
+   },
+   "tea": {
+    "levels": {
+     "elementary": {
+      "campuses": 18,
+      "grades": {
+       "A": 1,
+       "B": 7,
+       "C": 5,
+       "D": 4,
+       "F": 1
+      },
+      "notRated": 0,
+      "score": {
+       "min": 57,
+       "median": 76,
+       "max": 94
+      }
+     },
+     "middle": {
+      "campuses": 5,
+      "grades": {
+       "A": 2,
+       "B": 3,
+       "C": 0,
+       "D": 0,
+       "F": 0
+      },
+      "notRated": 0,
+      "score": {
+       "min": 83,
+       "median": 89,
+       "max": 92
+      }
+     },
+     "high": {
+      "campuses": 3,
+      "grades": {
+       "A": 3,
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "F": 0
+      },
+      "notRated": 0,
+      "score": {
+       "min": 93,
+       "median": 94,
+       "max": 94
+      }
+     }
+    },
+    "retiredExcluded": 3,
+    "elementaryMeets": {
+     "reading": {
+      "reported": 18,
+      "min": 37,
+      "median": 59.5,
+      "max": 81
+     },
+     "math": {
+      "reported": 18,
+      "min": 22,
+      "median": 48,
+      "max": 73
+     }
+    },
+    "addressUnknown": 0,
+    "campusCities": [
+     {
+      "city": "McKinney",
+      "campuses": 26
+     }
+    ]
+   }
+  },
+  {
+   "id": "prosper",
+   "code": "043912",
+   "name": "Prosper ISD",
+   "default": true,
+   "facts": {
+    "grade": {
+     "status": "confirmed",
+     "text": "A",
+     "url": "https://txschools.gov/?view=district&id=043912&tab=overview&lng=en",
+     "checked": "2026-12-23",
+     "via": "지역 언론 보도"
+    },
+    "lookup": {
+     "status": "confirmed",
+     "text": "2026–27 공식 경계로 초·중·고를 조회합니다.",
+     "url": "https://www.prosper-isd.net/page/attendance-boundaries/",
+     "checked": "2026-11-21"
+    },
+    "newStudent": {
+     "status": "confirmed",
+     "text": "2026–27 신규 학생은 배정 구역과 다른 학교로 갈 수 있습니다. Christie 초등 구역은 K를 빼고 Thomson 초등으로, Reynolds·Moseley 중학교 구역은 Rushing 중학교로 안내됩니다.",
+     "url": "https://www.prosper-isd.net/page/closed-to-enrollment",
+     "checked": "2026-11-21"
+    },
+    "nextYear": {
+     "status": "partial",
+     "text": "중·고 경계가 바뀝니다(2026-11-16 승인, Watkins 중학교 2027년 가을 개교). 대시보드 지도에는 아직 없습니다. 초등 변경 여부는 미확인.",
+     "url": "https://www.prosper-isd.net/article/3206562/",
+     "checked": "2026-12-23",
+     "via": "지역 언론 보도"
+    },
+    "transfer": {
+     "status": "unknown",
+     "text": "학군 밖 학생의 일반 전입 허용 여부 미확인"
+    }
+   },
+   "tea": {
+    "levels": {
+     "elementary": {
+      "campuses": 20,
+      "grades": {
+       "A": 10,
+       "B": 9,
+       "C": 1,
+       "D": 0,
+       "F": 0
+      },
+      "notRated": 0,
+      "score": {
+       "min": 78,
+       "median": 89,
+       "max": 94
+      }
+     },
+     "middle": {
+      "campuses": 6,
+      "grades": {
+       "A": 6,
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "F": 0
+      },
+      "notRated": 0,
+      "score": {
+       "min": 91,
+       "median": 92,
+       "max": 94
+      }
+     },
+     "high": {
+      "campuses": 4,
+      "grades": {
+       "A": 4,
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "F": 0
+      },
+      "notRated": 0,
+      "score": {
+       "min": 90,
+       "median": 92,
+       "max": 93
+      }
+     }
+    },
+    "retiredExcluded": 0,
+    "elementaryMeets": {
+     "reading": {
+      "reported": 20,
+      "min": 65,
+      "median": 74.5,
+      "max": 84
+     },
+     "math": {
+      "reported": 20,
+      "min": 58,
+      "median": 67,
+      "max": 82
+     }
+    },
+    "addressUnknown": 0,
+    "campusCities": [
+     {
+      "city": "Prosper",
+      "campuses": 18
+     },
+     {
+      "city": "Frisco",
+      "campuses": 5
+     },
+     {
+      "city": "McKinney",
+      "campuses": 4
+     },
+     {
+      "city": "Celina",
+      "campuses": 2
+     },
+     {
+      "city": "Aubrey",
+      "campuses": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "frisco",
+   "code": "043905",
+   "name": "Frisco ISD",
+   "default": false,
+   "facts": {
+    "grade": {
+     "status": "confirmed",
+     "text": "A",
+     "url": "https://txschools.gov/?view=district&id=043905&tab=overview&lng=en",
+     "checked": "2026-12-23",
+     "via": "지역 언론 보도"
+    },
+    "lookup": {
+     "status": "confirmed",
+     "text": "2026–27 공식 경계로 조회합니다.",
+     "url": "https://www.friscoisd.org/page/2026-2027-zones/",
+     "checked": "2026-11-06"
+    },
+    "newStudent": {
+     "status": "partial",
+     "text": "Staley 중학교가 2026–27부터 일반 배정에서 빠졌습니다. 신규 학생 등록 제한은 미확인.",
+     "url": "https://www.friscoisd.org/page/2026-2027-zones/",
+     "checked": "2026-11-06"
+    },
+    "nextYear": {
+     "status": "unknown",
+     "text": "2027–28 경계 변경 여부 미확인"
+    },
+    "transfer": {
+     "status": "partial",
+     "text": "학군 밖 학생 전입 제도(Access Frisco)가 있습니다. 현재 자격과 모집 기간은 미확인.",
+     "url": "https://www.friscoisd.org/page/access-frisco/",
+     "checked": "2026-12-23"
+    }
+   },
+   "tea": {
+    "levels": {
+     "elementary": {
+      "campuses": 43,
+      "grades": {
+       "A": 29,
+       "B": 14,
+       "C": 0,
+       "D": 0,
+       "F": 0
+      },
+      "notRated": 0,
+      "score": {
+       "min": 81,
+       "median": 91,
+       "max": 95
+      }
+     },
+     "middle": {
+      "campuses": 18,
+      "grades": {
+       "A": 15,
+       "B": 3,
+       "C": 0,
+       "D": 0,
+       "F": 0
+      },
+      "notRated": 0,
+      "score": {
+       "min": 88,
+       "median": 93,
+       "max": 98
+      }
+     },
+     "high": {
+      "campuses": 12,
+      "grades": {
+       "A": 6,
+       "B": 6,
+       "C": 0,
+       "D": 0,
+       "F": 0
+      },
+      "notRated": 0,
+      "score": {
+       "min": 86,
+       "median": 89.5,
+       "max": 97
+      }
+     }
+    },
+    "retiredExcluded": 1,
+    "elementaryMeets": {
+     "reading": {
+      "reported": 43,
+      "min": 52,
+      "median": 77,
+      "max": 90
+     },
+     "math": {
+      "reported": 43,
+      "min": 42,
+      "median": 70,
+      "max": 88
+     }
+    },
+    "addressUnknown": 0,
+    "campusCities": [
+     {
+      "city": "Frisco",
+      "campuses": 57
+     },
+     {
+      "city": "McKinney",
+      "campuses": 9
+     },
+     {
+      "city": "Plano",
+      "campuses": 5
+     },
+     {
+      "city": "Little Elm",
+      "campuses": 2
+     }
+    ]
+   }
+  }
+ ]
+}

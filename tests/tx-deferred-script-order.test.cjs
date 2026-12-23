@@ -6,10 +6,10 @@ const path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const scripts=[...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g)];
 test('TX dashboard preserves deployed synchronous and deferred script dependency order',()=>{
- assert.equal(scripts.length,75,'Unexpected script inventory; review dependency ordering before bundling');
+ assert.equal(scripts.length,76,'Unexpected script inventory; review dependency ordering before bundling');
  assert.match(scripts[0][1],/features\/theme-toggle\.js/);
  assert.doesNotMatch(scripts[0][0],/\sdefer\b/);
- assert.equal(scripts.slice(1).filter(m=>/\sdefer\b/.test(m[0])).length,16,'16 reviewed, late CFB/TEA, Map-First and saved-candidate addons remain deferred');
+ assert.equal(scripts.slice(1).filter(m=>/\sdefer\b/.test(m[0])).length,17,'17 reviewed, late CFB/TEA, Map-First, saved-candidate and ISD comparison addons remain deferred');
  assert.equal(scripts.slice(1).filter(m=>!/\sdefer\b/.test(m[0])).length,58,'Reviewed candidate storage, Prosper year status and McKinney sources are synchronous and ordered');
  assert.ok(scripts.every(m=>!/\sasync\b/.test(m[0])),'Never async-load dependent school modules');
  assert.equal(scripts.map(m=>m[1]).length,new Set(scripts.map(m=>m[1])).size,'No duplicate JS');

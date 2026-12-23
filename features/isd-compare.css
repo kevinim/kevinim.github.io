@@ -1,0 +1,28 @@
+/* ISD comparison. Colors and the table frame come from region-compare.css. */
+.tx-layout-section .isd-compare{margin-bottom:12px}
+.isd-compare-intro{margin:0;font-size:13px;line-height:1.6;color:#36506c}
+.isd-compare-toggle{display:inline-flex;align-items:center;gap:7px;min-height:32px;margin:8px 0;font-size:12px;font-weight:700;cursor:pointer}
+.isd-compare-table{table-layout:fixed}
+.isd-compare-table .region-compare-metric{width:17%}
+.isd-compare-name{display:none}
+.isd-compare-unknown{color:#61738c}
+.isd-compare-link{display:inline-block;margin-top:4px;padding:3px 0;font-size:11px;font-weight:700;color:#244c7a}
+.isd-compare-intro a{color:#244c7a;font-weight:700}
+html[data-theme="dark"] .isd-compare-intro{color:#d6e2f4}
+html[data-theme="dark"] .isd-compare-unknown{color:#b4c4d9}
+html[data-theme="dark"] .isd-compare-link,
+html[data-theme="dark"] .isd-compare-intro a{color:#a8c9ff}
+@media(max-width:720px){
+ .isd-compare-holder{overflow-x:visible}
+ .isd-compare-table{display:block;min-width:0}
+ .isd-compare-table tbody,.isd-compare-table tr{display:block}
+ .isd-compare-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .isd-compare-table tbody th,.isd-compare-table tbody td{display:block;width:auto}
+ .isd-compare-table tbody .region-compare-metric{position:static;width:auto;border-bottom:0;padding-bottom:2px;font-size:13px}
+ .isd-compare-table tbody td{display:grid;grid-template-columns:88px minmax(0,1fr);gap:0 8px;padding:6px 9px;border-bottom:0}
+ .isd-compare-table tbody td:last-child{padding-bottom:11px;border-bottom:1px solid #e7edf6}
+ .isd-compare-table tbody td>*{grid-column:2}
+ .isd-compare-table tbody td>.isd-compare-name{display:block;grid-column:1;font-weight:700;line-height:1.5}
+ .isd-compare-link{justify-self:start}
+ html[data-theme="dark"] .isd-compare-table tbody td:last-child{border-bottom-color:#3b4d66}
+}
