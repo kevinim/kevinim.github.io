@@ -23,7 +23,7 @@
   const summary=element('summary','region-compare-summary');
   summary.id='regionCompareTitle';
   const title=element('span','region-compare-summary-title','지역 나란히 비교');
-  const hint=element('span','region-compare-summary-hint','Allen · Frisco · West Plano · 필요할 때 펼치기');
+  const hint=element('span','region-compare-summary-hint','Prosper · Allen · McKinney · 필요할 때 펼치기');
   hint.id='regionCompareSummaryMeta';
   summary.append(title,hint,element('span','region-compare-summary-chevron','열기'));
   const content=element('div','region-compare-content');

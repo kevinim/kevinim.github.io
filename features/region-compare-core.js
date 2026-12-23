@@ -6,7 +6,7 @@ const RegionCompareCore=(()=>{
  const count=v=>nonnegative(v)?Math.round(v).toLocaleString('en-US'):'자료 없음';
  const pct=v=>nonnegative(v)&&v<=100?v.toFixed(1)+'%':'자료 없음';
  const dollars=v=>nonnegative(v)?'$'+Math.round(v).toLocaleString('en-US'):'자료 없음';
- const DEFAULT_ZIPS=['75013','75034','75093'],slots=['A','B','C'];
+ const DEFAULT_ZIPS=['75078','75013','75070'],slots=['A','B','C'];
  function uniqueCandidates(values,available){
   const allowed=new Set(available),out=[];
   for(const z of values||[])if(validZip(z)&&allowed.has(z)&&!out.includes(z)&&out.length<3)out.push(z);

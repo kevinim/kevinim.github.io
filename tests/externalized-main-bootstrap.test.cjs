@@ -26,6 +26,17 @@ const regionalCacheRefs=[
 // First-load preloads: generated hints only, plus the ZIP boundary decoder tag.
 let normalizedMainHtml=require('../scripts/build-first-load-preloads.cjs').strip(rawHtml);
 normalizedMainHtml=replaceOnce(normalizedMainHtml,'<script src="./features/map/zip-boundary-codec.js?v=1"></script>','');
+// First screen on Prosper, Allen and McKinney: undo only its labels, first KPI values and two cache pins.
+for(const [next,previous] of [
+ ['Explorer | Prosper · Allen · McKinney</title>','Explorer | Plano · Frisco</title>'],
+ ['<small>Prosper · Allen · McKinney · Frisco · Plano · The Colony · Carrollton</small>','<small>Plano · Frisco · Allen · Prosper · The Colony · Carrollton</small>'],
+ ['<strong id="k-zip">75078</strong><small id="k-area">Prosper</small>','<strong id="k-zip">75093</strong><small id="k-area">West Plano</small>'],
+ ['<strong id="k-korean">1.0%','<strong id="k-korean">1.1%'],
+ ['<strong id="k-households">62.0%','<strong id="k-households">28.3%'],
+ ['<strong id="k-income">$196,564','<strong id="k-income">$124,563'],
+ ['region-compare-core.js?v=2','region-compare-core.js?v=1'],
+ ['region-compare.js?v=2','region-compare.js?v=1']
+])normalizedMainHtml=replaceOnce(normalizedMainHtml,next,previous.replaceAll('$','$$$$'));
 // ISD comparison: one self-contained deferred script tag.
 normalizedMainHtml=replaceOnce(normalizedMainHtml,'<script src="./features/isd-compare.js?v=1" defer></script>','');
 // Saved home candidates: undo only its storage and commute notices and three script tags.
@@ -100,7 +111,7 @@ normalizedMainHtml=replaceOnce(normalizedMainHtml,
 for(const [next,previous] of [
  ['<input type="checkbox" id="referenceBoundaryOverlay" checked>','<input type="checkbox" id="referenceBoundaryOverlay">'],
  ['map-first-split.css?v=2','map-first-split.css?v=1'],
- ['dashboard-main.js?v=23','dashboard-main.js?v=10'],
+ ['dashboard-main.js?v=24','dashboard-main.js?v=10'],
  ['allen-lookup.js?v=7','allen-lookup.js?v=5'],
  ['home-lookup-v2.js?v=27','home-lookup-v2.js?v=20'],
  ['denton-official-zone-references.js?v=2','denton-official-zone-references.js?v=1'],
@@ -123,7 +134,7 @@ const cacheNormalizedHtml=[["features/commute/provider-requests.js?v=2","feature
 // T05 reverses only the three exact reviewed semantic-control changes.
 const html=[["<label for=\"zipSelect\">","<label>"],["<label for=\"metric\">","<label>"],["<div class=\"seg\" id=\"levels\" role=\"group\" aria-label=\"학교 단계\"><button class=\"active\" data-v=\"all\" type=\"button\" aria-pressed=\"true\">전체</button><button data-v=\"elementary\" type=\"button\" aria-pressed=\"false\">초등</button><button data-v=\"middle\" type=\"button\" aria-pressed=\"false\">중등</button><button data-v=\"high\" type=\"button\" aria-pressed=\"false\">고등</button></div>","<div class=\"seg\" id=\"levels\"><button class=\"active\" data-v=\"all\">전체</button><button data-v=\"elementary\">초등</button><button data-v=\"middle\">중등</button><button data-v=\"high\">고등</button></div>"]].reduce((text,[next,prior])=>replaceOnce(text,next,prior),cacheNormalizedHtml);
 // ZIP boundaries read the smaller file first; undo only that fallback wrapper.
-const js=replaceOnce(fs.readFileSync(path.join(root,'dashboard-main.js'),'utf8'),
+const js=replaceOnce(undoFirstScreen(fs.readFileSync(path.join(root,'dashboard-main.js'),'utf8')),
  "    let obj=await window.TxZipBoundaries?.load();\r\n    if(!obj){\r\n      const res=await fetch('./dfw-zcta-boundaries.geojson',{cache:'default'});\r\n      if(!res.ok)throw new Error('ZIP 데이터 HTTP '+res.status);\r\n      obj=await res.json();\r\n    }\r\n",
  "    const res=await fetch('./dfw-zcta-boundaries.geojson',{cache:'default'});\r\n    if(!res.ok)throw new Error('ZIP 데이터 HTTP '+res.status);\r\n    const obj=await res.json();\r\n");
 const external='<script src="./features/map/area-label-hierarchy.js?v=1"></script><script src="./dashboard-main.js?v=6"></script>';
@@ -133,6 +144,26 @@ const hash=buf=>crypto.createHash('sha256').update(buf).digest('hex');
 function replaceOnce(source,from,to){
  assert.equal(source.split(from).length,2,'exactly one approved source anchor: '+from.slice(0,90));
  return source.replace(from,to);
+}
+// First screen on Prosper, Allen and McKinney: only the built-in ZIP rows, the
+// first ZIP and the first map frame differ. Every earlier row must survive as is.
+function undoFirstScreen(source){
+ const prior=show('d29573e92897837d644c9018ef46df8710b530d3','dashboard-main.js');
+ const rows=text=>text.slice(text.indexOf('const DATA=['),text.indexOf('const OFFICIAL='));
+ const list=text=>rows(text).match(/\{z:'[^}]+\}/g);
+ const now=list(source),before=list(prior);
+ assert.deepEqual(before.filter(row=>!now.includes(row)),[],'Existing DFW rows must stay unchanged');
+ assert.equal(now.length,before.length+5,'Only East Allen and the four McKinney rows are new');
+ let s=replaceOnce(source,rows(source),rows(prior));
+ for(const [next,previous] of [
+  ["// Prosper, Allen and McKinney come first in every ZIP list and frame the first map.\r\nconst START_ZIPS=['75078','75013','75002','75069','75070','75071','75072'];\r\n",''],
+  ['zip:START_ZIPS[0],metric:',"zip:'75093',metric:"],
+  ['setView([33.18,-96.7],10)','setView([33.129,-96.785],11)'],
+  ['기본 16개 지역만','기존 11개 지역만'],
+  ['if(viewportAtStart===0&&viewportRevision===viewportAtStart)map.fitBounds(L.featureGroup(START_ZIPS.map(z=>state.polys[z])).getBounds(),{padding:[12,12],maxZoom:12});',
+   'if(viewportAtStart===0&&viewportRevision===viewportAtStart&&state.polys[state.zip])map.fitBounds(state.polys[state.zip].getBounds(),{padding:[25,25],maxZoom:12});']
+ ])s=replaceOnce(s,next,previous);
+ return s;
 }
 function replacePatternOnce(source,re,to){
  const matches=[...source.matchAll(new RegExp(re.source,re.flags.includes('g')?re.flags:re.flags+'g'))];
