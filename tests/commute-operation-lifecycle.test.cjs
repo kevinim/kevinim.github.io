@@ -124,7 +124,7 @@ for(const file of ['dashboard-main.js','features/reviewed-bootstrap.js']){
  test(file+': successful current calculation still draws route and time',async()=>{
   const h=harness(file),task=h.ctx.calcCommute();h.requests[0].resolve(h.geocode());await flush();
   h.requests.find(r=>r.kind==='table').resolve(h.table);await task;await flush();
-  assert.equal(h.state().times['75093'],10);assert.ok(h.lines.length>0);
+  assert.equal(h.state().times[h.state().zip],10);assert.ok(h.lines.length>0);
  });
 }
 

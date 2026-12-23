@@ -22,7 +22,7 @@ const base=process.env.SITE_URL||'http://127.0.0.1:8765/';
    assert.ok(Math.abs(center.lat-33.197)<0.02&&Math.abs(center.lng+96.618)<0.02,
      'Initial McKinney selector and initial map center must agree');
    const scopeNote=await page.locator('#schoolGradeMarkerScope').innerText();
-   assert.match(scopeNote,/ZIP 75093/);
+   assert.match(scopeNote,/ZIP 75078/);
    assert.match(scopeNote,/별도 필터/);
    await page.locator('#schoolGradeThreshold').selectOption('A');
    assert.match(await page.locator('#schoolGradeMarkerScope').innerText(),/Eddins와 Wolford/);

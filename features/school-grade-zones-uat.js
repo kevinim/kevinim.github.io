@@ -212,7 +212,7 @@
   }
   if(!addControls(db.map))return;
   // The default dropdown says McKinney, but the copied dashboard still starts
-  // at ZIP 75093 (West Plano). Move the map to the visible selected district
+  // at ZIP 75078 (Prosper). Move the map to the visible selected district
   // so the location and filled layer do not appear to disagree on first load.
   const initial=core.DISTRICTS[ui.city];
   if(initial){
