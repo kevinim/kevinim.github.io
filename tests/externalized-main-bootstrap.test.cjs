@@ -34,8 +34,8 @@ for(const [next,previous] of [
  ['<script src="./features/candidate-store.js?v=1"></script><script src="./candidate-compare.js?v=9"></script><script src="./features/candidate-library.js?v=2" defer></script>','<script src="./candidate-compare.js?v=6"></script>']
 ])normalizedMainHtml=replaceOnce(normalizedMainHtml,next,previous);
 // Saved rental conditions and listing-to-candidate form: only two cache pins differ.
-normalizedMainHtml=replaceOnce(normalizedMainHtml,'dfw-rent-map-uat-core.js?v=4','dfw-rent-map-uat-core.js?v=3');
-normalizedMainHtml=replaceOnce(normalizedMainHtml,'dfw-rent-map-uat.js?v=5','dfw-rent-map-uat.js?v=4');
+normalizedMainHtml=replaceOnce(normalizedMainHtml,'dfw-rent-map-uat-core.js?v=5','dfw-rent-map-uat-core.js?v=3');
+normalizedMainHtml=replaceOnce(normalizedMainHtml,'dfw-rent-map-uat.js?v=6','dfw-rent-map-uat.js?v=4');
 // UX-08 source-index v3 is reviewed; normalize only its asset key before
 // the protected historical HTML comparison. Melissa v7 and photo v5 remain.
 normalizedMainHtml=replaceOnce(normalizedMainHtml,
