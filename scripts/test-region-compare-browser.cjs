@@ -33,14 +33,14 @@ const report={viewports:[]};
    assert.equal(rendererRequests.length,1,'First expansion loads the verified ZIP comparison renderer once');
     // County and NOAA source data may be used by the independent always-visible area assessment.
     const defaults=await page.locator('.region-compare-select').evaluateAll(items=>items.map(x=>x.value));
-   assert.deepEqual(defaults,['75013','75034','75093']);
+   assert.deepEqual(defaults,['75078','75013','75070']);
    assert.equal(await page.locator('#regionCompareTable tbody tr th').count()>5,true);
    // Source not location-level: confirmed FBI municipality and duplicated NOAA county.
    await page.waitForFunction(()=>{
      const text=document.querySelector('#regionCompareTable')?.textContent||'';
-     return text.includes('FBI 2025 · Allen 시 전체')&&
-       text.includes('FBI 2025 · Frisco 시 전체')&&
-       text.includes('FBI 2025 · Plano 시 전체')&&
+     return text.includes('FBI 2025 · Prosper 시 전체')&&
+       text.includes('FBI 2025 · Allen 시 전체')&&
+       text.includes('FBI 2025 · McKinney 시 전체')&&
        text.includes('NOAA 2024–25 · Collin County');
    },null,{timeout:60000});
    const sourceClaims=await page.locator('.region-compare-foot').innerText();
@@ -52,8 +52,8 @@ const report={viewports:[]};
    const before=await page.locator('#regionCompareTable thead th').count();
    assert.equal(before,4);
    // Prevent duplicate ZIPs.
-   await page.locator('.region-compare-select[data-slot="1"]').selectOption('75013');
-   assert.equal(await page.locator('.region-compare-select[data-slot="1"]').inputValue(),'75034');
+   await page.locator('.region-compare-select[data-slot="1"]').selectOption('75078');
+   assert.equal(await page.locator('.region-compare-select[data-slot="1"]').inputValue(),'75013');
    assert.match(await page.locator('#regionCompareStatus').innerText(),/중복/);
    await page.locator('#regionCompareThird').click();
    await page.waitForFunction(()=>document.querySelectorAll('#regionCompareTable thead th').length===3,null,{timeout:15000});

@@ -79,6 +79,14 @@ async function settle(page){await page.waitForTimeout(450)}
   const ctx=await browser.newContext({viewport:{width:1400,height:1000}});
   const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(String(e.message||e)));
   await page.goto(BASE,{waitUntil:'domcontentloaded',timeout:80000});await ready(page);
+  // First screen: Prosper is selected, and every Prosper, Allen and McKinney ZIP leads the list and fits the map.
+  const first=await page.evaluate(()=>{const c=map.getContainer(),view=L.latLngBounds(map.containerPointToLatLng([0,c.clientHeight]),map.containerPointToLatLng([c.clientWidth,0]));
+   return {zip:document.getElementById('k-zip').textContent,options:[...document.getElementById('zipSelect').options].map(o=>o.value),
+    outside:START_ZIPS.filter(z=>!view.contains(state.polys[z].getBounds()))}});
+  assert.equal(first.zip,'75078');assert.deepEqual(first.outside,[],'Start ZIPs must fit the first map');
+  assert.deepEqual(first.options.slice(0,7),['75078','75013','75002','75069','75070','75071','75072']);
+  assert.ok(first.options.length>290&&new Set(first.options).size===first.options.length,'All DFW ZIPs stay in the list once');
+  const firstView=await page.evaluate(audit);log.push({scenario:'first-screen',...firstView});checkView(firstView,'first screen',{district:'AISD'});
   for(const zip of ['75013','75093']){
    await page.locator('#zipSelect').selectOption(zip);await settle(page);
    checkView(await page.evaluate(audit),'select '+zip,{district:ZIPS[zip]});

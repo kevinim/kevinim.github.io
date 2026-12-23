@@ -113,7 +113,7 @@ const base=process.env.SITE_URL||'http://127.0.0.1:8765/';
       assert.equal(await page.locator('#areaExplorerUat').count(),1,'Production must show map-first search');
       assert.equal(await page.locator('.rent-map-eyebrow').innerText(),'MAP & RENTALS','Production has no UAT badge');
       assert.equal(await page.locator('#rentMapHouses').getAttribute('href'),
-        'https://www.redfin.com/zipcode/75093/houses-for-rent');
+        'https://www.redfin.com/zipcode/75078/houses-for-rent');
       await page.locator('#areaExploreSearch').fill('75034');
       await page.locator('#areaExploreList button[data-zip="75034"]').click();
       await page.waitForFunction(()=>document.querySelector('#zipSelect')?.value==='75034'&&
@@ -143,7 +143,7 @@ const base=process.env.SITE_URL||'http://127.0.0.1:8765/';
       assert.equal(await page.locator('#rentMapMinBeds').inputValue(),'3');
       assert.equal(await page.locator('#rentMapPool').isChecked(),true);
       assert.notEqual(await page.locator('.rent-map-more').first().getAttribute('open'),null,'Restored extra conditions are visible');
-      assert.equal(await page.locator('#rentMapHouses').getAttribute('href'),core.redfinUrl('75093','houses',chosen));
+      assert.equal(await page.locator('#rentMapHouses').getAttribute('href'),core.redfinUrl('75078','houses',chosen));
       // A listing becomes a saved home. Synthetic Esri answer; Redfin is never requested.
       const redfin=[],esri=[];
       page.on('request',r=>{if(/redfin\.com/.test(r.url()))redfin.push(r.url());});

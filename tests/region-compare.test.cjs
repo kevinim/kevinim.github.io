@@ -10,10 +10,10 @@ const county=read('county-scopes.json');
 const zip=z=>regions.find(d=>d.z===z);
 const build=z=>buildColumn(zip(z),{crime,noaa,county,assessment,hasDestination:false});
 test('three default regions are distinct and included in sourced ZIP data',()=>{
- assert.deepEqual(DEFAULT_ZIPS,['75013','75034','75093']);
+ assert.deepEqual(DEFAULT_ZIPS,['75078','75013','75070']); // Prosper, Allen, McKinney
  assert.ok(DEFAULT_ZIPS.every(z=>zip(z)));
  assert.deepEqual(uniqueCandidates(['75013','75013','75034'],regions.map(d=>d.z)),['75013','75034']);
- assert.deepEqual(uniqueCandidates(['99999','75034'],regions.map(d=>d.z)),['75034','75013']);
+ assert.deepEqual(uniqueCandidates(['99999','75034'],regions.map(d=>d.z)),['75034','75078']);
  assert.equal(ROWS.length,10);
 });
 test('ACS 2024 demographics and rates display correct original units',()=>{
@@ -68,7 +68,7 @@ test('responsive UI is independent from home candidate comparison and preserves 
   assert.doesNotMatch(loader,/\.innerHTML|localStorage|sessionStorage|fetch\(/);
  const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
  const css=fs.readFileSync(path.join(__dirname,'..','features/region-compare.css'),'utf8');
- for(const script of ['./features/region-compare-core.js?v=1','./features/region-compare.js?v=1'])
+ for(const script of ['./features/region-compare-core.js?v=2','./features/region-compare.js?v=2'])
    assert.ok(html.includes(script),'missing source '+script);
  assert.ok(html.includes('./features/region-compare.css?v=1'));
  assert.match(html,/script-src-attr 'none'/);
