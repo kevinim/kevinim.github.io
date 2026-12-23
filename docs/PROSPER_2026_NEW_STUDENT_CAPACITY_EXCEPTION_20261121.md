@@ -29,3 +29,11 @@ The actual zone source is still the district's 2026–27 Infofinder i, 31 school
 Run exact-head required CI (main bootstrap, CSP/XSS, trusted links, unit, live browser mobile/desktop) before merge; confirm Pages upload and postdeploy smoke after merge. Source evidence is official publicly published policy, **not the result of the same household's official Finder**. The notice must explicitly say GIS zone candidate versus new-enrollment placement; the former is retained for map context. No 2027–28 proposed boundary is promoted to active 2026–27 and no false automated school assignment grant is created.
 
 A selected residence still requires same address + unit + school year + grade and new/returning student status confirmation with the district registrar before a lease/purchase decision.
+
+## 2026-12-23 update: visible warnings
+
+- The source page was read again on 2026-12-23. The three closures are unchanged. Bryant, Johnson and Hall are still "closely monitoring", not closed.
+- `PROSPER_CAPACITY` in `features/school-reference-preview.js` holds both lists: `closed` and `watch`. The warning is a box above the schools of a searched home and on every saved-home card (the comparison table copies the card). A `watch` school is always described as not restricted yet.
+- Near a zone edge the schools are withheld, so the box only says that Prosper ISD restricts some schools and to ask the district.
+- To refresh: read the source page, edit `PROSPER_CAPACITY` and `PROSPER_CAPACITY_CHECKED`, the Prosper `newStudent` entry in `data/isd-compare-2026.json`, and the script cache keys.
+- Allen ISD (enrollment, resident transfer and Find-A-School pages) and McKinney ISD (enrollment, 2026-27 new student, zone maps, Choose McKinney pages, board policy FDB LOCAL) were read the same day. No notice restricting new resident students was found, and both assign by home zone. That is not proof that no campus is full. McKinney's published capacity limits apply to transfers.

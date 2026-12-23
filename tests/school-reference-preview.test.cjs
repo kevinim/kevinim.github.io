@@ -145,12 +145,12 @@ test('2026-27 Prosper new-student closures warn separately from current attendan
   const p=plan(raw);
   assert.equal(p.kind,'reference-only');
   assert.equal(p.candidates[0].school,e.name,'Do not substitute GIS school with enrollment placement');
-  assert.ok(p.notices.some(t=>t.includes(e.from)&&t.includes(e.to)),e.name);
+  assert.ok(p.enrollmentAlerts.some(a=>a.state==='closed'&&a.title.includes(e.from)&&a.text.includes(e.to)),e.name);
   assert.equal(p.capacityNoticeUrl,'https://www.prosper-isd.net/page/closed-to-enrollment');
-  assert.ok(p.notices.some(t=>t.includes('퇴교 후 재등록')));
+  assert.match(preview.alertHtml(p,String),/다시 등록하는 학생도 신규/);
   assert.equal(policy.apply(raw).status,'conditional-finder-only');
   assert.equal(policy.releaseSummary().currentYearResidentialDistrictApprovals,0);
-  if(e.code==='117')assert.ok(p.notices.some(t=>t.includes('유치원(K)')));
+  if(e.code==='117')assert.ok(p.enrollmentAlerts.some(a=>a.text.includes('유치원(K)')));
   const modified={...f,properties:{...f.properties,sourceVintage:'2025–26'}};
   assert.equal(plan({...raw,features:[modified]}).kind,'unavailable');
   const badId={...f,properties:{...f.properties,campusId:'043912999'}};
@@ -164,11 +164,37 @@ test('Prosper unrelated schools never receive a false capacity closure notice',(
  const p=plan({district:'PROSPER',status:'current',features:[f]});
  assert.equal(p.kind,'reference-only');
  assert.equal(p.notices.length,0);
+ assert.equal(p.enrollmentAlerts.length,0);
+ assert.equal(preview.alertHtml(p,String),'');
  assert.ok(!('capacityNoticeUrl' in p));
  const x=preview.plan({district:'PROSPER',status:'current',features:[
   {...f,properties:{...f.properties,school:'DAN CHRISTIE EL',campusId:'043912117',schoolCode:'117'}}
  ]},DISTRICT_REGISTRY,()=>null);
  assert.equal(x.kind,'unavailable','untrusted official URL must not be accepted');
+});
+
+test('monitored Prosper campuses warn as under review, never as already closed',()=>{
+ for(const [code,name] of [['114','Mrs Jerry Bryant Elementary'],['112','SAM JOHNSON EL'],['115','Joyce Hall Elementary']]){
+  const f=school('elementary',name);
+  Object.assign(f.properties,{sourceDistrict:'PROSPER',current:true,sourceYearConfirmed:true,
+   sourceVintage:'2026–27',schoolYear:'2026–27',campusId:'043912'+code,schoolCode:code});
+  const p=plan({district:'PROSPER',status:'current',features:[f]});
+  assert.equal(p.enrollmentAlerts.length,1,name);
+  assert.equal(p.enrollmentAlerts[0].state,'watch');
+  assert.match(p.enrollmentAlerts[0].text,/지금은 제한되지 않았지만/);
+  const html=preview.alertHtml(p,String);
+  assert.match(html,/is-watch/);assert.doesNotMatch(html,/is-closed/);
+  assert.ok(html.includes('https://www.prosper-isd.net/page/closed-to-enrollment'));
+ }
+});
+test('a Prosper home near a zone edge gets a warning that names no school',()=>{
+ const raw={...verifiedProsperCandidate(),status:'boundary-review'};
+ const p=plan(raw);
+ assert.equal(p.kind,'unavailable');
+ assert.equal(p.enrollmentAlerts.length,1);
+ assert.doesNotMatch(p.enrollmentAlerts[0].text,/Christie|Reynolds|Moseley|Bryant|Johnson|Hall|RUCKER/);
+ assert.equal('enrollmentAlerts' in plan({...candidate(),status:'boundary-review'}),false,'Prosper only');
+ assert.equal('enrollmentAlerts' in preview.plan(raw,DISTRICT_REGISTRY,()=>null),false);
 });
 
 test('Frisco Nelson and McKinney transfer exceptions must not be silently hidden',()=>{

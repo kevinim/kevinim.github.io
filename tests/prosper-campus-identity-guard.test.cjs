@@ -29,7 +29,7 @@ test('all 31 pinned official Prosper source school identities are accepted as re
 });
 test('missing, malformed, contradictory or stale code never displays a Prosper candidate',()=>{
  assert.equal(run([sample()]).kind,'reference-only');
- assert.ok(run([sample()]).notices.some(n=>n.includes('Christie')));
+ assert.ok(run([sample()]).enrollmentAlerts.some(a=>a.title.includes('Christie')));
  for(const patch of [
   {campusId:undefined},{campusId:null},{schoolCode:undefined},
   {schoolCode:'118'},{campusId:'043907117'},
