@@ -34,7 +34,8 @@ function updateCandidateMinutes(items,index,key,value){
 }
 // A condition is never marked verified using a campus marker, ZIP, GIS boundary,
 // a user-entered trip estimate, or a city/county hazard/healthcare observation.
-function candidateSuitability(item,assignment){
+// estimate: optional free-flow road estimate; it never counts as a checked commute.
+function candidateSuitability(item,assignment,estimate=null){
   const status=assignment?.status||'unavailable';
   const disputed=['conflict','apartment-split-review','feeder-review',
     'boundary-review','finder-boundary-review','needs-address-verification'].includes(status);
@@ -52,6 +53,11 @@ function candidateSuitability(item,assignment){
     value:work===null?'이동시간 확인 필요':work<=30?'입력 기준 30분 이내':'입력 기준 30분 초과',
     note:work===null?'출근 시간대의 실제 경로를 측정해 입력':'사용자 입력 '+work+'분 · 도로·교통상황 검증 전'
   };
+  if(work===null&&estimate){
+    commute.state='estimated';
+    commute.value=estimate.outMinutes>30?'교통량 없이도 30분 초과 추정':'교통량 제외 약 '+estimate.outMinutes+'분 추정';
+    commute.note='출근 '+estimate.outMinutes+'분 · 퇴근 '+estimate.backMinutes+'분(OSRM 도로망). 출근 시간대에는 더 걸릴 수 있으니 실제 시간을 확인해 입력';
+  }
   function visit(id,label){
     const n=parseCandidateMinutes(minutes[id]);
     return {id,label,state:n===null?'unknown':'entered',
@@ -99,7 +105,7 @@ if (typeof document !== 'undefined') {
       '<p>직접 작성한 확인 메모입니다. 매물 제공처·사진·실제 가격을 확인하세요. '+keepNote+'</p></details>';
   }
   function drawSuitability(item,assignment,index){
-    const facts=orderedCandidateSuitability(candidateSuitability(item,assignment),focusPriority);
+    const facts=orderedCandidateSuitability(candidateSuitability(item,assignment,window.CandidateCommute?.estimateFor(item)),focusPriority);
     const rows=facts.map(f=>'<div class="candidate-fit-row"><dt>'+escape(f.label)+'</dt>'+
       '<dd><span class="candidate-fit-state" data-state="'+f.state+'">'+escape(f.value)+'</span>'+
       '<small>'+escape(f.note)+'</small></dd></div>').join('');
@@ -223,7 +229,7 @@ if (typeof document !== 'undefined') {
   // library holds every saved home; comparisons is the part (max 3) on the cards.
   // Coordinates, geocode quality and school evidence stay in memory only.
   let library=[],undoLibrary=null,nextCandidateId=1;
-  const listeners=[],locating=new Map();
+  const listeners=[],locating=new Set();
   function announce(message){el('candidateStatus').textContent=message;}
   function toRecord(item){
     return {address:item.typedAddress,listingUrl:item.listingUrl,monthlyRent:item.homeNotes?.monthlyRent,
@@ -319,7 +325,7 @@ if (typeof document !== 'undefined') {
     canUndo:()=>!!undoLibrary,
     isLocating:id=>locating.has(id),
     subscribe(listener){listeners.push(listener);listener();},
-    announce,openOnMap,
+    announce,openOnMap,refresh:redraw,
     // Returns false when the value is not acceptable; nothing is changed then.
     update(id,key,value){
       const item=library.find(x=>x.id===id);
@@ -385,33 +391,42 @@ if (typeof document !== 'undefined') {
         (merged.overLimit?', 최대 '+store.MAX_SAVED+'곳을 넘어 '+merged.overLimit+'곳 제외':'')+'.');
       return true;
     },
-    // Runs only on the user's click: sends this one address to the geocoder.
+    // Both run only on the user's click and send one saved address to the geocoder.
     async locate(id){
-      const item=library.find(x=>x.id===id);
-      if(!item||locating.has(id))return;
-      const controller=new AbortController();
-      locating.set(id,controller);announce('주소 위치를 확인하는 중입니다…');redraw();
-      let patch=null,message;
-      try{
-        const {candidates,requiresSelection}=rankTexasHomeCandidates(item.typedAddress,await geocodeAddress(item.typedAddress,controller.signal));
-        const best=candidates[0];
-        if(!best)message='텍사스 주소를 찾지 못했습니다. 집 주소 검색에서 도시와 ZIP을 포함해 다시 검색하세요.';
-        else if(requiresSelection)message='비슷한 주소가 여러 개입니다. 지도에서 보기를 눌러 정확한 주소를 고른 뒤 집 비교함에 추가를 누르세요.';
-        else{
-          patch={address:best.address,ll:[best.location.y,best.location.x],geocodeQuality:assessResidentialGeocode(item.typedAddress,best),
-            parcel:null,officialReview:null,officialDraft:null,mckinneyLiveCheck:null};
-          message='위치를 확인해 학교 참고 자료를 연결했습니다. 실제 배정은 학군 공식 검색기로 확인하세요.';
-        }
-      }catch{message='주소 위치를 확인하지 못했습니다. 연결 상태를 확인한 뒤 다시 시도하세요.';}
-      locating.delete(id);
-      if(!library.some(x=>x.id===id))return;
-      announce(message);
-      if(!patch){redraw();return;}
-      setLocation(id,patch);
-      if(/\bCarrollton\b|\bFarmers Branch\b/i.test(patch.address))
-        window.CfbJurisdiction?.load?.().then(redraw).catch(()=>{});
+      if(!library.some(x=>x.id===id)||locating.has(id))return;
+      announce('주소 위치를 확인하는 중입니다…');
+      let message;
+      try{message=await locateItem(id);}
+      catch{message='주소 위치를 확인하지 못했습니다. 연결 상태를 확인한 뒤 다시 시도하세요.';}
+      if(library.some(x=>x.id===id))announce(message);
+    },
+    // Rejects when the geocoder cannot be reached; an unclear address stays unlocated.
+    async ensureLocated(id,signal){
+      if(library.some(x=>x.id===id&&!x.ll)&&!locating.has(id))await locateItem(id,signal);
     }
   };
+  // Returns the message for the user.
+  async function locateItem(id,signal=new AbortController().signal){
+    const {typedAddress}=library.find(x=>x.id===id);
+    let patch=null;
+    locating.add(id);redraw();
+    try{
+      const {candidates,requiresSelection}=rankTexasHomeCandidates(typedAddress,await geocodeAddress(typedAddress,signal));
+      const best=candidates[0];
+      if(!best)return '텍사스 주소를 찾지 못했습니다. 집 주소 검색에서 도시와 ZIP을 포함해 다시 검색하세요.';
+      if(requiresSelection)return '비슷한 주소가 여러 개입니다. 지도에서 보기를 눌러 정확한 주소를 고른 뒤 집 비교함에 추가를 누르세요.';
+      patch={address:best.address,ll:[best.location.y,best.location.x],geocodeQuality:assessResidentialGeocode(typedAddress,best),
+        parcel:null,officialReview:null,officialDraft:null,mckinneyLiveCheck:null};
+      return '위치를 확인해 학교 참고 자료를 연결했습니다. 실제 배정은 학군 공식 검색기로 확인하세요.';
+    }finally{
+      locating.delete(id);
+      if(patch&&library.some(x=>x.id===id)){
+        setLocation(id,patch);
+        if(/\bCarrollton\b|\bFarmers Branch\b/i.test(patch.address))
+          window.CfbJurisdiction?.load?.().then(redraw).catch(()=>{});
+      }else redraw();
+    }
+  }
   function addHome(){
     if (!home) { announce('먼저 주소를 검색하고 지도 위치를 확인하세요.'); return; }
     const added=addCandidate([],home)[0];
