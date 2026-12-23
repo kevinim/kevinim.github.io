@@ -49,7 +49,7 @@ test('every public HTML entrypoint rejects external script or stylesheet lacking
   fs.writeFileSync(path.join(root,'features','theme-toggle.js'),
    "const KEY='tx-dashboard-theme-v1';localStorage.setItem(KEY,next)");
   for(const name of ['home-lookup-v2.js','home-lookup.js','texas-address-suggest.js',
-    'candidate-compare.js','features/candidate-library.js','features/candidate-commute.js','collin-parcel-check.js','school-assignment.js'])
+    'candidate-compare.js','features/candidate-library.js','features/candidate-commute.js','features/candidate-costs.js','collin-parcel-check.js','school-assignment.js'])
    fs.writeFileSync(path.join(root,name),'// synthetic inert input');
   const pages=['index.html','reviewed.html','redfin-uat.html','rent-map-uat.html','school-grade-uat.html'];
   for(const page of pages){

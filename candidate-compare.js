@@ -257,7 +257,7 @@ if (typeof document !== 'undefined') {
   function announce(message){el('candidateStatus').textContent=message;}
   function toRecord(item){
     return {address:item.typedAddress,listingUrl:item.listingUrl,monthlyRent:item.homeNotes?.monthlyRent,
-      photosReviewed:item.homeNotes?.photosReviewed,travelMinutes:item.travelMinutes,visitStatus:item.visitStatus,
+      monthlyCosts:item.monthlyCosts,photosReviewed:item.homeNotes?.photosReviewed,travelMinutes:item.travelMinutes,visitStatus:item.visitStatus,
       leaseStatus:item.leaseStatus,memo:item.memo,compared:item.compared,createdAt:item.createdAt,updatedAt:item.updatedAt};
   }
   function fromRecord(record){
@@ -364,6 +364,10 @@ if (typeof document !== 'undefined') {
         const rent=parseCandidateRent(value);
         if(rent===null&&String(value).trim()!=='')return false;
         patch={homeNotes:{...item.homeNotes,monthlyRent:rent}};
+      }else if(store.COSTS.includes(key)){
+        const cost=store.monthlyCost(value);
+        if(cost===null&&String(value).trim()!=='')return false;
+        patch={monthlyCosts:{...item.monthlyCosts,[key]:cost}};
       }else if(key==='listingUrl'){
         const url=store.listingUrl(value);
         if(url===null)return false;

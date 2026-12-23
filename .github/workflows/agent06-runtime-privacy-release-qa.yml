@@ -20,6 +20,7 @@ on:
       - 'features/candidate-store.js'
       - 'features/candidate-library.js'
       - 'features/candidate-commute.js'
+      - 'features/candidate-costs.js'
       - 'collin-parcel-check.js'
       - 'school-assignment.js'
       - 'features/theme-toggle.js'

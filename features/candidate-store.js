@@ -21,6 +21,8 @@
  // Minutes typed before destinations A/B existed were for these two places.
  const LEGACY=Object.freeze({destinationA:{key:'church',name:'교회'},destinationB:{key:'ballet',name:'발레 수업'}});
  const MAX_NAME=40;
+ // Monthly amounts the user typed besides the rent. null = not typed; 0 = nothing to pay.
+ const COSTS=Object.freeze(['electricity','water','trash','insurance','fuel','gas','internet','tolls']),MAX_COST=5000;
 
  const normalizedAddress=value=>String(value||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('en-US');
  // "Allen, TX 75013" and "Allen, TX, 75013, USA" are one address. For comparing only;
@@ -30,6 +32,10 @@
  function integer(value,max){
   if(value===null||value===undefined||String(value).trim()==='')return null;
   const n=Number(value);return Number.isInteger(n)&&n>=1&&n<=max?n:null;
+ }
+ function monthlyCost(value){
+  if(value===null||value===undefined||String(value).trim()==='')return null;
+  const n=Number(value);return Number.isInteger(n)&&n>=0&&n<=MAX_COST?n:null;
  }
  // '' = no link, null = rejected. The link is only opened by the user, never fetched.
  function listingUrl(value){
@@ -86,6 +92,7 @@
    address,
    listingUrl:listingUrl(raw.listingUrl)||'',
    monthlyRent:integer(raw.monthlyRent,30000),
+   monthlyCosts:Object.fromEntries(COSTS.map(key=>[key,monthlyCost(raw.monthlyCosts?.[key])])),
    photosReviewed:raw.photosReviewed===true,
    travelMinutes:travelOf(raw.travelMinutes),
    visitStatus:Object.hasOwn(VISIT,raw.visitStatus)?raw.visitStatus:'none',
@@ -198,6 +205,6 @@
   }catch{return false}
  }
  function browserStorage(){try{return window.localStorage}catch{return null}}
- return Object.freeze({KEY,MAX_SAVED,MAX_COMPARED,MAX_MEMO,MAX_IMPORT_BYTES,MAX_NAME,DESTINATIONS,VISIT,LEASE,
-  normalizedAddress,listingUrl,destinationAddress,normalizeDestinations,destinationReplaced,reconcileDestinations,normalizeRecord,sameHome,exportJson,parseImport,mergeRecords,load,save,browserStorage});
+ return Object.freeze({KEY,MAX_SAVED,MAX_COMPARED,MAX_MEMO,MAX_IMPORT_BYTES,MAX_NAME,MAX_COST,COSTS,DESTINATIONS,VISIT,LEASE,
+  normalizedAddress,listingUrl,monthlyCost,destinationAddress,normalizeDestinations,destinationReplaced,reconcileDestinations,normalizeRecord,sameHome,exportJson,parseImport,mergeRecords,load,save,browserStorage});
 });
