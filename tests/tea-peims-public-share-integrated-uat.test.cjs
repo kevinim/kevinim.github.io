@@ -3,6 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
+const {strip}=require('../scripts/build-first-load-preloads.cjs');
 const vm=require('node:vm');
 const calc=require('../features/tea-peims-public-share-addon.js');
 const data=require('../data/tea-ethnicity-2025-26-priority.json');
@@ -107,7 +108,8 @@ test('same-source audited full percentage gate from #247 remains independent',()
 });
 test('standalone script hookup, minimal CSP-friendly DOM and school context remain isolated',()=>{
  const root=path.join(__dirname,'..');
- const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ // Count executable tags, not the generated preload hints.
+ const html=strip(fs.readFileSync(path.join(root,'index.html'),'utf8'));
  const js=fs.readFileSync(path.join(root,'features/tea-peims-public-share-addon.js'),'utf8');
  const css=fs.readFileSync(path.join(root,'features/tea-peims-public-share-addon.css'),'utf8');
  assert.equal(html.split('tea-peims-public-share-addon.js?v=2').length-1,1);

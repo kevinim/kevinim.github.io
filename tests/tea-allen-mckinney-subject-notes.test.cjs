@@ -1,6 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
 const path=require('node:path');
+const {strip}=require('../scripts/build-first-load-preloads.cjs');
 const moduleUnderTest=require('../features/tea-allen-mckinney-subject-notes.js');
 const source=require('../data/tea-allen-mckinney-campus-qa-2026.json');
 const officialDomains=require('../data/tea-accountability-2026-verified-batch.json');
@@ -68,7 +69,8 @@ test('invalid source IDs, spoofed URL and garbage metrics fail closed',()=>{
 });
 test('script is a narrow, lazy, non-GIS add-on with no HTML injection or private address access',()=>{
  const js=fs.readFileSync(path.join(__dirname,'../features/tea-allen-mckinney-subject-notes.js'),'utf8');
- const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+ // Count executable tags, not the generated preload hints.
+ const html=strip(fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'));
  assert.equal(html.split('tea-allen-mckinney-subject-notes.js?v=1').length-1,1);
  assert.ok(html.indexOf('tea-peims-public-share-addon.js?v=2')<html.indexOf('tea-allen-mckinney-subject-notes.js?v=1'));
  assert.match(js,/credentials:'same-origin'/);

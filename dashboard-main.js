@@ -349,9 +349,12 @@ function claimMapViewport(){viewportRevision++}
 async function loadZipShapes(){
   const viewportAtStart=viewportRevision;
   try{
-    const res=await fetch('./dfw-zcta-boundaries.geojson',{cache:'default'});
-    if(!res.ok)throw new Error('ZIP 데이터 HTTP '+res.status);
-    const obj=await res.json();
+    let obj=await window.TxZipBoundaries?.load();
+    if(!obj){
+      const res=await fetch('./dfw-zcta-boundaries.geojson',{cache:'default'});
+      if(!res.ok)throw new Error('ZIP 데이터 HTTP '+res.status);
+      obj=await res.json();
+    }
     if(outsideData?.shapes?.features)obj.features.push(...outsideData.shapes.features);
     if(obj.type!=='FeatureCollection'||!Array.isArray(obj.features))throw new Error('GeoJSON 형식 오류');
     const expected=new Set(DATA.map(d=>d.z));

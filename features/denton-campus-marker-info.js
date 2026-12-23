@@ -113,7 +113,7 @@
    const [a,b,c]=await Promise.all([
     fetch('./data/denton-campus-public-points-2026.json',{cache:'no-store'}),
     fetch('./data/denton-eight-campus-coordinate-exceptions-2026.json',{cache:'no-store'}),
-    fetch('./nces-locations-2024.json',{cache:'no-store'})
+    fetch('./nces-locations-2024.json',{cache:'default'})
    ]);
    if(![a,b,c].every(x=>x.ok))throw Error('Denton public point audit unavailable');
    const points=await a.json(),extra=await b.json(),nces=await c.json();
