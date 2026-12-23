@@ -9,10 +9,10 @@ const fs=require('node:fs'),path=require('node:path');
 const ROOT=path.resolve(__dirname,'..'),OUT='data/isd-compare-2026.json';
 const {RETIRED_CAMPUSES_2026}=require('../school-lifecycle.js');
 const read=file=>JSON.parse(fs.readFileSync(path.join(ROOT,file),'utf8'));
-// Early-childhood centers have no K–5 classes; the others are not schools a
+// Early-childhood centers have no K–5 classes (Mill Street, 061902144, became one in 2026-27); the others are not schools a
 // family is zoned to (juvenile justice, residential and credit-recovery).
-const NOT_ELEMENTARY=new Set(['043901201','043907125','043912165','043905135']);
-const NOT_ZONED=new Set(['043901003','043907005','043907006','043907197','043912002','043905003']);
+const NOT_ELEMENTARY=new Set(['043901201','043907125','043912165','043905135','061902141','061902144']);
+const NOT_ZONED=new Set(['043901003','043907005','043907006','043907197','043912002','043905003','061902005','061902007']);
 const LEVELS=['elementary','middle','high'];
 const GRADES=['A','B','C','D','F'];
 function level(id){

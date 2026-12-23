@@ -1,7 +1,7 @@
 
 'use strict';
-// Prosper, Allen and McKinney come first in every ZIP list and frame the first map.
-const START_ZIPS=['75078','75013','75002','75069','75070','75071','75072'];
+// Prosper, Allen, McKinney, Flower Mound and Lewisville come first in every ZIP list and frame the first map.
+const START_ZIPS=['75078','75013','75002','75069','75070','75071','75072','75022','75028','75067','75057','75077'];
 const DATA=[
 {z:'75078',name:'Prosper',pop:53011,korean:1.0,indian:11.2,chinese:3.1,vietnamese:.7,filipino:1.0,kids:33.1,childHH:62.0,income:196564,age:36.6,ll:[33.237,-96.789]},
 {z:'75013',name:'West Allen',pop:49796,korean:4.6,indian:12.1,chinese:7.1,vietnamese:2.9,filipino:.5,kids:24.9,childHH:41.5,income:146891,age:38.9,ll:[33.108,-96.689]},
@@ -10,6 +10,11 @@ const DATA=[
 {z:'75070',name:'South McKinney',pop:64078,korean:1.5,indian:12.6,chinese:2.6,vietnamese:1.4,filipino:1.5,kids:25.4,childHH:39.3,income:112352,age:35.6,ll:[33.172,-96.695]},
 {z:'75071',name:'North McKinney',pop:72964,korean:1.7,indian:5,chinese:1.6,vietnamese:1.3,filipino:1.8,kids:26.8,childHH:43.5,income:132447,age:37.5,ll:[33.246,-96.631]},
 {z:'75072',name:'West McKinney',pop:55087,korean:0.6,indian:7.6,chinese:1.9,vietnamese:0.7,filipino:1.6,kids:28,childHH:47.6,income:165682,age:39.6,ll:[33.186,-96.704]},
+{z:'75022',name:'West Flower Mound',pop:26090,korean:3.5,indian:10.7,chinese:2.3,vietnamese:0.5,filipino:1.1,kids:25.6,childHH:40.3,income:177357,age:44.2,ll:[33.035,-97.125]},
+{z:'75028',name:'East Flower Mound',pop:49094,korean:1.5,indian:6.7,chinese:1.6,vietnamese:1.1,filipino:0.8,kids:23.8,childHH:37.2,income:149436,age:43.5,ll:[33.033,-97.060]},
+{z:'75067',name:'South Lewisville',pop:66913,korean:2.7,indian:2.5,chinese:2.1,vietnamese:0.8,filipino:0.8,kids:22.5,childHH:30.9,income:78752,age:35.2,ll:[33.014,-97.000]},
+{z:'75057',name:'East Lewisville',pop:17958,korean:1.1,indian:0.8,chinese:0.5,vietnamese:0.5,filipino:0.3,kids:25.9,childHH:32.6,income:82803,age:32.4,ll:[33.051,-96.975]},
+{z:'75077',name:'Highland Village',pop:42950,korean:1.1,indian:2.3,chinese:2.9,vietnamese:1.1,filipino:1.4,kids:22.8,childHH:36.1,income:127211,age:40.5,ll:[33.081,-97.061]},
 {z:'75093',name:'West Plano',pop:47954,korean:1.1,indian:8.3,chinese:5.7,vietnamese:.7,filipino:1.6,kids:19.4,childHH:28.3,income:124563,age:43.3,ll:[33.019,-96.815]},
 {z:'75024',name:'NW Plano',pop:45652,korean:1.9,indian:27.8,chinese:5.6,vietnamese:1.5,filipino:.9,kids:21,childHH:32.7,income:117088,age:38.2,ll:[33.078,-96.825]},
 {z:'75025',name:'North Plano',pop:53202,korean:1.4,indian:22.3,chinese:7.8,vietnamese:2.3,filipino:1.1,kids:23.9,childHH:42.1,income:143260,age:41.1,ll:[33.095,-96.745]},
@@ -94,7 +99,7 @@ let state={zoneData:{},zoneReady:false,zoneLoadErrors:{},showHistoric:true,showO
 const el=id=>document.getElementById(id),fmt=v=>v==null?'미공개':Number(v).toLocaleString('en-US'),money=v=>v==null?'미공개':v===250001?'$250,000 이상':'$'+fmt(v),pct=v=>v==null?'미공개':v.toFixed(1)+'%',escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(s){let e=el('toast');e.textContent=s;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',4000)}
 let outsideData=null,isochroneData=null,isochroneLayer=null,countyData=null;
-state.heatScope='county';
+state.heatScope='adjacent';
 let map=null,zipGroup,schoolGroup,schoolFocusGroup,zoneGroup,homeZoneGroup,routeGroup,targetMarker,zipMarkers,areaLabels,placeNames={},baseTiles=null,baseErrors=0,activeBase='osm',boundarySeq=0,baseMapGeneration=0;const col={elementary:'#315bd3',middle:'#078b7d',high:'#c08038'};
 function ratingKey(n){return n.toLowerCase().replace(/\b(school|h s|h s\.|h\.s\.|el|ms|high school|middle school|elementary school)\b/g,s=>s.includes('high')||s==='h s'||s==='h.s.'?'high':s==='ms'?'middle':s==='el'?'elementary':'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ')}
 function canonical(n){return String(n||'').toLowerCase().replace(/\bh\.?\s*s\.?\b/g,'high').replace(/\bm\.?\s*s\.?\b/g,'middle').replace(/\bsr\.?\b/g,'senior').replace(/\b(?:elem|el)\b/g,'elementary').replace(/\bschool\b/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ')}
@@ -156,7 +161,7 @@ function shade(v,range=metricRange()){if(!Number.isFinite(v))return '#b8c2cc';co
 function drawHeatLegend(){const [min,max]=metricRange(),box=el('heatLegend');if(!box)return;if(state.withinHour){box.innerHTML='<b>통근 지도 · 직접 경로 확인</b><div>빨간 점선: 60분 도달선 · Valhalla/OSM</div><div class="heat-values"><span>파란색: 60분 이내</span><span>흰색: 60분 초과</span><span>회색: 미확인</span></div><div>2026-11-04 도로망 기반 추정 · 교통량 미반영 · 파란 ZIP은 대표점 기준, ZIP 일부만 도달선에 포함될 수 있음</div>';return;}box.innerHTML='<b>'+escape(metricLabel(state.metric))+'</b> · ZIP별 비교 <span style="color:#667892">(회색: 자료 없음)</span><div class="heat-scale" aria-hidden="true"></div><div class="heat-values"><span>낮음 '+(min===null?'미공개':niceMetric(min))+'</span><span>높음 '+(max===null?'미공개':niceMetric(max))+'</span></div><div>2020–2024 ACS 추정치 · '+escape(scopeDescription())+' · '+scopedZips().filter(d=>Number.isFinite(d[state.metric])).length+'개 ZIP 기준 · 범위 밖은 옅은 회색</div>'}
 
 let schoolListSearchTimer=null;
-function init(){DATA.forEach(d=>{let o=document.createElement('option');o.value=d.z;o.textContent=`${d.z} · ${d.name}`;el('zipSelect').appendChild(o)});el('zipSelect').value=state.zip;el('zipSelect').onchange=e=>selectZip(e.target.value);el('metric').onchange=e=>{state.metric=e.target.value;drawZip();drawDetail()};el('heatScope').onchange=e=>{state.heatScope=e.target.value;drawZip()};el('schoolScope').onchange=()=>drawList();el('countyLanguage').onchange=()=>{updatePlaceOptions();renderData();drawZip();drawCommute();window.refreshCandidateComparisons?.()};el('compareTable').querySelector('thead').onclick=e=>{const b=e.target.closest('button[data-sort]');if(!b)return;const k=b.dataset.sort;tableSort.dir=tableSort.key===k?-tableSort.dir:1;tableSort.key=k;drawTable()};el('compareTable').querySelector('tbody').onclick=e=>{const tr=e.target.closest('tr[data-z]');if(tr&&e.currentTarget.contains(tr))selectZip(tr.dataset.z)};el('ratingFilter').onchange=e=>{
+function init(){DATA.forEach(d=>{let o=document.createElement('option');o.value=d.z;o.textContent=`${d.z} · ${d.name}`;el('zipSelect').appendChild(o)});el('zipSelect').value=state.zip;el('zipSelect').onchange=e=>selectZip(e.target.value);el('metric').onchange=e=>{state.metric=e.target.value;drawZip();drawDetail()};el('heatScope').value=state.heatScope;el('heatScope').onchange=e=>{state.heatScope=e.target.value;drawZip()};el('schoolScope').onchange=()=>drawList();el('countyLanguage').onchange=()=>{updatePlaceOptions();renderData();drawZip();drawCommute();window.refreshCandidateComparisons?.()};el('compareTable').querySelector('thead').onclick=e=>{const b=e.target.closest('button[data-sort]');if(!b)return;const k=b.dataset.sort;tableSort.dir=tableSort.key===k?-tableSort.dir:1;tableSort.key=k;drawTable()};el('compareTable').querySelector('tbody').onclick=e=>{const tr=e.target.closest('tr[data-z]');if(tr&&e.currentTarget.contains(tr))selectZip(tr.dataset.z)};el('ratingFilter').onchange=e=>{
  state.ratingFilter=e.target.value;
  for(const btn of document.querySelectorAll('#schoolGradeQuick button[data-grade]')){
   const on=btn.dataset.grade===state.ratingFilter;
@@ -1521,7 +1526,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
   }
  }catch(e){
   console.error('DFW demographics:',e);
-  toast('DFW 통계 데이터를 불러오지 못해 기본 16개 지역만 표시합니다.');
+  toast('DFW 통계 데이터를 불러오지 못해 기본 21개 지역만 표시합니다.');
  }
  try{
   if(neighborResult.status!=='fulfilled')throw neighborResult.reason;

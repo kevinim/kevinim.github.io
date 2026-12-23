@@ -366,6 +366,138 @@
    }
   },
   {
+   "id": "lewisville",
+   "code": "061902",
+   "name": "Lewisville ISD",
+   "default": true,
+   "facts": {
+    "grade": {
+     "status": "confirmed",
+     "text": "B",
+     "score": 83,
+     "url": "https://txschools.gov/?view=district&id=061902&tab=overview&lng=en",
+     "checked": "2026-12-23",
+     "via": "지역 언론 보도"
+    },
+    "lookup": {
+     "status": "partial",
+     "text": "학군 공식 검색기에 연결된 지도로 조회합니다. 고등은 2025–26 표기이고 초·중은 학년도 표기가 없습니다. Flower Mound 서쪽 일부는 Argyle·Denton·Northwest ISD, 남쪽 일부는 Grapevine-Colleyville ISD라 주소로 확인해야 합니다.",
+     "url": "https://www.lisd.net/resources/families/school-locator",
+     "checked": "2026-11-21"
+    },
+    "newStudent": {
+     "status": "partial",
+     "text": "신규 학생 등록을 제한한다는 공지를 찾지 못했지만, 학군 공지를 모두 열어 보지는 못했습니다. Mill Street 초등은 2026–27부터 유아 학교로 바뀌어 일반 배정에서 빠졌습니다. 학교별 정원은 등록 담당자에게 확인하세요.",
+     "url": "https://www.lisd.net/resources/families/program-relocation",
+     "checked": "2026-12-23"
+    },
+    "nextYear": {
+     "status": "unknown",
+     "text": "2027–28 경계 변경 여부 미확인"
+    },
+    "transfer": {
+     "status": "partial",
+     "text": "학군 밖 학생 전입 제도가 있고 매년 다시 신청합니다. 자리가 없는 학교는 받지 않습니다. 2027–28 접수 날짜는 아직 발표되지 않았습니다.",
+     "url": "https://www.lisd.net/enroll/transfers",
+     "checked": "2026-12-23"
+    }
+   },
+   "tea": {
+    "levels": {
+     "elementary": {
+      "campuses": 33,
+      "grades": {
+       "A": 9,
+       "B": 9,
+       "C": 11,
+       "D": 4,
+       "F": 0
+      },
+      "notRated": 0,
+      "score": {
+       "min": 65,
+       "median": 84,
+       "max": 96
+      }
+     },
+     "middle": {
+      "campuses": 15,
+      "grades": {
+       "A": 6,
+       "B": 2,
+       "C": 3,
+       "D": 3,
+       "F": 1
+      },
+      "notRated": 0,
+      "score": {
+       "min": 59,
+       "median": 85,
+       "max": 94
+      }
+     },
+     "high": {
+      "campuses": 5,
+      "grades": {
+       "A": 2,
+       "B": 1,
+       "C": 2,
+       "D": 0,
+       "F": 0
+      },
+      "notRated": 0,
+      "score": {
+       "min": 79,
+       "median": 89,
+       "max": 94
+      }
+     }
+    },
+    "retiredExcluded": 0,
+    "elementaryMeets": {
+     "reading": {
+      "reported": 33,
+      "min": 36,
+      "median": 66,
+      "max": 88
+     },
+     "math": {
+      "reported": 33,
+      "min": 26,
+      "median": 49,
+      "max": 83
+     }
+    },
+    "addressUnknown": 0,
+    "campusCities": [
+     {
+      "city": "Flower Mound",
+      "campuses": 18
+     },
+     {
+      "city": "Lewisville",
+      "campuses": 16
+     },
+     {
+      "city": "Carrollton",
+      "campuses": 8
+     },
+     {
+      "city": "The Colony",
+      "campuses": 7
+     },
+     {
+      "city": "Highland Village",
+      "campuses": 3
+     },
+     {
+      "city": "Frisco",
+      "campuses": 1
+     }
+    ]
+   }
+  },
+  {
    "id": "frisco",
    "code": "043905",
    "name": "Frisco ISD",
