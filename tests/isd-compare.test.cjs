@@ -17,6 +17,9 @@ test('retired and non-zoned campuses are left out of the counts',()=>{
  assert.equal(byId('mckinney').tea.retiredExcluded,3);
  assert.equal(byId('prosper').tea.levels.elementary.campuses,20);
  for(const id of ['043901201','043907005','043907197','043912165'])assert.equal(level(id),null,id);
+ // Mill Street became an early-childhood center in 2026-27; the other is a learning center.
+ for(const id of ['061902141','061902144','061902005'])assert.equal(level(id),null,id);
+ assert.equal(byId('lewisville').tea.levels.high.campuses,5);
  assert.equal(level('043905090'),'middle');
  for(const d of data.districts)for(const x of Object.values(d.tea.levels))
   assert.equal(Object.values(x.grades).reduce((a,b)=>a+b,0)+x.notRated,x.campuses,d.id);
@@ -31,8 +34,8 @@ test('every fact is confirmed with an approved source and date, or says 미확�
  }
 });
 test('Frisco is a reference column, off until asked for',()=>{
- assert.deepEqual(ui.visible(data.districts,false).map(d=>d.id),['allen','mckinney','prosper']);
- assert.equal(ui.visible(data.districts,true).length,4);
+ assert.deepEqual(ui.visible(data.districts,false).map(d=>d.id),['allen','mckinney','prosper','lewisville']);
+ assert.equal(ui.visible(data.districts,true).length,5);
 });
 test('missing values read as 미확인, never as zero',()=>{
  assert.equal(ui.meetsCell({reported:0},4).value,'미확인');

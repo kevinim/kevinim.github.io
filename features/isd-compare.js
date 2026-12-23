@@ -1,10 +1,10 @@
 'use strict';
-/* School-district (ISD) comparison: Allen, McKinney and Prosper side by side,
+/* School-district (ISD) comparison: Allen, McKinney, Prosper and Lewisville side by side,
  * with Frisco as an optional reference column. Collapsed at first; the data and
  * stylesheet load on first open. It reads no home address, assigns no school
  * and calculates no overall score. Unconfirmed facts are shown as 미확인. */
 (function(root){
- const DATA_URL='./data/isd-compare-2026.json?v=2',STYLE_URL='./features/isd-compare.css?v=1';
+ const DATA_URL='./data/isd-compare-2026.json?v=3',STYLE_URL='./features/isd-compare.css?v=1';
  const LEVELS=[['elementary','초등학교'],['middle','중학교'],['high','고등학교']];
  const range=(s,unit)=>s.min+'~'+s.max+unit+' · 중앙값 '+s.median+unit;
  function gradeCell(tea,level){
@@ -33,7 +33,7 @@
   {label:'학군 밖에서 다닐 수 있는지',cell:d=>factCell(d.facts.transfer)},
   {label:'학교가 있는 도시',hint:'우편 주소 기준 학교 수',cell:d=>cityCell(d.tea)},
   {group:'TEA 2026 평가'},
-  {label:'학군 전체 등급',cell:d=>({...factCell(d.facts.grade),note:'점수는 미확인 · '+d.facts.grade.via+' 기준'})},
+  {label:'학군 전체 등급',cell:d=>({...factCell(d.facts.grade),note:(d.facts.grade.score?'점수 '+d.facts.grade.score+'점 · ':'점수는 미확인 · ')+d.facts.grade.via+' 기준'})},
   ...LEVELS.map(([key,label])=>({label:label+' 등급',cell:d=>gradeCell(d.tea,key)})),
   {group:'초등학교 시험 결과'},
   {label:'읽기 Meets 이상',hint:'STAAR 2025–26',cell:d=>meetsCell(d.tea.elementaryMeets.reading,d.tea.levels.elementary.campuses)},
@@ -116,7 +116,7 @@
   const panel=el('details','region-compare isd-compare');panel.id='isdCompare';
   const summary=el('summary','region-compare-summary');
   summary.append(el('span','region-compare-summary-title','학군(ISD) 비교'),
-   el('span','region-compare-summary-hint','Allen · McKinney · Prosper · 배정, TEA 등급, 시험 결과'),
+   el('span','region-compare-summary-hint','Allen · McKinney · Prosper · Lewisville · 배정, TEA 등급, 시험 결과'),
    el('span','region-compare-summary-chevron','열기'));
   const content=el('div','region-compare-content'),status=el('p','region-compare-status','학군 자료를 불러오는 중입니다.');
   status.setAttribute('role','status');

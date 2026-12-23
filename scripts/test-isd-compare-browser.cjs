@@ -40,12 +40,12 @@ const server=http.createServer((req,res)=>{
    const table=panel.getByRole('table');
    await table.waitFor();
    await page.waitForFunction(()=>document.getElementById('isdCompareStyle')?.sheet);
-   assert.deepEqual(await table.locator('thead th').allTextContents(),['항목','Allen ISD','McKinney ISD','Prosper ISD']);
+   assert.deepEqual(await table.locator('thead th').allTextContents(),['항목','Allen ISD','McKinney ISD','Prosper ISD','Lewisville ISD']);
    assert.ok(await panel.getByText('같은 도시라도').isVisible(),'Address-first notice is visible');
    const row=name=>table.getByRole('row').filter({has:page.getByRole('rowheader',{name})});
    assert.match(await row('초등학교 등급').innerText(),/A 1곳 · B 7곳 · C 5곳 · D 4곳 · F 1곳/);
    assert.match(await row('2027–28 경계 변경').innerText(),/2027–28 경계 변경 여부 미확인/);
-   assert.equal(await row('초등학교 등급').getByRole('cell').count(),3,'Table roles survive the phone layout');
+   assert.equal(await row('초등학교 등급').getByRole('cell').count(),4,'Table roles survive the phone layout');
    for(const link of await table.locator('a').all()){
     assert.match(await link.getAttribute('href'),/^https:\/\//);
     assert.equal(await link.getAttribute('rel'),'noopener noreferrer');
@@ -55,13 +55,13 @@ const server=http.createServer((req,res)=>{
    assert.ok(await fits(),'No sideways scrolling at '+width);
    if(shots)await panel.screenshot({path:path.join(shots,'isd-'+width+'.png')});
    await page.getByLabel('Frisco ISD도 함께 보기').check();
-   assert.equal(await table.locator('thead th').count(),5);
+   assert.equal(await table.locator('thead th').count(),6);
    assert.ok(await fits(),'No sideways scrolling with Frisco at '+width);
    await page.evaluate(()=>{document.documentElement.dataset.theme='light'});
    if(shots)await panel.screenshot({path:path.join(shots,'isd-light-'+width+'.png')});
    assert.deepEqual(errors,[]);
    await page.close();
   }
-  console.log('PASS ISD comparison: lazy load, retry, 3 or 4 districts, phone and desktop');
+  console.log('PASS ISD comparison: lazy load, retry, 4 or 5 districts, phone and desktop');
  }finally{await browser.close();server.close()}
 })().catch(error=>{console.error(error);process.exit(1)});

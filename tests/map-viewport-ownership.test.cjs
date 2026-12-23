@@ -10,6 +10,6 @@ async function load({claim=false}={}){
  finish(response({type:'FeatureCollection',features:zips.map(ZCTA5CE20=>({type:'Feature',properties:{ZCTA5CE20},geometry:{type:'Polygon',coordinates:[]}}))}));
  await task;return {fits,framed};
 }
-test('first map frames every Prosper, Allen and McKinney ZIP when no other view owns it',async()=>
- assert.deepEqual(await load(),{fits:1,framed:['75078','75013','75002','75069','75070','75071','75072']}));
+test('first map frames every start ZIP when no other view owns it',async()=>
+ assert.deepEqual(await load(),{fits:1,framed:['75078','75013','75002','75069','75070','75071','75072','75022','75028','75067','75057','75077']}));
 test('late ZIP geometry cannot overwrite an already claimed map viewport',async()=>assert.equal((await load({claim:true})).fits,0));

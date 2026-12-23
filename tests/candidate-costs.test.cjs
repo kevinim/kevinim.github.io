@@ -13,13 +13,19 @@ test('the city is read only from its place before the state or ZIP',()=>{
  for(const address of ['1 Main St, Allen, TX 75013','1 Main St, Allen, TX, 75013, USA','1 Main St Allen TX','1 Main St, allen, Texas 75013-1234','1 Main St, Allen 75013'])
   assert.equal(costs.cityOf(address),'Allen',address);
  assert.equal(costs.cityOf('9 Oak Dr, McKinney, TX 75071'),'McKinney');
- for(const address of ['1 Allen St, Plano, TX 75024','1 Prosper Trl, Frisco, TX 75033','1 Main St, McAllen, TX 78501','1 Main St, Allen','',null])
+ assert.equal(costs.cityOf('1 Main St, Flower  Mound, TX 75028'),'Flower Mound');
+ assert.equal(costs.cityOf('1 Main St, Lewisville, TX 75067'),'Lewisville');
+ for(const address of ['1 Lewisville Dr, Highland Village, TX 75077','1 Allen St, Plano, TX 75024','1 Prosper Trl, Frisco, TX 75033','1 Main St, McAllen, TX 78501','1 Main St, Allen','',null])
   assert.equal(costs.cityOf(address),null,String(address));
 });
 test('water, sewer and drainage follow each published rate table',()=>{
  near(costs.waterBill('Allen'),27.08+6.5*6.15+45.68+6.5*5.52+5.25);
  near(costs.waterBill('McKinney'),21.60+7*5.45+7.50+31.20+8*8.65+5.50);
  near(costs.waterBill('Prosper'),16.42+8*5.50+44.72+8*7.71+4);
+ near(costs.waterBill('Flower Mound'),49.46+6*5.62+28.53+6*5.80+6.50);
+ // Lewisville prints the new-customer sewer maximum, $30.59.
+ near(costs.waterBill('Lewisville'),19.79+8*4.08+30.5875+7);
+ near(costs.waterBill('Lewisville',9000),19.79+8*4.08+4.70+30.5875+7);
  // Allen prints its largest sewer bill, $92.60; McKinney bills sewer for 8,000 gallons at most.
  near(costs.waterBill('Allen',12000),27.08+10.5*6.15+92.60+5.25);
  near(costs.waterBill('Allen',1000),27.08+45.68+5.25);
@@ -56,5 +62,7 @@ test('the note names its sources and warns once the rate tables are old',()=>{
  assert.match(note.text,/텍사스 평균이며 이 동네 평균이 아닙니다/);
  assert.match(note.text,/Allen 요금표/);assert.doesNotMatch(note.text,/McKinney 요금표|오래되어/);
  assert.ok(note.links.length===3&&note.links.every(([,url])=>url.startsWith('https://')));
+ assert.match(costs.explain(['Flower Mound']).text,/공식 페이지를 열지 못해/);
+ assert.doesNotMatch(costs.explain(['Lewisville']).text,/공식 페이지를 열지 못해/);
  assert.match(costs.explain(['Prosper'],'2027-10-01').text,/오래되어/);
 });
