@@ -118,7 +118,7 @@ async function run(){
    // runs, and also during PR runs once CSS v2 is already live. Never call
    // pre-merge old Pages a failed new-feature release.
    const ux02LiveExpected=process.env.GITHUB_EVENT_NAME!=='pull_request'||
-    (await page.locator('link[href*="dashboard-quick-layout.css?v=2"]').count())>0;
+    (await page.locator('link[href*="dashboard-quick-layout.css?v=3"]').count())>0;
    if(ux02LiveExpected){
     assert.deepEqual(mckinney.mapToCard,{selected:'DEAN AND MILDRED BENNETT EL',
      cards:['BENNETT'],current:1},'Marker click must select only linked reference card');

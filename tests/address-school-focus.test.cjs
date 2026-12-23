@@ -169,8 +169,8 @@ test('production UI shows address-first panel and moves commute below map/result
  assert.match(html,/id="homeAssignmentPriority"/);
  assert.match(html,/id="schoolAddressNotice"/);
  assert.match(html,/map-first-split\.css\?v=2/);
- assert.match(html,/dashboard-main\.js\?v=25/);
- assert.match(html,/home-lookup-v2\.js\?v=31/);
+ assert.match(html,/dashboard-main\.js\?v=26/);
+ assert.match(html,/home-lookup-v2\.js\?v=32/);
  assert.match(html,/home-school-manual-bridge\.js\?v=3/);
  assert.match(css,/\.shell>\.controls-grid>\.office-controls\{order:90/);
  assert.match(css,/\.shell>\.footer\{order:100/);
@@ -435,8 +435,8 @@ test('UX-02: home reset and grade filtering clear previously selected campus acr
 });
 
 test('UX-02: active map and address scripts use fresh cache keys',()=>{
- assert.ok(html.includes('./dashboard-main.js?v=25'), 'Map selection renderer must not use stale Pages cache');
- assert.ok(html.includes('./home-lookup-v2.js?v=31'), 'Address reset logic must not use stale Pages cache');
+ assert.ok(html.includes('./dashboard-main.js?v=26'), 'Map selection renderer must not use stale Pages cache');
+ assert.ok(html.includes('./home-lookup-v2.js?v=32'), 'Address reset logic must not use stale Pages cache');
 });
 
 
@@ -459,4 +459,34 @@ test('UX-06: existing address clear invalidates the prior campus but retains ZIP
  assert.equal(ctx.state.selectedSchool,null);
  assert.deepEqual(changes,['focus','list','detail','boundary']);
  assert.ok(!/state\\.zip|state\\.metric|localStorage|sessionStorage/.test(effect));
+});
+
+// A school without an A-F letter must say why, and "new school" needs a district source.
+const {missingRatingInfo,NEW_CAMPUSES_2026}=require('../rating-context.js');
+test('Jim Bridges is shown as a new school, not as a bare dash or a district grade',()=>{
+ for(const campus of [{district:'PROSPER',id:'043912048',name:'Jim Bridges Middle School',type:'middle'},
+  {district:'PROSPER',name:'Jim Bridges Middle School',type:'middle'}]){
+  const info=missingRatingInfo(campus,null);
+  assert.equal(info.kind,'new');assert.equal(info.badge,'신설');
+  assert.match(info.label,/아직 등급 없음/);assert.match(info.note,/2027년/);
+ }
+ for(const c of NEW_CAMPUSES_2026){
+  assert.match(c.source,/^https:\/\/www\.prosper-isd\.net\//);
+  assert.ok(!JSON.parse(fs.readFileSync('tea-ratings-2026.json','utf8')).data.some(r=>r.id===c.id),
+   'Remove the new-school entry once TEA publishes a rating: '+c.id);
+ }
+});
+test('other missing grades never claim the school is new, and real grades stay as they are',()=>{
+ for(const campus of [null,{district:'PROSPER',id:'043912999',name:'Jim Bridges Middle School',type:'middle'},
+  {district:'FISD',name:'Bridges Middle School',type:'middle'},{district:'PROSPER',name:'Bridges Elementary',type:'elementary'}]){
+  const info=missingRatingInfo(campus,null);
+  assert.equal(info.kind,'unknown');assert.match(info.label,/이유 미확인/);assert.doesNotMatch(info.label+info.note,/신설/);
+ }
+ assert.equal(missingRatingInfo(null,null,false).kind,'not-loaded');
+ assert.equal(missingRatingInfo({name:'PLANO JJAEP'},'Not Rated').label,'TEA 2026 미평가 · 소년사법 대안교육기관');
+ for(const grade of ['A','B','C','D','F'])assert.equal(missingRatingInfo({district:'PROSPER',id:'043912048'},grade),null);
+});
+test('dark theme gives official links a dark background so their light text is readable',()=>{
+ assert.match(fs.readFileSync('features/dashboard-quick-layout.css','utf8'),
+  /html\[data-theme="dark"\] \.cardlink\{background:#233d60;color:#d9eaff\}/);
 });

@@ -71,7 +71,7 @@ if (typeof document !== 'undefined') {
   window.allenSchoolRating = (name, type) => {
     const key = canonical(name);
     const matches = (state.ratings || []).filter(r => r.district === 'AISD' && (type === 'freshman' ? canonical(r.name).includes('freshman') : schoolType(r.name) === type) && key.split(' ').every(word => canonical(r.name).split(' ').includes(word)));
-    return matches.length === 1 ? ratingText(matches[0]) : 'TEA 미연결';
+    return matches.length === 1 ? ratingText(matches[0]) : ratingText(null);
   };
   fetch('./allen-district-census-2026.geojson').then(r=>{if(!r.ok)throw Error('district data');return r.json()}).then(data=>{if(data.type!=='FeatureCollection'||!data.features?.length)throw Error('district format');allenDistrict=data;window.refreshCandidateComparisons?.();if(typeof refreshHomeSchools==='function')refreshHomeSchools()}).catch(error=>console.error('Allen district boundary:',error));
   fetch('./allen-address-schools.json').then(r => { if (!r.ok) throw Error('Allen address data'); return r.json(); }).then(data => {

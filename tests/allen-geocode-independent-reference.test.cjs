@@ -68,7 +68,9 @@ let loaded=true;
 const viewSandbox={home:null,document:{createElement:element},el:id=>ids[id],
  window:{allenAssignment:address=>loaded?lookup(address,null):null},
  state:{schools:[]},canonical:value=>String(value).toLowerCase(),
- allenRowMatchesSchool,allenSplitApartmentException,scoreRecord:()=>null};
+ allenRowMatchesSchool,allenSplitApartmentException,scoreRecord:()=>null,
+ missingRatingInfo:require('../rating-context.js').missingRatingInfo,
+ missingRatingNote:info=>Object.assign(element('p'),{className:'home-school-no-grade',textContent:info.label})};
 vm.createContext(viewSandbox);
 vm.runInContext(src.slice(viewStart,viewEnd),viewSandbox);
 test('failed Esri address search yields four text-only official school cards and a source link',()=>{
@@ -77,6 +79,7 @@ test('failed Esri address search yields four text-only official school cards and
  const cards=ids.homeAssignmentPrioritySchools.children.filter(x=>x.className==='home-assignment-school');
  assert.equal(cards.length,4);
  assert.deepEqual(cards.map(x=>x.children[0].children[0].textContent),['Evans','Ereckson','Lowery','Allen High School']);
+ for(const card of cards)assert.equal(card.children[1].textContent,'등급 자료를 아직 읽지 못함','Ratings not loaded is not a missing rating');
  assert.equal(ids.homeAssignmentPrioritySchools.children.at(-1).href,'https://www.allenisd.org/page/findaschool');
  assert.match(ids.homeAssignmentPriorityDescription.textContent,/입학 자격을 인증하지 않습니다/);
 });
