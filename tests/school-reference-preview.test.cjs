@@ -179,13 +179,37 @@ test('monitored Prosper campuses warn as under review, never as already closed',
   Object.assign(f.properties,{sourceDistrict:'PROSPER',current:true,sourceYearConfirmed:true,
    sourceVintage:'2026–27',schoolYear:'2026–27',campusId:'043912'+code,schoolCode:code});
   const p=plan({district:'PROSPER',status:'current',features:[f]});
-  assert.equal(p.enrollmentAlerts.length,1,name);
+  assert.equal(p.enrollmentAlerts.filter(a=>a.state!=='change').length,1,name);
   assert.equal(p.enrollmentAlerts[0].state,'watch');
   assert.match(p.enrollmentAlerts[0].text,/지금은 제한되지 않았지만/);
   const html=preview.alertHtml(p,String);
   assert.match(html,/is-watch/);assert.doesNotMatch(html,/is-closed/);
   assert.ok(html.includes('https://www.prosper-isd.net/page/closed-to-enrollment'));
  }
+});
+test('homes in Prosper zones that change in fall 2027 say so, on the panel and on saved homes',()=>{
+ const zone=(level,name,code)=>{const f=school(level,name);Object.assign(f.properties,{sourceDistrict:'PROSPER',current:true,
+  sourceYearConfirmed:true,sourceVintage:'2026–27',schoolYear:'2026–27',campusId:'043912'+code,schoolCode:code});return f};
+ const changes=(...features)=>{const p=plan({district:'PROSPER',status:'current',features});return {p,list:p.enrollmentAlerts.filter(a=>a.state==='change')}};
+ const moseley=zone('middle','Moseley Middle School','046'),prosper=zone('high','Prosper High School','001');
+ const hall=changes(zone('elementary','Joyce Hall Elementary','115'),moseley,prosper);
+ assert.equal(hall.list.length,1);
+ assert.match(hall.list[0].title,/2027년 가을.*Hall/);
+ assert.match(hall.list[0].text,/Watkins 중학교.*Prosper 고등학교/);
+ // Split zones name both possible schools and never pick one.
+ const split=changes(zone('elementary','Jana L Thomson Elementary','119'),zone('middle','Reynolds Middle School','042'),prosper);
+ assert.match(split.list[0].text,/집 위치에 따라.*Watkins 또는 Reynolds/);
+ const smothermon=changes(zone('elementary','VIRGIE WITT SMOTHERMON EL','120'),moseley,zone('high','Richland High School','007'));
+ assert.match(smothermon.list[0].text,/Watkins 또는 Moseley.*Prosper 또는 Richland/);
+ // Other Moseley homes: some neighborhoods move, so ask instead of claiming a change.
+ const other=changes(zone('elementary','Mrs Jerry Bryant Elementary','114'),moseley);
+ assert.equal(other.list.length,1);assert.match(other.list[0].title,/여부 확인 필요/);
+ const none=changes(zone('elementary','Lilyana Elementary','116'),zone('middle','Jim Bridges Middle School','048'));
+ assert.equal(none.p.enrollmentAlerts.length,0);
+ const html=preview.alertHtml(split.p,String);
+ assert.ok(html.includes('https://app.smore.com/n/g5wmdj'));
+ const only=preview.alertHtml({enrollmentAlerts:split.list},String);
+ assert.doesNotMatch(only,/그만두었다가|closed-to-enrollment/,'re-enrollment advice belongs to capacity limits');
 });
 test('a Prosper home near a zone edge gets a warning that names no school',()=>{
  const raw={...verifiedProsperCandidate(),status:'boundary-review'};

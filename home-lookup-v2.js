@@ -667,11 +667,11 @@ function startMcKinneyLiveLookup(){
  }).finally(()=>{if(mckinneyLiveRequest===controller)mckinneyLiveRequest=null});
 }
 function refreshHomeSchools(){if(home){invalidateZipCommute();homeVersion++;homeRouteRequest?.abort();renderHome();startMcKinneyLiveLookup();drawSchools()}}
-function useHomeCandidate(candidate){
+function useHomeCandidate(candidate,searchedAs=''){
   clearIrvingReference();clearDallasReference();
   if(!map){el('homeStatus').textContent='지도가 아직 준비되지 않았습니다. 잠시 후 주소 검색을 다시 눌러 주세요.';setHomeSearchPhase('error');return false}
   invalidateZipCommute();homeVersion++;homeRouteRequest?.abort();homeParcelRequest?.abort();homeParcelRequest=null;homeOfficialRequest?.abort();homeOfficialRequest=null;mckinneyLiveRequest?.abort();mckinneyLiveRequest=null;
-  home={address:candidate.address,typedAddress:candidate.savedTypedAddress||el('homeAddress').value.trim(),ll:[candidate.location.y,candidate.location.x],geocodeQuality:candidate.savedGeocodeQuality||assessResidentialGeocode(el('homeAddress').value.trim(),candidate),parcel:candidate.savedParcel||{status:'idle'},officialReview:candidate.savedOfficialReview||null,officialDraft:candidate.savedOfficialDraft||null};
+  home={address:candidate.address,typedAddress:candidate.savedTypedAddress||el('homeAddress').value.trim(),searchedAs,ll:[candidate.location.y,candidate.location.x],geocodeQuality:candidate.savedGeocodeQuality||assessResidentialGeocode(el('homeAddress').value.trim(),candidate),parcel:candidate.savedParcel||{status:'idle'},officialReview:candidate.savedOfficialReview||null,officialDraft:candidate.savedOfficialDraft||null};
   // Fetch the static jurisdiction layer only for a searched Carrollton-area
   // address. Never include coordinates/address in the network URL; no stored PII.
   // A source-only district hint must never authorize per-campus assignments.
@@ -704,11 +704,11 @@ function useHomeCandidate(candidate){
 }
 // Similar addresses are shown rather than silently selecting an arbitrary school-zone pin.
 function showHomeCandidateChoices(candidates){
- const panel=el('homeCandidates');
+ const panel=el('homeCandidates'),typed=el('homeAddress').value.trim();
  panel.replaceChildren();
  const intro=document.createElement('p');
  intro.className='source';
- intro.textContent='검색된 주소가 여러 개입니다. 실제 집 주소를 선택하세요. 선택 후에도 학군 공식 검색기 확인이 필요합니다.';
+ intro.textContent=(candidates.length>1?'검색된 주소가 여러 개입니다. 실제 집 주소를 선택하세요.':'입력한 주소와 도로 이름, 방향 또는 도시가 다릅니다. 이 주소가 맞으면 누르고, 아니면 다시 입력하세요.')+' 선택 후에도 학군 공식 검색기 확인이 필요합니다.';
  panel.appendChild(intro);
  const options=document.createElement('div');
  options.className='lisd-apartment-results';
@@ -716,7 +716,8 @@ function showHomeCandidateChoices(candidates){
   const button=document.createElement('button');
   button.type='button';
   button.className='lisd-apartment-choice';
-  const quality=assessResidentialGeocode(el('homeAddress').value.trim(),candidate);
+  const confirmed=confirmedHomeAddress(typed,candidate);
+  const quality=assessResidentialGeocode(confirmed,candidate);
   const label=document.createElement('strong');
   label.textContent=candidate.address;
   const detail=document.createElement('small');
@@ -724,10 +725,12 @@ function showHomeCandidateChoices(candidates){
    ' · '+(quality.usableForSchoolCandidate?'건물 주소 위치 후보':'학교 배정 자동 표시 제한');
   button.append(label,detail);
   button.addEventListener('click',()=>{
-   if(useHomeCandidate(candidate)){
+   // Like an autocomplete choice, the confirmed address becomes the entered address.
+   el('homeAddress').value=confirmed;
+   if(useHomeCandidate(candidate,typed)){
     homeCandidates=[];
     panel.replaceChildren();
-    el('homeStatus').textContent='주소 직접 선택: '+candidate.address+' · 실제 학교 배정은 공식 학군 검색기로 검증하세요.';
+    el('homeStatus').textContent='주소 직접 선택: '+candidate.address+' · '+(quality.usableForSchoolCandidate?'':'좌표 신뢰도 부족: '+quality.reason+' ')+'실제 학교 배정은 공식 학군 검색기로 검증하세요.';
    }
   });
   options.appendChild(button);
@@ -749,7 +752,14 @@ async function searchHome(event,suggestion=null){
      el('homeStatus').textContent='서로 비슷한 주소 '+candidates.length+'개를 확인했습니다. 아래에서 정확한 집 주소를 선택하세요.';setHomeSearchPhase('choices');
      return;
     }
-    const best=candidates[0];el('homeSearch').disabled=false;if(!useHomeCandidate(best))return;
+    const best=candidates[0];el('homeSearch').disabled=false;
+    // One result on a road that differs from the typed one ("Teel Pkwy" / "N Teel Pkwy"): ask first.
+    if(!assessResidentialGeocode(address,best).usableForSchoolCandidate&&confirmedHomeAddress(address,best)!==address){
+     showHomeCandidateChoices([best]);
+     el('homeStatus').textContent='입력한 주소와 조금 다른 주소를 찾았습니다. 아래 주소가 맞는지 확인하고 눌러 주세요.';setHomeSearchPhase('choices');
+     return;
+    }
+    if(!useHomeCandidate(best))return;
     const requestedZip=[...address.matchAll(/\b\d{5}(?:-\d{4})?\b/g)].at(-1),returnedZip=[...best.address.matchAll(/\b\d{5}(?:-\d{4})?\b/g)].at(-1);const zipWarning=requestedZip&&returnedZip&&requestedZip[0].slice(0,5)!==returnedZip[0].slice(0,5)?' 입력한 ZIP과 검색된 ZIP이 다릅니다.':'';const quality=home.geocodeQuality;
     el('homeStatus').textContent='자동 선택: '+best.address+' · 일치도 '+(Number.isFinite(best.score)?Math.round(best.score):'미확인')+'.'+zipWarning+(quality?.usableForSchoolCandidate?' 건물 단위 위치 후보입니다. 등록 자격은 학군에 확인하세요.':' 좌표 신뢰도 부족: '+(quality?.reason||'공식 주소 검색을 이용하세요.'));
   }catch(error){if(error.name!=='AbortError'&&version===homeVersion){el('homeStatus').textContent=error.code==='timeout'?'주소 검색 시간이 초과되었습니다. 다시 검색해 주세요.':'주소 검색에 실패했습니다. 연결 상태를 확인한 뒤 다시 시도하세요.';setHomeSearchPhase('error');showOfficialFinderWithoutGeocode(address,'주소 지오코딩 서비스가 응답하지 않았습니다.');}}

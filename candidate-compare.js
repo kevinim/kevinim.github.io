@@ -472,11 +472,14 @@ if (typeof document !== 'undefined') {
     if (!home) { announce('먼저 주소를 검색하고 지도 위치를 확인하세요.'); return; }
     const added=addCandidate([],home)[0];
     if(!added){announce('이 주소의 위치를 확인하지 못해 추가하지 않았습니다.');return;}
-    const known=library.find(x=>store?store.sameHome(x,added):normalizedCandidateAddress(x.address)===normalizedCandidateAddress(added.address));
+    // A home saved as "700 Coleman St" and then confirmed as "700 N Coleman St" is one home.
+    const known=library.find(x=>store?store.sameHome(x,added):normalizedCandidateAddress(x.address)===normalizedCandidateAddress(added.address))||
+      (store&&home.searchedAs?library.find(x=>normalizedCandidateAddress(x.typedAddress)===normalizedCandidateAddress(home.searchedAs)):null);
     const room=comparisons.length<3;
     if(known){
       if(!store){announce('이미 비교함에 있는 주소입니다.');return;}
-      commit(patchItem(known.id,{address:added.address,...locationOf(added),compared:known.compared||room}),
+      const confirmed=home.searchedAs?{typedAddress:added.typedAddress,updatedAt:new Date().toISOString()}:{};
+      commit(patchItem(known.id,{address:added.address,...confirmed,...locationOf(added),compared:known.compared||room}),
         '이미 저장된 후보입니다. 이번에 조회한 위치와 학교 자료로 갱신했습니다.');
       return;
     }

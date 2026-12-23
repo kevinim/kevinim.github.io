@@ -124,9 +124,22 @@ const assert=require('node:assert/strict');
   // Separate official Texas A&M wildfire potential layer: it must be lazy,
   // keep the source-native palette, and not masquerade as an NRI hazard score.
   assert.equal(txwrapTileFetches,0,'TxWRAP tiles must not download before opt-in');
+  // Tiles are answered here: the state server is often slow or closed to CI, and its real
+  // health is checked against the live site (test-production-browser.cjs), not on a pull request.
+  const txwrapTiles=/\/TxWRAP\/wildfire_hazard_potential\/MapServer\/tile\//;
+  const tilePng=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64');
+  let txwrapDown=true;
+  await page.route(txwrapTiles,route=>txwrapDown?route.fulfill({status:503,body:''}):
+    route.fulfill({status:200,contentType:'image/png',body:tilePng}));
   await page.locator('#txwrapWHPPanel > summary').click();
+  // click, not check: the layer switches itself off when a tile fails.
+  await page.locator('#txwrapWHPEnabled').click();
+  await page.waitForFunction(()=>document.getElementById('txwrapWHPStatus')?.textContent?.includes('표시하지 않습니다'),null,{timeout:15000});
+  assert.equal(await page.locator('#txwrapWHPEnabled').isChecked(),false,'a failed tile must switch the wildfire layer off');
+  assert.equal(await page.locator('#zipOverlay').isChecked(),true,'ZIP colors return after a failed wildfire layer');
+  txwrapDown=false;txwrapTileFetches=0;
   await page.locator('#txwrapWHPEnabled').check();
-  await page.waitForFunction(()=>document.getElementById('txwrapWHPStatus')?.textContent?.includes('지도 타일 '),null,{timeout:85000});
+  await page.waitForFunction(()=>document.getElementById('txwrapWHPStatus')?.textContent?.includes('지도 타일 '),null,{timeout:15000});
   assert.ok(txwrapTileFetches>0,'Official TxWRAP map tiles were not requested');
   assert.equal(await page.locator('#femaHazardEnabled').isChecked(),false);
   assert.equal(await page.locator('#nfhlEnabled').isChecked(),false);
@@ -135,7 +148,8 @@ const assert=require('node:assert/strict');
   assert.ok((await page.locator('#txwrapWHPLegend').innerText()).includes('원본 등급'));
   const txwrapLoadedText=await page.locator('#txwrapWHPStatus').innerText();
   const successfulTileCount=Number(txwrapLoadedText.match(/지도 타일 (\d+)개 로딩 확인/)?.[1]||0);
-  assert.ok(successfulTileCount>0,'Expected at least one Leaflet tileload event from the official Texas A&M imagery');
+  assert.ok(successfulTileCount>0,'Expected at least one Leaflet tileload event from the official tile address');
+  await page.unroute(txwrapTiles);
   await page.locator('#txwrapWHPOpacity').evaluate(el=>{el.value='45';el.dispatchEvent(new Event('input',{bubbles:true}))});
   await page.locator('#femaHazardEnabled').check();
   assert.equal(await page.locator('#txwrapWHPEnabled').isChecked(),false,'Enabling FEMA NRI should disable TxWRAP');

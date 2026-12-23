@@ -9,7 +9,7 @@
 })(typeof window!=='undefined'?window:null,function(){
  const FINDER='https://www.infofinderi.com/ifi/?cid=PI5FFG7RYZ1';
  const OFFICIAL_BOUNDARIES='https://www.prosper-isd.net/page/attendance-boundaries/';
- const OFFICIAL_2027_NOTICE='https://www.prosper-isd.net/';
+ const OFFICIAL_2027_NOTICE='https://app.smore.com/n/g5wmdj';
  const STATE=Object.freeze({
   district:'PROSPER',
   current:Object.freeze({
@@ -59,8 +59,8 @@
   wrapper.appendChild(node('p',
    '현재 지도: 2026–27 공식 GIS 초·중·고 참고 경계. 2027–28 변경 내용은 아직 이 지도에 적용하지 않았습니다.'));
   wrapper.appendChild(node('p',
-   '2027–28: 2026-11-16 교육위원회에서 중·고등학교 경계를 승인했습니다. 교육청 공지 확인됨. 해당 연도 학교별 GIS 폴리곤과 주소별 자동 배정 자료는 현재 확보·검증되지 않았습니다. 초등학교 변경 여부도 미확인입니다.'));
-  const official=node('a','2027–28 교육청 공식 안내에서 지도 확인','cardlink');
+   '2027–28: 2026-11-16 교육위원회에서 중·고등학교 경계를 승인했습니다. Hall 초등 구역은 전부, Thomson·Smothermon 초등 구역과 Mosaic 동네는 집 위치에 따라 바뀝니다. Watkins 중학교가 2027년 가을에 문을 엽니다. 해당 연도 학교별 GIS 폴리곤과 주소별 자동 배정 자료는 현재 확보·검증되지 않았습니다. 초등학교 변경 여부도 미확인입니다.'));
+  const official=node('a','2027–28 교육청 발표에서 지도 확인','cardlink');
   official.href=OFFICIAL_2027_NOTICE;
   official.target='_blank';official.rel='noopener noreferrer';
   wrapper.appendChild(official);

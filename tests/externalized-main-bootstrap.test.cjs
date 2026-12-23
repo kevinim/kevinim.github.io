@@ -44,7 +44,7 @@ for(const [next,previous] of [
  ['이동시간 추정은 집과 직장, 직접 정한 목적지 A·B 사이의 도로를 기준으로 하며 교통량은 반영하지 않습니다.','통근 시간은 사용자가 선택한 목적지와 ZIP 대표점을 기준으로 계산하며 실시간 교통량은 반영하지 않습니다.'],
  ['집 비교함에 추가를 누르면 입력한 주소와 직접 쓴 정보가 이 브라우저에만 저장되고, 그중 3곳씩 비교합니다. 다른 기기로 옮기거나 백업하려면 JSON으로 내보내세요. 학교는','최대 3곳 · 이 화면에서만 유지되며 새로고침하면 지워집니다. 학교는'],
  ['집 비교함에 추가를 누르면 입력한 주소와 직접 쓴 메모·링크가 이 브라우저의 로컬 저장소에만 보관됩니다. 같은 기기의 다른 사용자가 볼 수 있으며 비교함에서 삭제할 수 있습니다. 주소 검색: © Esri.','비교함은 이 화면을 닫거나 새로고침하면 지워집니다. 주소 검색: © Esri.'],
- ['<script src="./features/candidate-store.js?v=2"></script><script src="./candidate-compare.js?v=10"></script><script src="./features/candidate-library.js?v=3" defer></script>','<script src="./candidate-compare.js?v=6"></script>']
+ ['<script src="./features/candidate-store.js?v=2"></script><script src="./candidate-compare.js?v=11"></script><script src="./features/candidate-library.js?v=3" defer></script>','<script src="./candidate-compare.js?v=6"></script>']
 ])normalizedMainHtml=replaceOnce(normalizedMainHtml,next,previous);
 // Saved rental conditions and listing-to-candidate form: only two cache pins differ.
 normalizedMainHtml=replaceOnce(normalizedMainHtml,'dfw-rent-map-uat-core.js?v=5','dfw-rent-map-uat-core.js?v=3');
@@ -57,7 +57,7 @@ normalizedMainHtml=replaceOnce(normalizedMainHtml,
 // P1 reviewed geocode unit verification: reverse only the approved static cache pin.
 // Every other byte remains subject to the immutable historical bootstrap comparison.
 normalizedMainHtml=replaceOnce(normalizedMainHtml,
- './geocode-quality.js?v=3','./geocode-quality.js?v=1');
+ './geocode-quality.js?v=4','./geocode-quality.js?v=1');
 // P0 audited West DFW Carroll enrollment-link label fix: only this cache pin differs.
 normalizedMainHtml=replaceOnce(normalizedMainHtml,
  'features/west-dfw/panel.js?v=3','features/west-dfw/panel.js?v=2');
@@ -66,7 +66,7 @@ for(const [newRef,oldRef] of regionalCacheRefs){
   'Exactly one reviewed P3 cache reference required: '+newRef);
  normalizedMainHtml=normalizedMainHtml.replace(newRef,oldRef);
 }
-normalizedMainHtml=normalizedMainHtml.replace('./home-lookup-v2.js?v=32','./home-lookup-v2.js?v=27')
+normalizedMainHtml=normalizedMainHtml.replace('./home-lookup-v2.js?v=33','./home-lookup-v2.js?v=27')
  .replace('./official-school-review.js?v=5','./official-school-review.js?v=1');
 
 /* The six-section UI is a presentation-only change. Subtract its EXACT
@@ -95,11 +95,11 @@ normalizedMainHtml=replaceOnce(normalizedMainHtml,
 // New self-hosted future-year source-status disclosure only; remove its exact tag
 // before historical HTML byte comparison, keeping every other script pinned.
 normalizedMainHtml=replaceOnce(normalizedMainHtml,
- '<script src="./features/prosper-boundary-years.js?v=1"></script>','');
+ '<script src="./features/prosper-boundary-years.js?v=2"></script>','');
 // Unwind only this PR's verified source-identity helper cache bump before the
 // immutable archival HTML byte comparison; do not relax any other HTML guard.
 normalizedMainHtml=replaceOnce(normalizedMainHtml,
- 'features/school-reference-preview.js?v=6','features/school-reference-preview.js?v=1');
+ 'features/school-reference-preview.js?v=7','features/school-reference-preview.js?v=1');
 // Missing-rating reasons: unwind only the helper's cache bump.
 normalizedMainHtml=replaceOnce(normalizedMainHtml,'rating-context.js?v=2','rating-context.js?v=1');
 // New-student enrollment warnings: the CSS bundle changes only its cache pin here.
