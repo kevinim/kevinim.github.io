@@ -25,6 +25,7 @@ const SINK_LIMITS = Object.freeze({
   'features/candidate-store.js': 0,
   'features/candidate-library.js': 0,
   'features/candidate-commute.js': 0,
+  'features/isd-compare.js': 0,
   'features/dashboard-extras.js': 3,
   'features/healthcare/map-layer.js': 0,
   'features/resilience/winter-map.js': 0,

@@ -24,6 +24,8 @@ const regionalCacheRefs=[
  ['./features/area-assessment.js?v=4','./features/area-assessment.js?v=3']
 ];
 let normalizedMainHtml=rawHtml;
+// ISD comparison: one self-contained deferred script tag.
+normalizedMainHtml=replaceOnce(normalizedMainHtml,'<script src="./features/isd-compare.js?v=1" defer></script>','');
 // Saved home candidates: undo only its storage and commute notices and three script tags.
 for(const [next,previous] of [
  ['통근 추정은 저장한 집과 출퇴근 경로에서 고른 목적지 사이의 도로를 기준으로 하며 교통량은 반영하지 않습니다.','통근 시간은 사용자가 선택한 목적지와 ZIP 대표점을 기준으로 계산하며 실시간 교통량은 반영하지 않습니다.'],

@@ -18,6 +18,7 @@ on:
       - 'features/candidate-store.js'
       - 'features/candidate-library.js'
       - 'features/candidate-commute.js'
+      - 'features/isd-compare.js'
       - 'features/candidate-library.css'
       - 'texas-address-suggest.js'
       - 'crime-city-map.js'
