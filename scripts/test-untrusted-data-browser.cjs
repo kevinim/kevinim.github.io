@@ -61,6 +61,11 @@ const keep=(k,x)=>KEEP.has(k)||typeof x!=='string';
   await page.locator('#homeAddress').fill('1550 Edelweiss'+PROBE);
   await page.waitForTimeout(800);
   await page.locator('#homeForm').evaluate(f=>f.requestSubmit());
+  // The poisoned result names another road than the typed text, so the page asks first.
+  const choice=page.locator('#homeCandidates button').first();
+  await choice.waitFor({timeout:15000});
+  assert.ok((await choice.innerText()).includes('onerror='),'the choice shows poisoned text as text');
+  await choice.click();
   await page.waitForFunction(()=>typeof home!=='undefined'&&home?.assignment,null,{timeout:30000}).catch(()=>{});
   await page.waitForTimeout(800);
   await page.evaluate(()=>{if(typeof homeMarker!=='undefined'&&homeMarker)homeMarker.fire('click')});
