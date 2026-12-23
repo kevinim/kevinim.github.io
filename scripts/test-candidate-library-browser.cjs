@@ -88,7 +88,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(await row('300 Elm').locator('input[type=checkbox]').isChecked(),false,'a fourth comparison is refused');
    await page.locator('.candidate-time-entry summary').first().click();
    await page.locator('[data-candidate-index="0"][data-candidate-minutes=commute]').fill('28');
-   await page.locator('[data-candidate-index="0"][data-candidate-minutes=church]').focus();
+   await page.locator('[data-candidate-index="0"][data-candidate-minutes=destinationA]').focus();
    await page.locator('.candidate-housing-entry summary').nth(1).click();
    await page.locator('[data-candidate-rent="1"]').fill('2600');
    await page.locator('[data-candidate-rent="1"]').press('Tab');

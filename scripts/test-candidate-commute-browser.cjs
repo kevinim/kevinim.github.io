@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 'use strict';
-// Offline: commute estimates for saved homes on the real index.html. Esri and
+// Offline: travel times from homes to the workplace and to destinations A and B,
+// on the real index.html. Esri and
 // OSRM answers are synthetic and every other outside request is refused.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
@@ -18,7 +19,17 @@ const point=(address,x,y,Addr_type='PointAddress')=>({address,score:100,location
  attributes:{Match_addr:address,Addr_type,Region:'TX',Postal:/\d{5}$/.exec(address)?.[0]||''}});
 const PLACES=[point('100 Oak St, Allen, TX 75013',-96.7,33.1),point('300 Elm St, Prosper, TX 75078',-96.8,33.24),
  point('McKinney, TX 75070',-96.65,33.18,'Locality'),point('5000 Legacy Dr, Plano, TX 75024',-96.82,33.08),
- point('6000 Tennyson Pkwy, Plano, TX 75024',-96.81,33.07)];
+ point('6000 Tennyson Pkwy, Plano, TX 75024',-96.81,33.07),point('10 Example Rd, Plano, TX 75025',-96.75,33.09),
+ point('20 Example Rd, Allen, TX 75013',-96.69,33.11),point('30 Example Rd, Frisco, TX 75034',-96.83,33.15),
+ point('500 Fir St, Allen, TX 75013',-96.71,33.12)];
+const HOMES=['100','300','500'].map(n=>PLACES.find(p=>p.address.startsWith(n+' '))).map(p=>p.location.x.toFixed(6)+','+p.location.y.toFixed(6));
+// Later homes are 10 minutes farther and later destinations 5 minutes farther.
+function tableAnswer(target){
+ const points=decodeURIComponent(new URL(target).pathname).split('/').pop().split(';'),homes=points.filter(p=>HOMES.includes(p)).length;
+ const grid=(out,back)=>points.map((_,i)=>points.map((_,j)=>i===j?0:i<homes&&j>=homes?out(i,j-homes):j<homes&&i>=homes?back(j,i-homes):1));
+ return {code:'Ok',durations:grid((h,d)=>1320+600*h+300*d,(h,d)=>1380+600*h+300*d),
+  distances:grid((h,d)=>24140.16+8046.72*h,(h,d)=>25749.504+8046.72*h)};
+}
 const NOW='2026-12-22T18:00:00Z';
 const home=(address,compared,extra={})=>({address,compared,updatedAt:NOW,...extra});
 const SAVED=JSON.stringify({format:'tx-home-candidates',version:1,savedAt:NOW,candidates:[
@@ -49,14 +60,13 @@ const SAVED=JSON.stringify({format:'tx-home-candidates',version:1,savedAt:NOW,ca
      routed.push(target);
      if(holdRoute)await holdRoute;
      if(failRoute)return route.fulfill({status:503,body:''}).catch(()=>{});
-     return route.fulfill({json:{code:'Ok',durations:[[0,1,1320],[1,0,1920],[1380,1980,0]],
-      distances:[[0,1,24140.16],[1,0,32186.88],[25749.504,33796.224,0]]}}).catch(()=>{});
+     return route.fulfill({json:tableAnswer(target)}).catch(()=>{});
     }
     return route.abort();
    });
    await page.addInitScript(saved=>{if(!localStorage.length)localStorage.setItem('tx-dashboard-home-candidates-v1',saved)},SAVED);
    await page.goto(url,{waitUntil:'load'});
-   const button=page.locator('#candidateCommute'),status=page.locator('#candidateStatus'),table=page.locator('.candidate-table');
+   const button=page.locator('#candidateCommute'),status=page.locator('#candidateCommuteStatus'),table=page.locator('.candidate-table');
    await button.waitFor();
    assert.deepEqual([geocoded.length,routed.length],[0,0],'opening the page sends no saved address');
    await button.click();
@@ -67,7 +77,7 @@ const SAVED=JSON.stringify({format:'tx-home-candidates',version:1,savedAt:NOW,ca
    await setDestination('5000 Legacy Dr, Plano, TX');
    assert.match(await table.locator('tr',{hasText:'통근 추정'}).innerText(),/미계산/);
    await button.click();
-   await page.getByText('3곳 중 2곳의 통근을 계산했습니다').waitFor();
+   await page.getByText('3곳 중 2곳의 이동시간을 계산했습니다').waitFor();
    assert.match(await status.innerText(),/계산하지 못한 집: 400 Ash St/,'a city-center match gets no commute');
    assert.equal(geocoded.length,4);assert.equal(routed.length,1);
    assert.equal(decodeURIComponent(new URL(routed[0]).pathname),
@@ -102,23 +112,101 @@ const SAVED=JSON.stringify({format:'tx-home-candidates',version:1,savedAt:NOW,ca
 
    // A failed recalculation keeps the previous result; a new destination hides it.
    failRoute=true;await button.click();
-   await page.getByText('통근을 계산하지 못했습니다').waitFor();
+   await page.getByText('이동시간을 계산하지 못했습니다').waitFor();
    assert.equal(geocoded.length,4,'known locations are not sent again');
    assert.match(await table.innerText(),/출근 약 22분/);
    failRoute=false;
    let release;holdRoute=new Promise(done=>{release=done});
    await button.click();
-   await page.getByText('경로를 계산하는 중입니다').waitFor();
+   await page.getByText('가는 길과 오는 길을 계산하는 중입니다').waitFor();
    await setDestination('6000 Tennyson Pkwy, Plano, TX');
    await page.getByText('목적지가 바뀌어').waitFor();
    release();holdRoute=null;
    assert.doesNotMatch(await table.innerText(),/출근 약 22분/,'an estimate for another workplace is never shown');
    await button.click();
-   await page.getByText('3곳 중 2곳의 통근을 계산했습니다').waitFor();
+   await page.getByText('3곳 중 2곳의 이동시간을 계산했습니다').waitFor();
    assert.match(await table.innerText(),/출근 약 22분/);
+
+   // Destinations A and B: saving them starts the calculation without another click.
+   const form=page.locator('.candidate-destinations'),line=page.locator('#homeDestinationTimes');
+   const place=slot=>({name:form.locator('fieldset').nth(slot).locator('input').first(),address:page.locator('#destination'+'AB'[slot]+'Address')});
+   const save=()=>form.getByRole('button',{name:'목적지 저장'}).click();
+   const tableRow=text=>table.locator('tr',{hasText:text+' (교통량 제외)'});
+   await form.locator('summary').click();
+   await place(0).name.fill('교회');
+   await place(0).address.fill('Plano 어딘가');
+   await save();
+   assert.match(await form.innerText(),/번지와 TX가 있어야/);
+   let before=[geocoded.length,routed.length];
+   await place(0).address.fill('10 Example Rd, Plano, TX 75025');
+   await place(1).address.fill('20 Example Rd, Allen, TX 75013');
+   await save();
+   await tableRow('목적지 A · 교회').getByText('가는 길 약 27분').waitFor();
+   assert.match(await tableRow('목적지 B').innerText(),/가는 길 약 32분 · 오는 길 약 33분/);
+   assert.equal(routed.length,before[1]+1,'one request for the workplace, A and B');
+   assert.deepEqual(geocoded.slice(before[0]).filter(x=>!x.startsWith('400 ')),['10 Example Rd, Plano, TX 75025','20 Example Rd, Allen, TX 75013']);
+   assert.match(await cards.nth(0).innerText(),/목적지 A · 교회[\s\S]*교통량 제외 약 27분 추정/);
+   if(process.env.SHOT_DIR)await page.locator('.candidate-panel').screenshot({path:path.join(process.env.SHOT_DIR,'destinations-'+width+'.png')});
+   const stored2=await page.evaluate(()=>localStorage.getItem('tx-dashboard-home-candidates-v1'));
+   assert.match(stored2,/10 Example Rd/);
+   assert.doesNotMatch(stored2,/33\.09|96\.75|outMinutes/,'the destination is stored as typed, without its location');
+   await page.waitForTimeout(900);
+   assert.equal(routed.length,before[1]+1,'a home that cannot be placed does not cause repeated requests');
+
+   // Searching another address shows its times; saving that home needs no new request.
+   await page.evaluate(()=>{
+    // What useHomeCandidate leaves behind; it needs the map library, which is not loaded here.
+    home={address:'500 Fir St, Allen, TX 75013',typedAddress:'500 Fir St, Allen, TX 75013',ll:[33.12,-96.71],
+     geocodeQuality:{usableForSchoolCandidate:true,matchType:'PointAddress'}};
+    document.getElementById('homeStatus').textContent='검색 결과 위치를 지도에 표시했습니다.';
+   });
+   await line.getByText(/이 집에서 직장 약 \d+분, 목적지 A · 교회 약 \d+분, 목적지 B 약 \d+분/).waitFor();
+   if(process.env.SHOT_DIR)await page.locator('.home-controls').screenshot({path:path.join(process.env.SHOT_DIR,'searched-'+width+'.png')});
+   const afterSearch=routed.length;
+   await page.evaluate(()=>document.getElementById('addComparison').click());
+   await page.locator('.candidate-library-item',{hasText:'500 Fir St'}).getByText(/목적지 B \d+분/).waitFor();
+   await page.waitForTimeout(900);
+   assert.equal(routed.length,afterSearch);
+   await page.evaluate(()=>clearHome());
+   await line.waitFor({state:'hidden'});
+
+   // Another place: old times disappear at once and minutes typed for the old place are cleared, with undo.
+   await page.locator('.candidate-time-entry summary').first().click();
+   await page.locator('[data-candidate-index="0"][data-candidate-minutes=destinationA]').fill('19');
+   await page.locator('[data-candidate-index="0"][data-candidate-minutes=destinationA]').press('Tab');
+   assert.match(await cards.nth(0).innerText(),/사용자 입력 19분/);
+   failRoute=true;
+   await place(0).address.fill('30 Example Rd, Frisco, TX 75034');
+   await save();
+   assert.match(await form.innerText(),/직접 입력한 시간 1개를 지웠습니다/);
+   assert.match(await tableRow('목적지 A · 교회').innerText(),/미계산/);
+   assert.match(await tableRow('목적지 B').innerText(),/가는 길 약 32분/,'the unchanged destination keeps its time');
+   await page.getByText('이동시간을 계산하지 못했습니다').first().waitFor();
+   const failed=routed.length;
+   await page.waitForTimeout(900);
+   assert.equal(routed.length,failed,'a failed automatic run waits for the button');
+   failRoute=false;await button.click();
+   await tableRow('목적지 A · 교회').getByText('가는 길 약').first().waitFor();
+   await page.locator('#candidateUndo').click();
+   assert.match(await cards.nth(0).innerText(),/사용자 입력 19분/);
+   assert.equal(await place(0).address.inputValue(),'10 Example Rd, Plano, TX 75025','undo brings back the place too');
+
+   // After a reload the times return once the comparison section is on screen: at once
+   // on a computer, after scrolling on a phone.
+   before=[geocoded.length,routed.length];
+   await page.setViewportSize({width,height:500});
+   // A plain reload would return to the scroll position, which counts as looking at it.
+   await page.evaluate(()=>{history.scrollRestoration='manual'});
+   await page.reload({waitUntil:'load'});
+   await button.waitFor({state:'attached'});
+   await page.waitForTimeout(900);
+   if(width===390)assert.deepEqual([geocoded.length,routed.length],before,'a section off screen sends no saved address');
+   await page.locator('.candidate-panel').scrollIntoViewIfNeeded();
+   await tableRow('목적지 A · 교회').getByText('가는 길 약').first().waitFor();
+   assert.ok(await page.evaluate(()=>document.querySelector('.candidate-panel').scrollWidth-document.querySelector('.candidate-panel').clientWidth)<=2,'no overflow with destinations at '+width);
    assert.deepEqual(errors,[]);
    await context.close();
   }
  }finally{await browser.close();server.close();}
- console.log('PASS saved-home commute 390/1366: click-only requests, both directions, fuel, links, no storage, failure and destination change');
+ console.log('PASS saved-home commute 390/1366: workplace on click, A and B automatic, searched home, typed minutes, reload, failure and destination change');
 })().catch(error=>{console.error(error);process.exitCode=1;server.close();});

@@ -6,6 +6,8 @@ const path=require('node:path');
 const store=require('../features/candidate-store.js');
 const T1='2026-12-01T00:00:00.000Z',T2='2026-12-02T00:00:00.000Z';
 const record=(address,extra={})=>store.normalizeRecord({address,updatedAt:T1,...extra});
+const A='10 Example Rd, Plano, TX 75024',B='20 Example Rd, Allen, TX 75013';
+const places=(a={},b={})=>store.normalizeDestinations({destinationA:a,destinationB:b});
 function memoryStorage(initial={}){
  const data=new Map(Object.entries(initial));
  return {data,getItem:k=>data.get(k)??null,setItem:(k,v)=>{data.set(k,v)},removeItem:k=>{data.delete(k)}};
@@ -14,9 +16,45 @@ function memoryStorage(initial={}){
 test('saves and reloads every field the user entered',()=>{
  const storage=memoryStorage();
  const full=record('100 Example St, Allen, TX 75013',{listingUrl:'https://www.example.com/home/1',monthlyRent:2850,
-  photosReviewed:true,travelMinutes:{commute:28,church:15,ballet:null},visitStatus:'visited',leaseStatus:'issue',memo:'1층\n마당 작음',compared:true});
- assert.equal(store.save(storage,[full]),true);
- assert.deepEqual(store.load(storage),{records:[full],error:null});
+  photosReviewed:true,travelMinutes:{commute:28,destinationA:15,destinationB:null},visitStatus:'visited',leaseStatus:'issue',memo:'1층\n마당 작음',compared:true});
+ const destinations=places({name:'교회',address:A});
+ assert.equal(store.save(storage,[full],destinations),true);
+ assert.deepEqual(store.load(storage),{records:[full],destinations,error:null});
+});
+test('destinations need a street number and state, and survive deleting every home',()=>{
+ assert.equal(store.destinationAddress(''),'');
+ assert.equal(store.destinationAddress(' 1  Main St, Plano, TX 75024 '),'1 Main St, Plano, TX 75024');
+ for(const bad of ['교회','Plano, TX, USA','1 Main St, Plano','1 Main St, Plano, TX'+'x'.repeat(200)])assert.equal(store.destinationAddress(bad),null,bad);
+ const storage=memoryStorage();
+ store.save(storage,[],places({address:A}));
+ assert.equal(store.load(storage).destinations.destinationA.address,A);
+ store.save(storage,[],places());
+ assert.equal(storage.data.size,0);
+});
+test('church and ballet minutes typed earlier move to A and B with their names',()=>{
+ const old=JSON.stringify({format:'tx-home-candidates',version:1,savedAt:T1,candidates:[{address:'1 Main St',updatedAt:T1,travelMinutes:{commute:null,church:12,ballet:null}}]});
+ const loaded=store.load(memoryStorage({[store.KEY]:old}));
+ assert.deepEqual(loaded.records[0].travelMinutes,{commute:null,destinationA:12,destinationB:null});
+ assert.deepEqual(loaded.destinations,places({name:'교회'}));
+});
+test('typed minutes follow the place, not the slot',()=>{
+ const at=(name,address='')=>({name,address});
+ assert.equal(store.destinationReplaced(at('교회'),at('교회',A)),false,'adding the address keeps them');
+ assert.equal(store.destinationReplaced(at('교회',A),at('우리 교회',A)),false,'renaming keeps them');
+ assert.equal(store.destinationReplaced(at(''),at('교회',A)),false);
+ assert.equal(store.destinationReplaced(at('교회',A),at('교회',B)),true);
+ assert.equal(store.destinationReplaced(at('교회',A),at('교회')),true);
+ assert.equal(store.destinationReplaced(at('교회'),at('학원',B)),true);
+});
+test('import fills empty destinations and never mixes minutes of different places',()=>{
+ const mine=[record('1 Main St',{travelMinutes:{destinationA:7}})];
+ const file=store.parseImport(store.exportJson([record('1 main st',{travelMinutes:{destinationA:30,destinationB:9},updatedAt:T2}),
+  record('2 Main St',{travelMinutes:{destinationA:31}})],places({address:B},{name:'학원',address:B})));
+ const kept=store.reconcileDestinations(mine,places({address:A}),file);
+ assert.deepEqual(kept.destinations,places({address:A},{name:'학원',address:B}));
+ assert.deepEqual(kept.records.map(x=>[x.travelMinutes.destinationA,x.travelMinutes.destinationB]),[[7,9],[null,null]]);
+ const fresh=store.reconcileDestinations([],places(),file);
+ assert.equal(fresh.records[1].travelMinutes.destinationA,31);assert.equal(fresh.adopted,2);
 });
 test('geocoder output and school names are dropped before storage and export',()=>{
  const storage=memoryStorage();
@@ -74,7 +112,7 @@ test('merge never deletes, keeps the newest edit and never compares more than th
 });
 test('unreadable data is set aside, and blocked or full storage is reported',()=>{
  const storage=memoryStorage({[store.KEY]:'{broken'});
- assert.deepEqual(store.load(storage),{records:[],error:'unreadable'});
+ assert.deepEqual(store.load(storage),{records:[],destinations:places(),error:'unreadable'});
  assert.equal(storage.data.get(store.KEY+':unreadable'),'{broken');
  assert.equal(store.load(null).error,'unavailable');
  assert.equal(store.load({getItem(){throw Error('denied')}}).error,'unavailable');
