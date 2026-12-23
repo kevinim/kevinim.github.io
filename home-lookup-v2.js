@@ -111,7 +111,8 @@ function candidateSchoolHtml(item,raw=schoolAssignmentFor(item)){
  const cross=raw.district==='043907'?mckinneyCrosscheckFor(item,raw):null;
  const live=item.mckinneyLiveCheck;
  const view=raw.district!=='043907'?plan:live?.kind==='source-conflict'?live:cross;
- if(view?.kind!=='reference-only')return '<b>학교 후보 미표시 · 공식 Finder 확인 필요</b><br>'+
+ const alerts=window.SchoolReferencePreview?.alertHtml?.(plan,escape)||'';
+ if(view?.kind!=='reference-only')return alerts+'<b>학교 후보 미표시 · 공식 Finder 확인 필요</b><br>'+
   escape(view?.reason||'학교 경계 자료를 확인하지 못했습니다.')+' 이 주소에 학교가 없다는 뜻은 아닙니다.';
  const levels={elementary:'초등',middle:'중등',high:'고등',senior:'Senior High'};
  const order=Object.values(levels),rank=c=>order.indexOf(c.levelText||c.level);
@@ -123,7 +124,7 @@ function candidateSchoolHtml(item,raw=schoolAssignmentFor(item)){
  });
  const notes=[view.missing.length?'미확인 학교급: '+view.missing.join(', '):'',
   ...(view.sourceWarnings||[]),...(plan?.notices||[])].filter(Boolean);
- return '<b>GIS 참고 후보 · 배정 미인증 · '+escape(districtName(raw.district,'ko')||raw.district)+' '+escape(plan?.year||'2026–27 Finder')+'</b><br>'+
+ return alerts+'<b>GIS 참고 후보 · 배정 미인증 · '+escape(districtName(raw.district,'ko')||raw.district)+' '+escape(plan?.year||'2026–27 Finder')+'</b><br>'+
   rows.join('<br>')+'<br><span class="source">'+(notes.length?escape(notes.join(' '))+' ':'')+
   '실제 배정은 학군 공식 Finder에서 주소·학년·호수로 확인하세요.</span>';
 }

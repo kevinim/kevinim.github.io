@@ -841,6 +841,8 @@ function renderAddressSchoolPriority(){
      campusId:c.campusId,verifiedRating:c.verifiedRating}))
   :view.schools.map(s=>({name:s.name,school:s,
     levelText:s.type==='elementary'?'초등':s.type==='middle'?'중등':'고등',grades:''}));
+ const enrollmentAlerts=window.SchoolReferencePreview?.alertBox?.(document,home?.schoolReferencePlan);
+ if(enrollmentAlerts)cards.appendChild(enrollmentAlerts);
  for(const entry of addressSchoolCardSlots(view,cardsToShow)){
   if(entry.missing){
    const card=document.createElement('div');card.className='home-assignment-school';

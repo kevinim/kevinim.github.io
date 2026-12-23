@@ -38,7 +38,7 @@ for(const [next,previous] of [
  ['region-compare.js?v=2','region-compare.js?v=1']
 ])normalizedMainHtml=replaceOnce(normalizedMainHtml,next,previous.replaceAll('$','$$$$'));
 // ISD comparison: one self-contained deferred script tag.
-normalizedMainHtml=replaceOnce(normalizedMainHtml,'<script src="./features/isd-compare.js?v=1" defer></script>','');
+normalizedMainHtml=replaceOnce(normalizedMainHtml,'<script src="./features/isd-compare.js?v=2" defer></script>','');
 // Saved home candidates: undo only its storage and commute notices and three script tags.
 for(const [next,previous] of [
  ['이동시간 추정은 집과 직장, 직접 정한 목적지 A·B 사이의 도로를 기준으로 하며 교통량은 반영하지 않습니다.','통근 시간은 사용자가 선택한 목적지와 ZIP 대표점을 기준으로 계산하며 실시간 교통량은 반영하지 않습니다.'],
@@ -66,7 +66,7 @@ for(const [newRef,oldRef] of regionalCacheRefs){
   'Exactly one reviewed P3 cache reference required: '+newRef);
  normalizedMainHtml=normalizedMainHtml.replace(newRef,oldRef);
 }
-normalizedMainHtml=normalizedMainHtml.replace('./home-lookup-v2.js?v=30','./home-lookup-v2.js?v=27')
+normalizedMainHtml=normalizedMainHtml.replace('./home-lookup-v2.js?v=31','./home-lookup-v2.js?v=27')
  .replace('./official-school-review.js?v=5','./official-school-review.js?v=1');
 
 /* The six-section UI is a presentation-only change. Subtract its EXACT
@@ -99,7 +99,9 @@ normalizedMainHtml=replaceOnce(normalizedMainHtml,
 // Unwind only this PR's verified source-identity helper cache bump before the
 // immutable archival HTML byte comparison; do not relax any other HTML guard.
 normalizedMainHtml=replaceOnce(normalizedMainHtml,
- 'features/school-reference-preview.js?v=5','features/school-reference-preview.js?v=1');
+ 'features/school-reference-preview.js?v=6','features/school-reference-preview.js?v=1');
+// New-student enrollment warnings: the CSS bundle changes only its cache pin here.
+normalizedMainHtml=replaceOnce(normalizedMainHtml,'first-render-ui.bundle.css?v=4','first-render-ui.bundle.css?v=3');
 // Address-first UI: subtract ONLY exact approved main-page UI/cache deltas.
 const priorityElement=normalizedMainHtml.match(/<div id="homeCandidates"><\/div><section id="homeAssignmentPriority" class="home-assignment-priority"[\s\S]*?<\/section><\/div><div class="panel office-controls">/);
 assert.ok(priorityElement&&priorityElement[0].includes('id="homeAssignmentPrioritySchools"'),
@@ -111,7 +113,7 @@ normalizedMainHtml=replaceOnce(normalizedMainHtml,
 for(const [next,previous] of [
  ['<input type="checkbox" id="referenceBoundaryOverlay" checked>','<input type="checkbox" id="referenceBoundaryOverlay">'],
  ['map-first-split.css?v=2','map-first-split.css?v=1'],
- ['dashboard-main.js?v=24','dashboard-main.js?v=10'],
+ ['dashboard-main.js?v=25','dashboard-main.js?v=10'],
  ['allen-lookup.js?v=7','allen-lookup.js?v=5'],
  ['home-lookup-v2.js?v=27','home-lookup-v2.js?v=20'],
  ['denton-official-zone-references.js?v=2','denton-official-zone-references.js?v=1'],

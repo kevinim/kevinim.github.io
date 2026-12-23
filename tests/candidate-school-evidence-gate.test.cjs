@@ -35,6 +35,12 @@ test('comparison card labels a clean GIS chain as an uncertified reference',()=>
  assert.match(out,/GIS 참고 후보 · 배정 미인증/);
  for(const f of chain)assert.ok(out.includes(f.properties.school),f.properties.school);
 });
+test('saved home card shows the new-student warning before its schools',()=>{
+ const christie=prosper.find(f=>f.properties.campusId==='043912117');
+ const out=html(item,{district:'PROSPER',status:'current',features:[christie,...chain.slice(1)]});
+ assert.match(out,/^<div class="enrollment-alerts">[\s\S]*Christie[\s\S]*Thomson[\s\S]*GIS 참고 후보/);
+ assert.match(html(item,{district:'PROSPER',status:'boundary-review',features:chain}),/^<div class="enrollment-alerts">[\s\S]*학교 후보 미표시/);
+});
 test('comparison card withholds schools near a zone boundary and from historical polygons',()=>{
  for(const raw of [
   {district:'PROSPER',status:'boundary-review',edge:{distanceMeters:20,thresholdMeters:150},features:chain},

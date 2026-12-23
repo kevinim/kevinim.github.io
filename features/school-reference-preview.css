@@ -7,4 +7,13 @@
 .school-reference-list{margin:7px 0;padding-left:22px;list-style:disc}
 .school-reference-list li{margin:4px 0}
 .school-reference-preview a{display:inline-block;min-height:35px;margin-top:8px}
+.enrollment-alerts{grid-column:1/-1;display:grid;gap:8px;margin:0 0 10px;font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+.enrollment-alert{padding:10px 12px;border:1px solid #d9a441;border-left-width:5px;border-radius:9px;background:#fff6df;color:#5c3d06}
+.enrollment-alert.is-closed{border-color:#c4493a;background:#fdeeea;color:#7a2318}
+.enrollment-alert strong{display:block;font-size:14px;color:inherit}
+.enrollment-alert p{margin:3px 0 0;color:inherit}
+.enrollment-ask{margin:0;font-weight:700}
+.enrollment-alerts .enrollment-source{justify-self:start;margin:0;min-height:0;padding:4px 0;color:inherit;font-weight:700;text-decoration:underline}
+html[data-theme="dark"] .enrollment-alert{background:#43351c;border-color:#b98a35;color:#ffe9b8}
+html[data-theme="dark"] .enrollment-alert.is-closed{background:#4a2522;border-color:#d8695a;color:#ffd9d2}
 @media(max-width:720px){.home-reference-control{padding:10px 8px}.home-reference-control .mini-btn{width:100%}}
