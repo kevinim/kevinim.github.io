@@ -115,21 +115,24 @@
   const missing=text=>make('span',{className:'candidate-table-missing',textContent:text});
   const commute=window.CandidateCommute;
   const best=()=>make('span',{className:'candidate-table-best',textContent:'가장 짧음'});
-  const roadCells=(estimates,out,back)=>{
+  const roadCells=(slot,out,back)=>{
+   const estimates=items.map(item=>commute?.estimateFor(item,slot)??null);
    const both=x=>x.outMinutes+x.backMinutes,shortest=lowest(estimates,x=>x?both(x):NaN);
-   return estimates.map(x=>!x?[missing('미계산')]:[
+   return estimates.map((x,i)=>!x?[missing(commute===undefined||commute?.isPending(items[i],slot)?'계산 중…':'미계산')]:[
     out+' 약 '+x.outMinutes+'분 · '+back+' 약 '+x.backMinutes+'분',
     make('small',{textContent:'편도 '+x.outMiles.toFixed(1)+' / '+x.backMiles.toFixed(1)+'마일'+(x.approximate?' · 건물·호수 위치 미확인':'')}),
     ...(both(x)===shortest?[best()]:[])]);
   };
-  const commutes=items.map(item=>commute?.estimateFor(item)??null),commuteCells=roadCells(commutes,'출근','퇴근');
-  const fuels=items.map(item=>commute?.fuelFor(item)??null);
-  const fuelCells=fuels.map((x,i)=>[x?'약 '+money(Math.round(x.usd)):missing(commutes[i]?'유가 자료·연비·출근일 확인 필요':'미계산')]);
+  // Without a workplace these two rows would be empty for every home.
+  const workplace=!!commute?.hasWorkplace(),fuels=items.map(item=>commute?.fuelFor(item)??null);
+  const fuelCells=fuels.map((x,i)=>[x?'약 '+money(Math.round(x.usd)):missing(commute?.estimateFor(items[i])?'유가 자료·연비·출근일 확인 필요':
+   commute?.isPending(items[i],'commute')?'계산 중…':'미계산')]);
+  const workplaceLines=workplace?[['통근 추정 (교통량 제외)',roadCells('commute','출근','퇴근')],['월 유류비 추정',fuelCells]]:[];
   const linkCells=items.map((item,i)=>{
    const links=commute?.directions(item)||[];
    return links.length?links.map(({label,href})=>{
     const link=make('a',{href,target:'_blank',rel:'noopener noreferrer',textContent:label+' ↗',className:'candidate-table-link'});
-    link.setAttribute('aria-label','후보 '+'ABC'[i]+' '+label+' 경로를 Google 지도에서 보기');
+    link.setAttribute('aria-label','후보 '+(i+1)+' '+label+' 경로를 Google 지도에서 보기');
     return link;
    }):[missing('목적지 없음')];
   });
@@ -138,29 +141,38 @@
   const destinationLines=store.DESTINATIONS.flatMap(slot=>{
    const label=book.destinationLabel(slot),typed=items.some(item=>item.travelMinutes?.[slot]);
    const set=!!book.destinations()[slot].address;
-   return [...(set?[[label+' (교통량 제외)',roadCells(items.map(item=>commute?.estimateFor(item,slot)??null),'가는 길','오는 길')]]:[]),
+   return [...(set?[[label+' (교통량 제외)',roadCells(slot,'가는 길','오는 길')]]:[]),
     ...(typed||!set?[[label+' (직접 확인)',typed?minutes(slot):items.map(()=>[missing('목적지 미설정')])]]:[])];
   });
   const lines=[
    ['월 임대료',amounts(item=>item.homeNotes?.monthlyRent??NaN,money,'가장 낮음')],
-   ['통근 추정 (교통량 제외)',commuteCells],['월 유류비 추정',fuelCells],['Google 지도 경로',linkCells],
+   ...workplaceLines,['Google 지도 경로',linkCells],
    ['출근 시간 (직접 확인)',minutes('commute')],...destinationLines,
    ['학교 (참고)',items.map((item,i)=>schoolCell(i))],
    ['방문',items.map(item=>[store.VISIT[item.visitStatus]])],
    ['계약 검토',items.map(item=>[store.LEASE[item.leaseStatus]])],
-   ['매물',items.map((item,i)=>[item.listingUrl?listingLink(item.listingUrl,'매물 보기 ↗','후보 '+'ABC'[i]):make('span',{className:'candidate-table-missing',textContent:'링크 없음'})])],
+   ['매물',items.map((item,i)=>[item.listingUrl?listingLink(item.listingUrl,'매물 보기 ↗','후보 '+(i+1)):make('span',{className:'candidate-table-missing',textContent:'링크 없음'})])],
    ['메모',items.map(item=>[item.memo?make('span',{className:'candidate-table-memo',textContent:item.memo}):make('span',{className:'candidate-table-missing',textContent:'없음'})])]
   ];
   // Explicit roles: the phone layout changes display, which drops table semantics.
   const cell=(tag,role,...children)=>{const node=make(tag,{},...children);node.setAttribute('role',role);return node;};
   const head=cell('tr','row',cell('td','cell'),...items.map((item,i)=>
-   cell('th','columnheader',make('b',{textContent:'후보 '+'ABC'[i]}),make('span',{textContent:item.typedAddress}))));
+   cell('th','columnheader',make('b',{textContent:'후보 '+(i+1)}),make('span',{textContent:item.typedAddress}))));
   const body=lines.map(([label,cells])=>cell('tr','row',cell('th','rowheader',label),...cells.map(parts=>cell('td','cell',...parts))));
   const grid=make('table',{},make('caption',{textContent:'나란히 비교 · 임대료와 직접 확인한 이동시간은 입력한 값'}),
    cell('thead','rowgroup',head),cell('tbody','rowgroup',...body));
   grid.setAttribute('role','table');
   grid.style.setProperty('--candidates',items.length);
   table.replaceChildren(grid);
+  if(commute&&!workplace){
+   const note=make('p',{className:'source candidate-table-workplace'},'직장을 정하면 통근 추정과 월 유류비도 이 표에 나옵니다. ',
+    button('직장 정하기',()=>{
+     const field=document.getElementById('destination');
+     field?.scrollIntoView({block:'center'});field?.focus({preventScroll:true});
+    }));
+   note.dataset.footnotesKeep='';
+   table.append(note);
+  }
   const basis=fuels.find(Boolean);
   if(basis){
    const note=make('p',{className:'source',textContent:'월 유류비: 월 '+basis.days+'일 왕복, '+basis.mpg+' MPG, AAA '+basis.priceDate+' 지역 평균 $'+basis.price.toFixed(2)+
@@ -172,7 +184,7 @@
 
  function loadStyles(){
   if(document.querySelector('link[data-candidate-library-css]'))return;
-  const css=make('link',{rel:'stylesheet',href:'./features/candidate-library.css?v=3'});
+  const css=make('link',{rel:'stylesheet',href:'./features/candidate-library.css?v=4'});
   css.dataset.candidateLibraryCss='1';
   document.head.append(css);
  }
@@ -181,7 +193,9 @@
   if(optionalLoaded)return;
   optionalLoaded=true;
   loadStyles();
-  document.head.append(make('script',{src:'./features/candidate-commute.js?v=2'}));
+  const script=make('script',{src:'./features/candidate-commute.js?v=3'});
+  script.addEventListener('error',()=>{window.CandidateCommute=null;book.refresh();});
+  document.head.append(script);
  }
 
  // ---- Destinations A and B ----------------------------------------------

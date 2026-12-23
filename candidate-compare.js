@@ -39,15 +39,16 @@ function updateCandidateMinutes(items,index,key,value){
 // A condition is never marked verified using a campus marker, ZIP, GIS boundary,
 // a user-entered trip estimate, or a city/county hazard/healthcare observation.
 // estimate: optional free-flow road estimate; it never counts as a checked commute.
-// destinations: {destinationA:{name,address,estimate}, destinationB:{…}}.
-function candidateSuitability(item,assignment,estimate=null,destinations=null){
+// destinations: {destinationA:{name,address,estimate,pending}, destinationB:{…}}.
+// pending: the road estimate is still being calculated.
+function candidateSuitability(item,assignment,estimate=null,destinations=null,pending=false){
   const status=assignment?.status||'unavailable';
   const disputed=['conflict','apartment-split-review','feeder-review',
     'boundary-review','finder-boundary-review','needs-address-verification'].includes(status);
-  const pending=status==='loading';
+  const schoolLoading=status==='loading';
   const school={
-    id:'school',label:'초·중·고 B 이상',state:disputed?'conflict':pending?'loading':'unknown',
-    value:disputed?'경계·배정 확인 필요':pending?'학교 자료 조회 중':'공식 배정 미확인',
+    id:'school',label:'초·중·고 B 이상',state:disputed?'conflict':schoolLoading?'loading':'unknown',
+    value:disputed?'경계·배정 확인 필요':schoolLoading?'학교 자료 조회 중':'공식 배정 미확인',
     note:'TEA 2026 학업등급은 주소 배정 인증이 아님 · 공식 Finder에서 학년·호수 확인'
   };
   const minutes=item?.travelMinutes||{};
@@ -63,12 +64,17 @@ function candidateSuitability(item,assignment,estimate=null,destinations=null){
     commute.value=estimate.outMinutes>30?'교통량 없이도 30분 초과 추정':'교통량 제외 약 '+estimate.outMinutes+'분 추정';
     commute.note='출근 '+estimate.outMinutes+'분 · 퇴근 '+estimate.backMinutes+'분(OSRM 도로망). 출근 시간대에는 더 걸릴 수 있으니 실제 시간을 확인해 입력';
   }
+  if(work===null&&!estimate&&pending){
+    commute.value='이동시간 계산 중…';
+    commute.note='집과 직장 위치, 도로 경로를 확인하고 있습니다';
+  }
   function visit(id){
-    const n=parseCandidateMinutes(minutes[id]),{address,estimate:road}=destinations?.[id]||{};
+    const n=parseCandidateMinutes(minutes[id]),{address,estimate:road,pending:waiting}=destinations?.[id]||{};
     const fact={id,label:destinationLabel(id,destinations)};
     if(n!==null)return {...fact,state:'entered',value:'사용자 입력 '+n+'분',note:'이동수단·시간대 미검증 · 합격 기준 미설정'};
     if(road)return {...fact,state:'estimated',value:'교통량 제외 약 '+road.outMinutes+'분 추정',
       note:'가는 길 '+road.outMinutes+'분 · 오는 길 '+road.backMinutes+'분(OSRM 도로망). 붐비는 시간에는 더 걸릴 수 있음'};
+    if(address&&waiting)return {...fact,state:'unknown',value:'이동시간 계산 중…',note:'집과 목적지 위치, 도로 경로를 확인하고 있습니다'};
     return {...fact,state:'unknown',value:address?'이동시간 확인 필요':'목적지 주소 미설정',
       note:address?'아직 계산하지 못함 · 주소와 경로 확인 필요':'목적지 A·B 설정에서 주소를 저장하면 자동으로 계산'};
   }
@@ -107,15 +113,19 @@ if (typeof document !== 'undefined') {
     return '<details class="candidate-housing-entry"><summary>임대료 · 매물 사진 직접 확인</summary>'+
       '<div class="candidate-housing-fields">'+
       '<label>월 임대료 ($)<input type="number" inputmode="numeric" min="1" max="30000" step="1"'+
-      ' data-candidate-rent="'+index+'" aria-label="후보 '+ 'ABC'[index]+' 월 임대료 (달러)"'+
+      ' data-candidate-rent="'+index+'" aria-label="후보 '+ (index+1)+' 월 임대료 (달러)"'+
       ' value="'+(rent??'')+'"></label>'+
       '<label class="candidate-housing-photos"><input type="checkbox" data-candidate-photos="'+index+'"'+checked+'>'+
       '<span>매물 사진 검토 표시</span></label></div>'+
       '<p>직접 작성한 확인 메모입니다. 매물 제공처·사진·실제 가격을 확인하세요. '+keepNote+'</p></details>';
   }
   function drawSuitability(item,assignment,index){
-    const facts=orderedCandidateSuitability(candidateSuitability(item,assignment,window.CandidateCommute?.estimateFor(item),
-      Object.fromEntries(Object.entries(destinations).map(([slot,x])=>[slot,{...x,estimate:window.CandidateCommute?.estimateFor(item,slot)}]))),focusPriority);
+    const travel=window.CandidateCommute;
+    // undefined: the time module is still loading; null: it could not be loaded.
+    const pending=slot=>travel===undefined||!!travel?.isPending(item,slot);
+    const facts=orderedCandidateSuitability(candidateSuitability(item,assignment,travel?.estimateFor(item),
+      Object.fromEntries(Object.entries(destinations).map(([slot,x])=>[slot,{...x,estimate:travel?.estimateFor(item,slot),pending:pending(slot)}])),
+      !!travel?.isPending(item,'commute')),focusPriority);
     const rows=facts.map(f=>'<div class="candidate-fit-row"><dt>'+escape(f.label)+'</dt>'+
       '<dd><span class="candidate-fit-state" data-state="'+f.state+'">'+escape(f.value)+'</span>'+
       '<small>'+escape(f.note)+'</small></dd></div>').join('');
@@ -123,9 +133,9 @@ if (typeof document !== 'undefined') {
     const fields=CANDIDATE_TRAVEL_IDS.map(key=>[key,key==='commute'?'Plano 출근':destinationLabel(key,destinations)])
       .map(([key,label])=>'<label>'+escape(label)+' (분)<input type="number" inputmode="numeric" min="1" max="240" step="1"'+
       ' data-candidate-minutes="'+key+'" data-candidate-index="'+index+'"'+
-      ' aria-label="후보 '+ 'ABC'[index]+' '+escape(label)+' 이동시간(분)"'+
+      ' aria-label="후보 '+ (index+1)+' '+escape(label)+' 이동시간(분)"'+
       ' value="'+(parseCandidateMinutes(minutes[key])??'')+'"></label>').join('');
-    return '<section class="candidate-fit" aria-label="후보 '+ 'ABC'[index]+' 조건별 적합성">'+
+    return '<section class="candidate-fit" aria-label="후보 '+ (index+1)+' 조건별 적합성">'+
       '<strong class="candidate-fit-title">조건별 적합성 · 미확인 항목 별도</strong>'+
       '<dl class="candidate-fit-list">'+rows+'</dl>'+
       '<details class="candidate-time-entry"><summary>이동시간 직접 입력 (선택)</summary>'+
@@ -193,7 +203,7 @@ if (typeof document !== 'undefined') {
       const typed=item.typedAddress||item.address;
       const matched=located&&normalizedCandidateAddress(typed)!==normalizedCandidateAddress(item.address)?'<small class="candidate-matched">지도 주소: '+escape(item.address)+'</small>':'';
       const rows = d ? [['ZIP 통계구역',escape(d.z+' · 대표 지명 '+displayPlace(d.name))],['전체 인구',d.pop == null ? '미공개' : fmt(d.pop)+'명'],['중위 연령',d.age == null ? '미공개' : d.age+'세'],['18세 미만',pct(d.kids)],['미성년자 동거 가구',pct(d.childHH)],['중위 가구 소득',money(d.income)],['백인 (비히스패닉)',pct(d.white)],['흑인 (비히스패닉)',pct(d.black)],['아시아계 (비히스패닉)',pct(d.asian)],['히스패닉',pct(d.hispanic)],['복수 인종 (비히스패닉)',pct(d.multiracial)],['미 원주민 (비히스패닉)',pct(d.native)],['태평양 제도계 (비히스패닉)',pct(d.pacific)],['기타 인종 (비히스패닉)',pct(d.other)],['한국계',pct(d.korean)],['인도계',pct(d.indian)],['중국계',pct(d.chinese)],['베트남계',pct(d.vietnamese)],['필리핀계',pct(d.filipino)]] : [['지역',located?'ZIP 경계 확인 필요':'위치 확인 후 표시']];
-      return `<article class="candidate-card"><div class="candidate-heading"><strong>후보 ${'ABC'[i]}</strong><button type="button" class="mini-btn" data-remove="${i}" aria-label="후보 ${'ABC'[i]} ${store?'비교에서 빼기':'삭제'}">${store?'비교에서 빼기':'삭제'}</button></div><div class="candidate-address">${escape(typed)}</div>${matched}<div class="candidate-schools"><b>주소 연결 학교 · TEA 2026 예비 등급</b><br>${schoolText}</div>${locate}${drawSuitability(item,assignment,i)}<details class="candidate-demographics"><summary>ZIP 통계 참고 펼치기 · ACS 2024</summary><p class="candidate-demographics-note">ZIP/ZCTA 추정 통계이며 배정학교·주소별 위험 또는 주민 개개인을 뜻하지 않습니다.</p><dl>${rows.map(([label,value])=>`<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl></details><button type="button" class="mini-btn candidate-open" data-open="${i}">지도에서 보기</button></article>`;
+      return `<article class="candidate-card"><div class="candidate-heading"><strong>후보 ${i+1}</strong><button type="button" class="mini-btn" data-remove="${i}" aria-label="후보 ${i+1} ${store?'비교에서 빼기':'삭제'}">${store?'비교에서 빼기':'삭제'}</button></div><div class="candidate-address">${escape(typed)}</div>${matched}<div class="candidate-schools"><b>주소 연결 학교 · TEA 2026 예비 등급</b><br>${schoolText}</div>${locate}${drawSuitability(item,assignment,i)}<details class="candidate-demographics"><summary>ZIP 통계 참고 펼치기 · ACS 2024</summary><p class="candidate-demographics-note">ZIP/ZCTA 추정 통계이며 배정학교·주소별 위험 또는 주민 개개인을 뜻하지 않습니다.</p><dl>${rows.map(([label,value])=>`<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl></details><button type="button" class="mini-btn candidate-open" data-open="${i}">지도에서 보기</button></article>`;
     }).join('');
     container.querySelectorAll('.candidate-time-entry').forEach((node,i)=>{node.open=!!expanded[i]});
     container.querySelectorAll('.candidate-demographics').forEach((node,i)=>{node.open=!!demographicsExpanded[i]});
@@ -269,11 +279,11 @@ if (typeof document !== 'undefined') {
   }
   function setLibrary(next){library=next;comparisons=next.filter(x=>x.compared);}
   function setDestinations(next){destinations=next;namePriorities();}
-  function commit(next,message,{undoable=false,places=destinations}={}){
+  function commit(next,message,{undoable=false,places=destinations,say=announce}={}){
     undoState=undoable?{library,destinations}:null;
     setLibrary(next);setDestinations(places);
     const saved=!store||store.save(store.browserStorage(),library.map(toRecord),destinations);
-    if(message||!saved)announce((message||'')+(saved?'':' 이 브라우저에 저장하지 못했습니다. 새로고침하기 전에 JSON으로 내보내세요.'));
+    if(message||!saved)say((message||'')+(saved?'':' 이 브라우저에 저장하지 못했습니다. 새로고침하기 전에 JSON으로 내보내세요.'));
     redraw();
   }
   function commitCompared(updated,message){
@@ -380,7 +390,7 @@ if (typeof document !== 'undefined') {
       if(rejected)return {ok:false,slot:rejected,message:(rejected==='destinationA'?'목적지 A':'목적지 B')+' 주소에 번지와 TX가 있어야 합니다. 추천 주소를 고르거나 전체 주소를 입력하세요.'};
       const next=store.normalizeDestinations(input);
       const replaced=store.DESTINATIONS.filter(slot=>store.destinationReplaced(destinations[slot],next[slot]));
-      const now=new Date().toISOString();let cleared=0;
+      const now=new Date().toISOString();let cleared=0,said='';
       const homes=library.map(item=>{
         const stale=replaced.filter(slot=>parseCandidateMinutes(item.travelMinutes?.[slot])!==null);
         if(!stale.length)return item;
@@ -388,8 +398,8 @@ if (typeof document !== 'undefined') {
         return {...item,updatedAt:now,travelMinutes:{...item.travelMinutes,...Object.fromEntries(stale.map(slot=>[slot,null]))}};
       });
       commit(homes,'목적지를 저장했습니다.'+(cleared?' 이전 목적지에 직접 입력한 시간 '+cleared+'개를 지웠습니다. 삭제 되돌리기로 복원할 수 있습니다.':''),
-        {undoable:cleared>0,places:next});
-      return {ok:true,message:el('candidateStatus').textContent};
+        {undoable:cleared>0,places:next,say:text=>{said=text}});
+      return {ok:true,message:said};
     },
     // Save a home from a listing by its typed address, then look up its location.
     // Values left empty never erase what is already saved for the same home.
@@ -488,7 +498,7 @@ if (typeof document !== 'undefined') {
     const now=new Date().toISOString();
     const item={...added,id:nextCandidateId++,listingUrl:'',visitStatus:'none',leaseStatus:'none',memo:'',compared:room,createdAt:now,updatedAt:now};
     if(store&&!store.normalizeRecord(toRecord(item))){announce('저장할 수 없는 형식의 주소입니다. 주소를 다시 검색하세요.');return;}
-    commit([...library,item],room?'후보 '+'ABC'[comparisons.length]+'에 추가했습니다.'+(store?' '+keepNote:''):
+    commit([...library,item],room?'후보 '+(comparisons.length+1)+'에 추가했습니다.'+(store?' '+keepNote:''):
       '후보로 저장했습니다. 이미 3곳을 비교 중이라 비교에는 넣지 않았습니다.');
   }
   function loadSaved(){

@@ -21,8 +21,8 @@ const PLACES=[point('100 Oak St, Allen, TX 75013',-96.7,33.1),point('300 Elm St,
  point('McKinney, TX 75070',-96.65,33.18,'Locality'),point('5000 Legacy Dr, Plano, TX 75024',-96.82,33.08),
  point('6000 Tennyson Pkwy, Plano, TX 75024',-96.81,33.07),point('10 Example Rd, Plano, TX 75025',-96.75,33.09),
  point('20 Example Rd, Allen, TX 75013',-96.69,33.11),point('30 Example Rd, Frisco, TX 75034',-96.83,33.15),
- point('500 Fir St, Allen, TX 75013',-96.71,33.12)];
-const HOMES=['100','300','500'].map(n=>PLACES.find(p=>p.address.startsWith(n+' '))).map(p=>p.location.x.toFixed(6)+','+p.location.y.toFixed(6));
+ point('500 Fir St, Allen, TX 75013',-96.71,33.12),point('600 Gum St, Allen, TX 75013',-96.72,33.13)];
+const HOMES=['100','300','500','600'].map(n=>PLACES.find(p=>p.address.startsWith(n+' '))).map(p=>p.location.x.toFixed(6)+','+p.location.y.toFixed(6));
 // Later homes are 10 minutes farther and later destinations 5 minutes farther.
 function tableAnswer(target){
  const points=decodeURIComponent(new URL(target).pathname).split('/').pop().split(';'),homes=points.filter(p=>HOMES.includes(p)).length;
@@ -72,6 +72,11 @@ const SAVED=JSON.stringify({format:'tx-home-candidates',version:1,savedAt:NOW,ca
    await button.click();
    assert.match(await status.innerText(),/직장을 고르거나/);
    assert.equal(geocoded.length,0,'no destination, no request');
+   // Without a workplace its two rows are left out and the table says how to fill them.
+   assert.doesNotMatch(await table.innerText(),/통근 추정 \(|월 유류비 추정|미계산/);
+   await table.getByRole('button',{name:'직장 정하기'}).click();
+   assert.equal(await page.evaluate(()=>document.activeElement.id),'destination');
+   assert.match(await table.locator('thead').innerText(),/후보 1[\s\S]*후보 2/,'homes are numbered; letters belong to destinations');
 
    const setDestination=value=>page.evaluate(v=>{const e=document.getElementById('destination');e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},value);
    await setDestination('5000 Legacy Dr, Plano, TX');
@@ -141,6 +146,10 @@ const SAVED=JSON.stringify({format:'tx-home-candidates',version:1,savedAt:NOW,ca
    await place(0).address.fill('10 Example Rd, Plano, TX 75025');
    await place(1).address.fill('20 Example Rd, Allen, TX 75013');
    await save();
+   assert.match(await form.innerText(),/목적지를 저장했습니다/);
+   assert.doesNotMatch(await page.locator('#candidateStatus').innerText(),/목적지를 저장했습니다/,'the notice is shown once');
+   assert.match(await tableRow('목적지 A · 교회').innerText(),/계산 중…/);
+   assert.match(await cards.nth(0).innerText(),/목적지 A · 교회[\s\S]*이동시간 계산 중…/);
    await tableRow('목적지 A · 교회').getByText('가는 길 약 27분').waitFor();
    assert.match(await tableRow('목적지 B').innerText(),/가는 길 약 32분 · 오는 길 약 33분/);
    assert.equal(routed.length,before[1]+1,'one request for the workplace, A and B');
@@ -158,6 +167,7 @@ const SAVED=JSON.stringify({format:'tx-home-candidates',version:1,savedAt:NOW,ca
     // What useHomeCandidate leaves behind; it needs the map library, which is not loaded here.
     home={address:'500 Fir St, Allen, TX 75013',typedAddress:'500 Fir St, Allen, TX 75013',ll:[33.12,-96.71],
      geocodeQuality:{usableForSchoolCandidate:true,matchType:'PointAddress'}};
+    document.getElementById('homeAssignmentPriority').hidden=false;
     document.getElementById('homeStatus').textContent='검색 결과 위치를 지도에 표시했습니다.';
    });
    await line.getByText(/이 집에서 직장 약 \d+분, 목적지 A · 교회 약 \d+분, 목적지 B 약 \d+분/).waitFor();
@@ -165,8 +175,22 @@ const SAVED=JSON.stringify({format:'tx-home-candidates',version:1,savedAt:NOW,ca
    const afterSearch=routed.length;
    await page.evaluate(()=>document.getElementById('addComparison').click());
    await page.locator('.candidate-library-item',{hasText:'500 Fir St'}).getByText(/목적지 B \d+분/).waitFor();
+   assert.match(await status.innerText(),/저장된 집 4곳 중 3곳/,'the count includes the home that was just added');
    await page.waitForTimeout(900);
    assert.equal(routed.length,afterSearch);
+   // A home saved before its times arrive is counted at once, not after the next run.
+   let releaseNew;holdRoute=new Promise(done=>{releaseNew=done});
+   await page.evaluate(()=>{
+    home={address:'600 Gum St, Allen, TX 75013',typedAddress:'600 Gum St, Allen, TX 75013',ll:[33.13,-96.72],
+     geocodeQuality:{usableForSchoolCandidate:true,matchType:'PointAddress'}};
+    document.getElementById('addComparison').click();
+   });
+   assert.match(await status.innerText(),/저장된 집 5곳 중 3곳의 이동시간을 계산했습니다. 나머지 1곳은 계산하는 중/);
+   releaseNew();holdRoute=null;
+   await page.getByText('저장된 집 5곳 중 4곳의 이동시간을 계산했습니다. 교통량').waitFor();
+   await page.locator('.candidate-library-item',{hasText:'600 Gum St'}).locator('summary').click();
+   await page.locator('.candidate-library-item',{hasText:'600 Gum St'}).getByRole('button',{name:'후보 삭제'}).click();
+   assert.match(await status.innerText(),/저장된 집 4곳 중 3곳/,'deleting a home updates the count');
    await page.evaluate(()=>clearHome());
    await line.waitFor({state:'hidden'});
 
@@ -179,10 +203,11 @@ const SAVED=JSON.stringify({format:'tx-home-candidates',version:1,savedAt:NOW,ca
    await place(0).address.fill('30 Example Rd, Frisco, TX 75034');
    await save();
    assert.match(await form.innerText(),/직접 입력한 시간 1개를 지웠습니다/);
-   assert.match(await tableRow('목적지 A · 교회').innerText(),/미계산/);
+   assert.match(await tableRow('목적지 A · 교회').innerText(),/계산 중…/);
    assert.match(await tableRow('목적지 B').innerText(),/가는 길 약 32분/,'the unchanged destination keeps its time');
    await page.getByText('이동시간을 계산하지 못했습니다').first().waitFor();
    const failed=routed.length;
+   assert.match(await tableRow('목적지 A · 교회').innerText(),/미계산/,'a failure is not shown as still running');
    await page.waitForTimeout(900);
    assert.equal(routed.length,failed,'a failed automatic run waits for the button');
    failRoute=false;await button.click();
