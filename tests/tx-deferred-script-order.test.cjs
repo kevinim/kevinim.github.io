@@ -6,11 +6,11 @@ const path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const scripts=[...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g)];
 test('TX dashboard preserves deployed synchronous and deferred script dependency order',()=>{
- assert.equal(scripts.length,76,'Unexpected script inventory; review dependency ordering before bundling');
+ assert.equal(scripts.length,77,'Unexpected script inventory; review dependency ordering before bundling');
  assert.match(scripts[0][1],/features\/theme-toggle\.js/);
  assert.doesNotMatch(scripts[0][0],/\sdefer\b/);
  assert.equal(scripts.slice(1).filter(m=>/\sdefer\b/.test(m[0])).length,17,'17 reviewed, late CFB/TEA, Map-First, saved-candidate and ISD comparison addons remain deferred');
- assert.equal(scripts.slice(1).filter(m=>!/\sdefer\b/.test(m[0])).length,58,'Reviewed candidate storage, Prosper year status and McKinney sources are synchronous and ordered');
+ assert.equal(scripts.slice(1).filter(m=>!/\sdefer\b/.test(m[0])).length,59,'Reviewed candidate storage, ZIP boundary decoder, Prosper year status and McKinney sources are synchronous and ordered');
  assert.ok(scripts.every(m=>!/\sasync\b/.test(m[0])),'Never async-load dependent school modules');
  assert.equal(scripts.map(m=>m[1]).length,new Set(scripts.map(m=>m[1])).size,'No duplicate JS');
 });
@@ -27,6 +27,7 @@ test('Leaflet and shared GIS modules evaluate before main bootstrap',()=>{
  assert.ok(index('area-label-hierarchy.js')<index('dashboard-main.js'));
  assert.ok(index('provider-requests.js')>index('area-label-hierarchy.js')&&index('provider-requests.js')<index('dashboard-main.js'),'Provider guard must load before routes');
  assert.ok(index('provider-requests.js')<index('liberty-basemap.js')&&index('liberty-basemap.js')<index('dashboard-main.js'),'Pinned Liberty adapter must precede main without disturbing provider guard');
+ assert.ok(index('zip-boundary-codec.js')<index('dashboard-main.js'),'ZIP boundary decoder precedes its only reader');
  assert.ok(index('dashboard-main.js')<index('carrollton-school-insights.js'));
  assert.ok(index('carrollton-school-insights.js')<index('tea-peims-public-share-addon.js'));
  assert.equal(index('compact-footnotes.js'),order.length-7,'Footnotes remain after school modules, before approved map-first extras');

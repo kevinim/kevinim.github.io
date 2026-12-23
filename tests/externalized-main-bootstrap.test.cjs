@@ -23,7 +23,9 @@ const regionalCacheRefs=[
  ['./features/area-assessment-core.js?v=4','./features/area-assessment-core.js?v=3'],
  ['./features/area-assessment.js?v=4','./features/area-assessment.js?v=3']
 ];
-let normalizedMainHtml=rawHtml;
+// First-load preloads: generated hints only, plus the ZIP boundary decoder tag.
+let normalizedMainHtml=require('../scripts/build-first-load-preloads.cjs').strip(rawHtml);
+normalizedMainHtml=replaceOnce(normalizedMainHtml,'<script src="./features/map/zip-boundary-codec.js?v=1"></script>','');
 // ISD comparison: one self-contained deferred script tag.
 normalizedMainHtml=replaceOnce(normalizedMainHtml,'<script src="./features/isd-compare.js?v=1" defer></script>','');
 // Saved home candidates: undo only its storage and commute notices and three script tags.
@@ -120,7 +122,10 @@ assert.equal(normalizedMainHtml,show('c12ab9860057e5d59b6f0e52e486b392f083da8a',
 const cacheNormalizedHtml=[["features/commute/provider-requests.js?v=2","features/commute/provider-requests.js?v=1"],["dashboard-main.js?v=9","dashboard-main.js?v=6"],["district-registry.js?v=3","district-registry.js?v=2"],["texas-address-suggest.js?v=3","texas-address-suggest.js?v=2"],["home-lookup-v2.js?v=20","home-lookup-v2.js?v=18"],["features/dashboard-extras.js?v=3","features/dashboard-extras.js?v=2"]].reduce((text,[next,prior])=>text.replaceAll(next,prior),normalizedMainHtml);
 // T05 reverses only the three exact reviewed semantic-control changes.
 const html=[["<label for=\"zipSelect\">","<label>"],["<label for=\"metric\">","<label>"],["<div class=\"seg\" id=\"levels\" role=\"group\" aria-label=\"학교 단계\"><button class=\"active\" data-v=\"all\" type=\"button\" aria-pressed=\"true\">전체</button><button data-v=\"elementary\" type=\"button\" aria-pressed=\"false\">초등</button><button data-v=\"middle\" type=\"button\" aria-pressed=\"false\">중등</button><button data-v=\"high\" type=\"button\" aria-pressed=\"false\">고등</button></div>","<div class=\"seg\" id=\"levels\"><button class=\"active\" data-v=\"all\">전체</button><button data-v=\"elementary\">초등</button><button data-v=\"middle\">중등</button><button data-v=\"high\">고등</button></div>"]].reduce((text,[next,prior])=>replaceOnce(text,next,prior),cacheNormalizedHtml);
-const js=fs.readFileSync(path.join(root,'dashboard-main.js'),'utf8');
+// ZIP boundaries read the smaller file first; undo only that fallback wrapper.
+const js=replaceOnce(fs.readFileSync(path.join(root,'dashboard-main.js'),'utf8'),
+ "    let obj=await window.TxZipBoundaries?.load();\r\n    if(!obj){\r\n      const res=await fetch('./dfw-zcta-boundaries.geojson',{cache:'default'});\r\n      if(!res.ok)throw new Error('ZIP 데이터 HTTP '+res.status);\r\n      obj=await res.json();\r\n    }\r\n",
+ "    const res=await fetch('./dfw-zcta-boundaries.geojson',{cache:'default'});\r\n    if(!res.ok)throw new Error('ZIP 데이터 HTTP '+res.status);\r\n    const obj=await res.json();\r\n");
 const external='<script src="./features/map/area-label-hierarchy.js?v=1"></script><script src="./dashboard-main.js?v=6"></script>';
 const oldCsp=old.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"/)?.[1];
 const newCsp=html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"/)?.[1];

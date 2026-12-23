@@ -33,7 +33,7 @@ test('an introduced dynamic code evaluator or document.write blocks the guard', 
 
 test('external script checksum removal blocks the guard', () => {
   const files = sources();
-  files['index.html'] = files['index.html'].replace(/integrity="sha256-[^"]+"/, '');
+  files['index.html'] = files['index.html'].replace(/(<script\b[^>]*)integrity="sha256-[^"]+"/, '$1');
   assert.ok(auditBrowserSurface(files).errors.some(x => x.includes('missing SRI')));
 });
 
