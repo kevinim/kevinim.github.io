@@ -39,7 +39,8 @@
    monthlyRent:make('input',{type:'number',inputMode:'numeric',min:'1',max:'30000',step:'1'}),
    visitStatus:choices(store.VISIT),
    leaseStatus:choices(store.LEASE),
-   memo:make('textarea',{rows:3,maxLength:store.MAX_MEMO})
+   memo:make('textarea',{rows:3,maxLength:store.MAX_MEMO}),
+   ...Object.fromEntries(store.COSTS.map(key=>[key,make('input',{type:'number',inputMode:'numeric',min:'0',max:String(store.MAX_COST),step:'1'})]))
   };
   const problems={listingUrl:'매물 링크는 https:// 로 시작하는 전체 주소를 입력하세요.',
    monthlyRent:'월 임대료는 1~30,000달러 정수를 입력하거나 비워 주세요.'};
@@ -48,31 +49,63 @@
    input.addEventListener('change',()=>{
     const ok=book.update(id,key,input.value);
     input.setAttribute('aria-invalid',String(!ok));
-    if(!ok)book.announce(problems[key]+' 이전 값이 그대로 저장되어 있습니다.');
+    if(!ok)book.announce((problems[key]||'월 비용은 0~'+store.MAX_COST.toLocaleString('en-US')+'달러 정수를 입력하거나 비워 주세요.')+' 이전 값이 그대로 저장되어 있습니다.');
    });
   }
   const field=(text,input,className='')=>make('label',{className},text,input);
+  // Filled in by updateRow once the cost module has loaded.
+  const costHints=Object.fromEntries(store.COSTS.map(key=>[key,make('small',{})])),costNote=make('p',{className:'source'});
+  const costLabels=Object.fromEntries(store.COSTS.map(key=>[key,make('span',{})]));
+  costNote.dataset.footnotesKeep='';
+  const costs=make('fieldset',{className:'candidate-library-costs wide',hidden:true},
+   make('legend',{textContent:'월 비용 ($) · 비워 두면 추정치 사용'}),
+   ...store.COSTS.map(key=>make('label',{},costLabels[key],fields[key],costHints[key])),costNote);
   const node=make('li',{className:'candidate-library-item'},
    make('label',{className:'candidate-library-pick'},compare,make('span',{},'비교')),
    make('div',{className:'candidate-library-main'},make('strong',{textContent:address}),facts,link),
-   make('details',{className:'candidate-library-edit'},make('summary',{},'링크·상태·메모 수정'),
+   make('details',{className:'candidate-library-edit'},make('summary',{},'링크·비용·상태·메모 수정'),
     make('div',{className:'candidate-library-fields'},
      field('매물 링크',fields.listingUrl,'wide'),field('월 임대료 ($)',fields.monthlyRent),
      field('방문 상태',fields.visitStatus),field('계약 검토 상태',fields.leaseStatus),
-     field('메모',fields.memo,'wide')),
+     field('메모',fields.memo,'wide'),costs),
     make('div',{className:'candidate-library-actions'},
      button('지도에서 보기',()=>book.openOnMap(book.items().find(x=>x.id===id))),
      button('후보 삭제',()=>{book.remove(id);undoButton.focus();}))));
-  return {node,compare,facts,link,fields,url:null};
+  return {node,compare,facts,link,fields,costs,costLabels,costHints,costNote,url:null};
  }
  function valueOf(item,key){
+  if(store.COSTS.includes(key))return String(item.monthlyCosts?.[key]??'');
   return key==='monthlyRent'?String(item.homeNotes?.monthlyRent??''):item[key]||'';
  }
+ // null until the cost module has loaded.
+ function costOf(item){
+  return window.CandidateCosts?.summarize({address:item.typedAddress,rent:item.homeNotes?.monthlyRent,
+   costs:item.monthlyCosts,fuelUsd:window.CandidateCommute?.fuelFor(item)?.usd??null})??null;
+ }
+ function fillCostNote(note,cities,intro=''){
+  const {text,links}=window.CandidateCosts.explain(cities);
+  note.replaceChildren(intro+text+' 출처: ',...links.flatMap(([textContent,href],i)=>
+   [...(i?[' · ']:[]),make('a',{href,target:'_blank',rel:'noopener noreferrer',textContent})]));
+ }
+ function updateCosts(row,cost){
+  row.costs.hidden=!cost;
+  if(!cost)return;
+  for(const {key,label,estimate} of cost.lines){
+   row.costLabels[key].textContent=label;
+   row.costHints[key].textContent=estimate?'추정 '+money(estimate.usd)+' · '+estimate.basis:'추정치 없음';
+  }
+  if(row.costCity===cost.city)return;
+  row.costCity=cost.city;
+  fillCostNote(row.costNote,[cost.city]);
+ }
  function updateRow(row,item){
+  const cost=costOf(item);
+  updateCosts(row,cost);
   row.compare.checked=item.compared;
   const rent=item.homeNotes?.monthlyRent,commute=window.CandidateCommute?.estimateFor(item);
   const trips=store.DESTINATIONS.map(slot=>[book.destinationLabel(slot),window.CandidateCommute?.estimateFor(item,slot)]).filter(x=>x[1]);
-  row.facts.replaceChildren(...[rent?'월 '+money(rent):'임대료 미입력',store.VISIT[item.visitStatus],store.LEASE[item.leaseStatus],
+  row.facts.replaceChildren(make('span',{className:rent?'candidate-library-rent':'',textContent:rent?'월 '+money(rent):'임대료 미입력'}),
+   ...[...(cost&&cost.total!==null?['참고 월 총비용 약 '+money(cost.total)+(cost.missing.length?' (빠짐: '+cost.missing.join(', ')+')':'')]:[]),store.VISIT[item.visitStatus],store.LEASE[item.leaseStatus],
     ...(commute?['통근 추정 '+commute.outMinutes+'분 (교통량 제외)']:[]),
     ...trips.map(([label,x])=>label+' '+x.outMinutes+'분 (교통량 제외)')]
    .map(textContent=>make('span',{textContent})));
@@ -100,6 +133,7 @@
   copy.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
   return [...copy.childNodes].slice(2);
  }
+ let costsOpen=false;
  function drawTable(){
   const items=book.compared();
   table.hidden=items.length<2;
@@ -125,9 +159,33 @@
   };
   // Without a workplace these two rows would be empty for every home.
   const workplace=!!commute?.hasWorkplace(),fuels=items.map(item=>commute?.fuelFor(item)??null);
-  const fuelCells=fuels.map((x,i)=>[x?'약 '+money(Math.round(x.usd)):missing(commute?.estimateFor(items[i])?'유가 자료·연비·출근일 확인 필요':
+  const typedFuel=items.map(item=>item.monthlyCosts?.fuel??null);
+  const fuelCells=fuels.map((x,i)=>typedFuel[i]!==null?[money(typedFuel[i]),make('small',{textContent:'직접 입력'})]:[x?'약 '+money(Math.round(x.usd)):missing(commute?.estimateFor(items[i])?'유가 자료·연비·출근일 확인 필요':
    commute?.isPending(items[i],'commute')?'계산 중…':'미계산')]);
-  const workplaceLines=workplace?[['통근 추정 (교통량 제외)',roadCells('commute','출근','퇴근')],['월 유류비 추정',fuelCells]]:[];
+  const showFuel=workplace||typedFuel.some(x=>x!==null);
+  const workplaceLines=workplace?[['통근 추정 (교통량 제외)',roadCells('commute','출근','퇴근')]]:[];
+  // Reference total, with its items on request. Fuel already has a row of its own.
+  const costs=items.map(costOf),hasCosts=costs.every(Boolean);
+  const costLines=[];
+  if(hasCosts){
+   const cheapest=window.CandidateCosts.comparable(costs)?lowest(costs,x=>x.total):null;
+   const toggle=button(costsOpen?'항목 접기':'항목 보기',()=>{
+    costsOpen=!costsOpen;drawTable();
+    document.getElementById('candidateCostToggle')?.focus();
+   });
+   toggle.id='candidateCostToggle';
+   toggle.setAttribute('aria-expanded',String(costsOpen));
+   toggle.setAttribute('aria-label','월 총비용 '+toggle.textContent);
+   costLines.push([['월 총비용 (참고) ',toggle],costs.map(x=>x.total===null?[missing('임대료를 입력하면 계산')]:
+    ['약 '+money(x.total),...(x.total===cheapest?[' ',make('span',{className:'candidate-table-best',textContent:'가장 낮음'})]:[]),
+     ...(x.missing.length?[make('small',{textContent:'빠짐: '+x.missing.join(', ')})]:[])])]);
+   if(costsOpen)window.CandidateCosts.ITEMS.forEach(({key,label},i)=>{
+    if(key==='fuel'&&showFuel)return;
+    costLines.push(['· '+label,costs.map(({lines})=>lines[i].usd===null?[missing('빠짐')]:
+     [money(lines[i].usd),make('small',{textContent:lines[i].basis})])]);
+   });
+  }
+  if(showFuel)costLines.push(['월 유류비 추정',fuelCells]);
   const linkCells=items.map((item,i)=>{
    const links=commute?.directions(item)||[];
    return links.length?links.map(({label,href})=>{
@@ -145,8 +203,8 @@
     ...(typed||!set?[[label+' (직접 확인)',typed?minutes(slot):items.map(()=>[missing('목적지 미설정')])]]:[])];
   });
   const lines=[
-   ['월 임대료',amounts(item=>item.homeNotes?.monthlyRent??NaN,money,'가장 낮음')],
-   ...workplaceLines,['Google 지도 경로',linkCells],
+   ['월 임대료',amounts(item=>item.homeNotes?.monthlyRent??NaN,value=>make('span',{className:'candidate-table-rent',textContent:money(value)}),'가장 낮음')],
+   ...costLines,...workplaceLines,['Google 지도 경로',linkCells],
    ['출근 시간 (직접 확인)',minutes('commute')],...destinationLines,
    ['학교 (참고)',items.map((item,i)=>schoolCell(i))],
    ['방문',items.map(item=>[store.VISIT[item.visitStatus]])],
@@ -158,12 +216,21 @@
   const cell=(tag,role,...children)=>{const node=make(tag,{},...children);node.setAttribute('role',role);return node;};
   const head=cell('tr','row',cell('td','cell'),...items.map((item,i)=>
    cell('th','columnheader',make('b',{textContent:'후보 '+(i+1)}),make('span',{textContent:item.typedAddress}))));
-  const body=lines.map(([label,cells])=>cell('tr','row',cell('th','rowheader',label),...cells.map(parts=>cell('td','cell',...parts))));
+  const body=lines.map(([label,cells])=>cell('tr','row',cell('th','rowheader',...[label].flat()),...cells.map(parts=>cell('td','cell',...parts))));
   const grid=make('table',{},make('caption',{textContent:'나란히 비교 · 임대료와 직접 확인한 이동시간은 입력한 값'}),
    cell('thead','rowgroup',head),cell('tbody','rowgroup',...body));
   grid.setAttribute('role','table');
   grid.style.setProperty('--candidates',items.length);
+  // A background redraw must not take the keyboard focus away from the toggle.
+  const onToggle=document.activeElement?.id==='candidateCostToggle';
   table.replaceChildren(grid);
+  if(onToggle)document.getElementById('candidateCostToggle')?.focus({preventScroll:true});
+  if(hasCosts&&costsOpen){
+   const note=make('p',{className:'source'});
+   note.dataset.footnotesKeep='';
+   fillCostNote(note,costs.map(x=>x.city),'월 총비용은 임대료에 항목별 추정치나 직접 입력한 금액을 더한 참고값입니다. 금액은 위 후보 목록의 수정에서 바꿉니다. ');
+   table.append(note);
+  }
   if(commute&&!workplace){
    const note=make('p',{className:'source candidate-table-workplace'},'직장을 정하면 통근 추정과 월 유류비도 이 표에 나옵니다. ',
     button('직장 정하기',()=>{
@@ -173,7 +240,7 @@
    note.dataset.footnotesKeep='';
    table.append(note);
   }
-  const basis=fuels.find(Boolean);
+  const basis=fuels.find((x,i)=>x&&typedFuel[i]===null);
   if(basis){
    const note=make('p',{className:'source',textContent:'월 유류비: 월 '+basis.days+'일 왕복, '+basis.mpg+' MPG, AAA '+basis.priceDate+' 지역 평균 $'+basis.price.toFixed(2)+
    '/gal 기준이며 통행료·주차비는 빠져 있습니다. 출근일과 연비는 출퇴근 경로의 월 출퇴근 비용에서 바꿉니다.'});
@@ -184,7 +251,7 @@
 
  function loadStyles(){
   if(document.querySelector('link[data-candidate-library-css]'))return;
-  const css=make('link',{rel:'stylesheet',href:'./features/candidate-library.css?v=4'});
+  const css=make('link',{rel:'stylesheet',href:'./features/candidate-library.css?v=5'});
   css.dataset.candidateLibraryCss='1';
   document.head.append(css);
  }
@@ -196,6 +263,10 @@
   const script=make('script',{src:'./features/candidate-commute.js?v=3'});
   script.addEventListener('error',()=>{window.CandidateCommute=null;book.refresh();});
   document.head.append(script);
+  // Without it the rent still shows; only the reference total is left out.
+  const costs=make('script',{src:'./features/candidate-costs.js?v=1'});
+  costs.addEventListener('load',()=>book.refresh());
+  document.head.append(costs);
  }
 
  // ---- Destinations A and B ----------------------------------------------

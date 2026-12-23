@@ -7,12 +7,13 @@ Scope: save rental candidates by address, keep notes on each, and compare three 
 | Validation, JSON format, browser storage | `features/candidate-store.js` |
 | Screen state, comparison cards, location lookup | `candidate-compare.js` |
 | Travel times to the workplace and destinations A/B (loaded once a home or destination is saved) | `features/candidate-commute.js` |
+| Reference monthly cost: rate tables, averages, total (loaded with the times) | `features/candidate-costs.js` |
 | Destination form, saved list, backup buttons, side-by-side table | `features/candidate-library.js`, `.css` |
 
 ## What is stored
 
 `localStorage['tx-dashboard-home-candidates-v1']`, up to 30 homes, on this browser only: typed address, listing link,
-monthly rent, photo check, three travel times, visit status, lease review status, memo, and whether the home is compared. The same entry holds destinations A and B: an optional
+monthly rent, typed monthly costs, photo check, three travel times, visit status, lease review status, memo, and whether the home is compared. The same entry holds destinations A and B: an optional
 name and the address as typed. They stay when all homes are deleted, and are removed by saving empty fields.
 
 When a street is typed without its direction ("700 Coleman St"), the search asks which address is meant. The one the user
@@ -53,6 +54,29 @@ directions. Estimates live in memory and disappear when the destination or a hom
 - Homes that Esri places only at a street, ZIP or city center are left out and named in the status line.
 - Monthly fuel uses the days, MPG and grade of the existing cost panel and the dated AAA snapshot (refused after 30 days).
   Tolls and parking are not included. Google Maps links let the user check rush hour and a toll-free route.
+
+## Reference monthly cost
+
+The rent is the main figure. Below it, "월 총비용 (참고)" adds estimates that the user can replace in the edit form of each
+home. A typed amount wins, 0 means nothing to pay, and an empty field uses the estimate.
+
+| Item | Estimate | Checked 2026-12-23 |
+| --- | --- | --- |
+| Electricity | [EIA table 5A](https://www.eia.gov/electricity/sales_revenue_price/pdf/table_5a.pdf), Texas average | 2024: $163.72 for 1,096 kWh. EIA lists no later release of this table |
+| Renters insurance | [NAIC through Triple-I](https://www.iii.org/fact-statistic/facts-statistics-renters-insurance), Texas average | 2023: $201 a year |
+| Water, sewer, drainage | City rate table at 8,000 gallons | [Allen](https://www.cityofallen.org/departments/community_services/utility_billing/water_and_waste_service_rates.php) and [McKinney](https://www.mckinneytexas.org/1453/Rates---Residential) from 2026-10-01, [Prosper](https://ecode360.com/44919518) from 2026-10-15 |
+| Trash and recycling | City rate table, one cart each | Allen $20.32 + $0.57 hazardous waste, McKinney $20.99, [Prosper](https://www.prospertx.gov/DocumentCenter/View/2737) $23.33 from 2026-02-01 |
+| Commute fuel | The commute estimate below | Needs a workplace |
+| Gas, internet, tolls | None: no reliable local average found | Typed only |
+
+- 8,000 gallons is what [Prosper bills](https://www.prospertx.gov/DocumentCenter/View/5987/2026-Residential-Water-and-Wastewater-Rates) a home without a winter history. The other two cities use the same amount so that homes compare.
+- Rates are for a single-family home inside the city with the smallest meter and, in Prosper, a lot under 10,000 sq ft.
+  Tax is left out, and so is Prosper's trash fuel surcharge, whose amount is not published.
+- The city is read from the typed address. A mailing city can differ from the city that bills the home.
+- The total names every missing item and needs the rent. "가장 낮음" appears on it only when all homes miss the same items.
+- Cities change rates each October. Update `CITIES`, `CHECKED` and `REVIEW_FROM` together; from `REVIEW_FROM` on, the note
+  warns that the tables may be old.
+- `monthlyCosts` was added without a new file version: older files import with empty costs.
 
 ## Rules
 

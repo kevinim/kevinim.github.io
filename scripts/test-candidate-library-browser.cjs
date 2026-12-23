@@ -99,13 +99,36 @@ const server=http.createServer((req,res)=>{
    assert.match(await table.locator('tr',{hasText:'학교 (참고)'}).innerText(),/배정 미인증[\s\S]*Synthetic Elementary/);
    assert.equal(await table.locator('a').first().getAttribute('rel'),'noopener noreferrer');
 
+   // Reference monthly cost: estimates by city, a typed amount wins, the items open on request.
+   const costRow=text=>table.locator('tr',{hasText:text}).innerText();
+   const cost=first.locator('[data-library-field=gas]');
+   assert.match(await costRow('월 총비용'),/약 \$2,806[\s\S]*빠짐: 통근 유류비, 가스, 인터넷, 통행료[\s\S]*약 \$2,956[\s\S]*임대료를 입력하면 계산/);
+   assert.equal(await table.locator('tr',{hasText:'전기'}).count(),0);
+   await page.locator('#candidateCostToggle').click();
+   assert.equal(await page.evaluate(()=>document.activeElement.id),'candidateCostToggle');
+   assert.match(await costRow('· 전기'),/\$164[\s\S]*텍사스 평균/);
+   assert.match(await costRow('· 수도'),/\$154[\s\S]*Allen 요금표[\s\S]*\$173[\s\S]*McKinney 요금표/);
+   assert.match(await table.innerText(),/이 동네 평균이 아닙니다/);
+   assert.match(await first.innerText(),/월 \$2,450[\s\S]*참고 월 총비용 약 \$2,806/);
+   await cost.fill('-3');await cost.press('Tab');
+   assert.match(await status(),/월 비용은 0~5,000달러/);
+   await cost.fill('60');await cost.press('Tab');
+   await first.locator('[data-library-field=trash]').fill('0');
+   await first.locator('[data-library-field=trash]').press('Tab');
+   assert.match(await costRow('월 총비용'),/약 \$2,845/);
+   assert.match(await costRow('· 가스'),/\$60[\s\S]*직접 입력[\s\S]*빠짐/);
+   assert.deepEqual([(await saved())[0].monthlyCosts.gas,(await saved())[0].monthlyCosts.trash],[60,0]);
+   if(process.env.SHOT){
+    await page.locator('.candidate-panel').screenshot({path:process.env.SHOT+'-'+width+'.png'});
+   }
+
    // Reload: notes return, location and schools need a deliberate lookup.
    await page.reload();
    assert.equal(await page.locator('.candidate-library-item').count(),4);
    assert.equal(await page.locator('.candidate-card').count(),3);
    assert.deepEqual(await page.evaluate(()=>geocodeCalls),[],'reload sends no address anywhere');
    assert.doesNotMatch(await page.locator('#candidateCards').innerText(),/Synthetic Elementary/);
-   assert.match(await page.locator('.candidate-table').innerText(),/\$2,450/);
+   assert.match(await page.locator('.candidate-table').innerText(),/\$2,450[\s\S]*약 \$2,845/);
    await page.locator('[data-locate="0"]').click();
    await page.locator('.candidate-card').first().getByText('Synthetic Elementary').waitFor();
    assert.deepEqual(await page.evaluate(()=>geocodeCalls),['100 Oak St Apt 5, Allen, TX 75013']);

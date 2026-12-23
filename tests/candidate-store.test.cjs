@@ -16,7 +16,7 @@ function memoryStorage(initial={}){
 test('saves and reloads every field the user entered',()=>{
  const storage=memoryStorage();
  const full=record('100 Example St, Allen, TX 75013',{listingUrl:'https://www.example.com/home/1',monthlyRent:2850,
-  photosReviewed:true,travelMinutes:{commute:28,destinationA:15,destinationB:null},visitStatus:'visited',leaseStatus:'issue',memo:'1층\n마당 작음',compared:true});
+  monthlyCosts:{electricity:180,water:null,trash:0,insurance:null,fuel:null,gas:60,internet:null,tolls:null},photosReviewed:true,travelMinutes:{commute:28,destinationA:15,destinationB:null},visitStatus:'visited',leaseStatus:'issue',memo:'1층\n마당 작음',compared:true});
  const destinations=places({name:'교회',address:A});
  assert.equal(store.save(storage,[full],destinations),true);
  assert.deepEqual(store.load(storage),{records:[full],destinations,error:null});
@@ -55,6 +55,14 @@ test('import fills empty destinations and never mixes minutes of different place
  assert.deepEqual(kept.records.map(x=>[x.travelMinutes.destinationA,x.travelMinutes.destinationB]),[[7,9],[null,null]]);
  const fresh=store.reconcileDestinations([],places(),file);
  assert.equal(fresh.records[1].travelMinutes.destinationA,31);assert.equal(fresh.adopted,2);
+});
+test('files from before monthly costs still import, and bad amounts are dropped',()=>{
+ const old={format:'tx-home-candidates',version:1,savedAt:T1,candidates:[{address:'1 Main St',monthlyRent:2500,updatedAt:T1}]};
+ const parsed=store.parseImport(JSON.stringify(old));
+ assert.equal(parsed.records[0].monthlyRent,2500);
+ assert.ok(store.COSTS.every(key=>parsed.records[0].monthlyCosts[key]===null));
+ const {monthlyCosts}=record('1 Main St',{monthlyCosts:{gas:0,water:-1,internet:'70',tolls:5001,trash:1.5,other:9}});
+ assert.deepEqual(monthlyCosts,{electricity:null,water:null,trash:null,insurance:null,fuel:null,gas:0,internet:70,tolls:null});
 });
 test('geocoder output and school names are dropped before storage and export',()=>{
  const storage=memoryStorage();
