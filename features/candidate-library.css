@@ -7,6 +7,17 @@
 .candidate-commute[hidden]{display:none}
 .candidate-commute-target{min-width:0;overflow-wrap:anywhere}
 .candidate-commute .source{flex-basis:100%;margin:0}
+.candidate-destinations{margin-top:8px;font-size:12px}
+.candidate-destinations summary{cursor:pointer;padding:6px 0;color:#31557c;font-weight:700;overflow-wrap:anywhere}
+.candidate-destinations form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:4px 0 8px}
+.candidate-destinations fieldset{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px;min-width:0;margin:0;border:1px solid #dbe5f3;border-radius:8px;padding:8px 10px}
+.candidate-destinations legend{padding:0 4px;font-weight:700}
+.candidate-destinations label{display:grid;gap:4px;min-width:0;color:#4c607c}
+.candidate-destinations input{width:100%;min-width:0;min-height:38px;box-sizing:border-box;border:1px solid #a6b9d2;border-radius:7px;padding:6px 8px;background:#fff;color:#132b4a;font:inherit;font-size:13px}
+.candidate-destinations [aria-invalid="true"]{border-color:#b3401f}
+.candidate-destinations form>.mini-btn{justify-self:start}
+.candidate-destinations form>.source{grid-column:1/-1;margin:0}
+.candidate-destinations .source:empty,.candidate-commute .source:empty{display:none}
 .candidate-library-list{list-style:none;margin:8px 0 0;padding:0}
 .candidate-library-item{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;padding:10px 0;border-top:1px solid #dbe5f3}
 .candidate-library-pick{display:flex;align-items:center;gap:6px;min-height:38px;font-size:12px;cursor:pointer}
@@ -46,11 +57,17 @@ html[data-theme="dark"] :is(.candidate-library-item,.candidate-table th,.candida
 html[data-theme="dark"] :is(.candidate-library-facts,.candidate-library-fields label,.candidate-table tbody th,.candidate-table small,.candidate-table-missing){color:#bbcce1}
 html[data-theme="dark"] :is(.candidate-library a,.candidate-table a,.candidate-library-edit summary,.candidate-table thead b){color:#a9c8ff}
 html[data-theme="dark"] .candidate-library-fields :is(input,select,textarea){background:#162338;color:#edf4ff;border-color:#7089a8}
+html[data-theme="dark"] .candidate-destinations fieldset{border-color:#3c526c}
+html[data-theme="dark"] .candidate-destinations label{color:#bbcce1}
+html[data-theme="dark"] .candidate-destinations summary{color:#a9c8ff}
+html[data-theme="dark"] .candidate-destinations input{background:#162338;color:#edf4ff;border-color:#7089a8}
+html[data-theme="dark"] .candidate-destinations [aria-invalid="true"]{border-color:#ff9d80}
 html[data-theme="dark"] .candidate-table-best{color:#86dcb8}
 html[data-theme="dark"] .candidate-library-fields [aria-invalid="true"]{border-color:#ff9d80}
 
 /* Phones: the row label sits above its cells so that three homes still fit. */
 @media(max-width:720px){
+ .candidate-destinations :is(form,fieldset){grid-template-columns:minmax(0,1fr)}
  .candidate-library-edit{grid-column:1/-1}
  .candidate-library-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
  .candidate-table :is(table,thead,tbody,caption){display:block}

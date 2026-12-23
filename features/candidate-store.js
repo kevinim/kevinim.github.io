@@ -1,5 +1,5 @@
 'use strict';
-// Saved home candidates: validation, JSON backup and this browser's storage.
+// Saved home candidates and destinations A/B: validation, JSON backup and this browser's storage.
 // Only what the user typed or selected is kept. Geocoder results (coordinates,
 // matched address) and school names are never stored: the geocoder is called with
 // forStorage=false, and a stored school could outlive its evidence.
@@ -17,7 +17,10 @@
  const MAX_SAVED=30,MAX_COMPARED=3,MAX_MEMO=2000,MAX_ADDRESS=200,MAX_URL=2048,MAX_IMPORT_BYTES=1024*1024;
  const VISIT=Object.freeze({none:'방문 미정',planned:'방문 예정',visited:'방문 완료',declined:'방문 안 함'});
  const LEASE=Object.freeze({none:'계약서 검토 전',reviewing:'계약서 검토 중',issue:'계약서 확인할 점 있음',done:'계약서 검토 완료'});
- const TRAVEL=Object.freeze(['commute','church','ballet']);
+ const DESTINATIONS=Object.freeze(['destinationA','destinationB']);
+ // Minutes typed before destinations A/B existed were for these two places.
+ const LEGACY=Object.freeze({destinationA:{key:'church',name:'교회'},destinationB:{key:'ballet',name:'발레 수업'}});
+ const MAX_NAME=40;
 
  const normalizedAddress=value=>String(value||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('en-US');
  function integer(value,max){
@@ -41,19 +44,46 @@
   const t=typeof value==='string'?Date.parse(value):NaN;
   return Number.isFinite(t)?new Date(t).toISOString():null;
  }
+ // An address needs a street number and the state, or the geocoder may guess.
+ // '' = not set, null = rejected.
+ function destinationAddress(value){
+  const s=String(value??'').trim().replace(/\s+/g,' ');
+  if(!s)return '';
+  return s.length>=12&&s.length<=MAX_ADDRESS&&/\d/.test(s)&&/\b(?:TX|Texas)\b/i.test(s)&&!/[\u0000-\u001f\u007f]/.test(s)?s:null;
+ }
+ function normalizeDestinations(raw){
+  return Object.fromEntries(DESTINATIONS.map(slot=>{
+   const {name,address}=raw?.[slot]&&typeof raw[slot]==='object'?raw[slot]:{};
+   return [slot,{name:String(name??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,MAX_NAME),address:destinationAddress(address)||''}];
+  }));
+ }
+ const isSet=destination=>!!(destination.name||destination.address);
+ // Typed minutes belong to a place. They stay only while the place is the same.
+ function sameDestination(a,b){
+  return a.address&&b.address?normalizedAddress(a.address)===normalizedAddress(b.address):a.name===b.name;
+ }
+ // Filling in the address of a place that had only a name is not a new place.
+ function destinationReplaced(previous,next){
+  if(!isSet(previous))return false;
+  return previous.address&&!next.address?true:!sameDestination(previous,next);
+ }
+ function travelOf(raw){
+  const travel=raw&&typeof raw==='object'?raw:{};
+  return Object.fromEntries([['commute',integer(travel.commute,240)],
+   ...DESTINATIONS.map(slot=>[slot,integer(travel[slot]??travel[LEGACY[slot].key],240)])]);
+ }
  // Returns a clean record, or null when it has no usable address.
  function normalizeRecord(raw,now=new Date().toISOString()){
   if(!raw||typeof raw!=='object'||Array.isArray(raw)||typeof raw.address!=='string')return null;
   const address=raw.address.trim().replace(/\s+/g,' ');
   if(!address||address.length>MAX_ADDRESS||/[\u0000-\u001f\u007f]/.test(address))return null;
-  const travel=raw.travelMinutes&&typeof raw.travelMinutes==='object'?raw.travelMinutes:{};
   const updatedAt=timestamp(raw.updatedAt)||now;
   return {
    address,
    listingUrl:listingUrl(raw.listingUrl)||'',
    monthlyRent:integer(raw.monthlyRent,30000),
    photosReviewed:raw.photosReviewed===true,
-   travelMinutes:Object.fromEntries(TRAVEL.map(key=>[key,integer(travel[key],240)])),
+   travelMinutes:travelOf(raw.travelMinutes),
    visitStatus:Object.hasOwn(VISIT,raw.visitStatus)?raw.visitStatus:'none',
    leaseStatus:Object.hasOwn(LEASE,raw.leaseStatus)?raw.leaseStatus:'none',
    memo:memoText(raw.memo),
@@ -80,8 +110,16 @@
   }
   return {records,skipped};
  }
- function envelope(records,now){
-  return {format:FORMAT,version:VERSION,savedAt:now,candidates:normalizeRecords(records,now).records};
+ function envelope(records,destinations,now){
+  return {format:FORMAT,version:VERSION,savedAt:now,destinations:normalizeDestinations(destinations),
+   candidates:normalizeRecords(records,now).records};
+ }
+ // Files from before destinations A/B: name a slot only when minutes were typed for it.
+ function legacyDestinations(candidates){
+  return Object.fromEntries(DESTINATIONS.map(slot=>{
+   const {key,name}=LEGACY[slot];
+   return [slot,{name:candidates.some(x=>integer(x?.travelMinutes?.[key],240)!==null)?name:'',address:''}];
+  }));
  }
  function parseEnvelope(text){
   let data;
@@ -89,13 +127,32 @@
   if(!data||data.format!==FORMAT||!Array.isArray(data.candidates))
    return {ok:false,error:'이 대시보드에서 내보낸 후보 파일이 아닙니다.'};
   if(data.version!==VERSION)return {ok:false,error:'지원하지 않는 버전의 후보 파일입니다.'};
-  return {ok:true,...normalizeRecords(data.candidates)};
+  return {ok:true,...normalizeRecords(data.candidates),
+   destinations:data.destinations?normalizeDestinations(data.destinations):legacyDestinations(data.candidates)};
  }
- function exportJson(records,now=new Date().toISOString()){return JSON.stringify(envelope(records,now),null,2)+'\n'}
+ function exportJson(records,destinations,now=new Date().toISOString()){return JSON.stringify(envelope(records,destinations,now),null,2)+'\n'}
  function parseImport(text){
   if(typeof text!=='string'||text.length>MAX_IMPORT_BYTES)return {ok:false,error:'후보 파일이 너무 큽니다.'};
   const result=parseEnvelope(text);
   return result.ok&&!result.records.length?{ok:false,error:'파일에 가져올 수 있는 후보가 없습니다.'}:result;
+ }
+ // Before a merge: an empty slot takes the file's destination. When both sides
+ // name different places, this browser's place stays and the file's minutes for
+ // that slot are not used.
+ function reconcileDestinations(current,destinations,file){
+  const mine=normalizeDestinations(destinations),merged={...mine};let adopted=0;
+  const conflicts=[];
+  for(const slot of DESTINATIONS){
+   if(!isSet(mine[slot])){merged[slot]=file.destinations[slot];if(isSet(merged[slot]))adopted++;}
+   else if(!sameDestination(mine[slot],file.destinations[slot]))conflicts.push(slot);
+   else if(!mine[slot].address&&file.destinations[slot].address){merged[slot]=file.destinations[slot];adopted++;}
+  }
+  const records=file.records.map(record=>{
+   const known=current.find(x=>sameHome(x,record));
+   return {...record,travelMinutes:{...record.travelMinutes,
+    ...Object.fromEntries(conflicts.map(slot=>[slot,known?.travelMinutes?.[slot]??null]))}};
+  });
+  return {records,destinations:merged,adopted};
  }
  // Import never deletes: new homes are added and, for a home on both sides, the
  // most recently edited version wins. Current comparison choices are kept first.
@@ -116,24 +173,27 @@
   return {records,added,updated,kept,overLimit};
  }
  function load(storage){
+  const nothing=error=>({records:[],destinations:normalizeDestinations(null),error});
   let text=null;
-  try{text=storage?.getItem(KEY)??null}catch{return {records:[],error:'unavailable'}}
-  if(text===null)return {records:[],error:storage?null:'unavailable'};
+  try{text=storage?.getItem(KEY)??null}catch{return nothing('unavailable')}
+  if(text===null)return nothing(storage?null:'unavailable');
   const result=parseEnvelope(text);
-  if(result.ok)return {records:result.records,error:null};
+  if(result.ok)return {records:result.records,destinations:result.destinations,error:null};
   // Keep the only copy aside before the next save replaces it.
   try{storage.setItem(UNREADABLE_KEY,text)}catch{}
-  return {records:[],error:'unreadable'};
+  return nothing('unreadable');
  }
- function save(storage,records,now=new Date().toISOString()){
+ function save(storage,records,destinations,now=new Date().toISOString()){
   try{
    if(!storage)return false;
-   if(records.length)storage.setItem(KEY,JSON.stringify(envelope(records,now)));
-   else{storage.removeItem(KEY);storage.removeItem(UNREADABLE_KEY);}
+   if(!records.length)storage.removeItem(UNREADABLE_KEY);
+   if(records.length||Object.values(normalizeDestinations(destinations)).some(isSet))
+    storage.setItem(KEY,JSON.stringify(envelope(records,destinations,now)));
+   else storage.removeItem(KEY);
    return true;
   }catch{return false}
  }
  function browserStorage(){try{return window.localStorage}catch{return null}}
- return Object.freeze({KEY,MAX_SAVED,MAX_COMPARED,MAX_MEMO,MAX_IMPORT_BYTES,VISIT,LEASE,
-  normalizedAddress,listingUrl,normalizeRecord,sameHome,exportJson,parseImport,mergeRecords,load,save,browserStorage});
+ return Object.freeze({KEY,MAX_SAVED,MAX_COMPARED,MAX_MEMO,MAX_IMPORT_BYTES,MAX_NAME,DESTINATIONS,VISIT,LEASE,
+  normalizedAddress,listingUrl,destinationAddress,normalizeDestinations,destinationReplaced,reconcileDestinations,normalizeRecord,sameHome,exportJson,parseImport,mergeRecords,load,save,browserStorage});
 });

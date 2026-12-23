@@ -6,22 +6,39 @@ Scope: save rental candidates by address, keep notes on each, and compare three 
 | --- | --- |
 | Validation, JSON format, browser storage | `features/candidate-store.js` |
 | Screen state, comparison cards, location lookup | `candidate-compare.js` |
-| Commute from every saved home (loaded once a home is saved) | `features/candidate-commute.js` |
-| Saved list, backup buttons, side-by-side table | `features/candidate-library.js`, `.css` |
+| Travel times to the workplace and destinations A/B (loaded once a home or destination is saved) | `features/candidate-commute.js` |
+| Destination form, saved list, backup buttons, side-by-side table | `features/candidate-library.js`, `.css` |
 
 ## What is stored
 
 `localStorage['tx-dashboard-home-candidates-v1']`, up to 30 homes, on this browser only: typed address, listing link,
-monthly rent, photo check, three travel times, visit status, lease review status, memo, and whether the home is compared.
+monthly rent, photo check, three travel times, visit status, lease review status, memo, and whether the home is compared. The same entry holds destinations A and B: an optional
+name and the address as typed. They stay when all homes are deleted, and are removed by saving empty fields.
 
 Coordinates, the geocoder's matched address and school names are **not** stored. Geocoding uses `forStorage=false`, and a
-stored school could outlive its evidence. After a reload the user presses "위치·학교 조회" for a home; opening the page
-sends no saved address anywhere.
+stored school could outlive its evidence. After a reload the user presses "위치·학교 조회" for a home. Without a saved
+destination A or B, opening the page sends no saved address anywhere; with one, see below.
+
+## Destinations A and B
+
+The user names two places and saves their addresses in "목적지 A·B 설정". Saving is the consent for automatic calculation,
+and the form says what is sent. From then on `features/candidate-commute.js` fills in missing times by itself when a home
+is saved or located, when another address is searched (one line under the search box), or when a destination changes.
+
+- Saved homes are included once the comparison section is within 300 px of the screen. On a computer that is on opening
+  the page; on a phone it is after scrolling. A reload therefore sends saved homes and destinations again.
+- Estimates are keyed by home coordinates and destination text, in memory only. A changed address has no old time to show.
+- A failed automatic run is not repeated until something changes or the user presses "이동시간 다시 계산".
+- Typed minutes win on the cards. They belong to a place: saving a different address clears them (undo restores both),
+  renaming or adding an address to a named place keeps them.
+- Church and ballet minutes typed before this existed are read as A and B, with those names and no address.
+- Import fills empty destinations. If both sides have different places in a slot, this browser's place stays and the
+  file's minutes for that slot are ignored.
 
 ## Commute estimate
 
-"저장된 집 통근 계산" uses the destination in the 출퇴근 경로 panel, or the only registered workplace when that field is
-empty. One click locates the workplace and any unlocated saved homes (Esri), then sends one OSRM `table` request for both
+The workplace is calculated together with A and B. Without them, "저장된 집 이동시간 계산" runs it on a click. It uses the destination in the 출퇴근 경로 panel, or the only registered workplace when that field is
+empty. A run locates the destinations and any unlocated saved homes (Esri), then sends one OSRM `table` request for both
 directions. Estimates live in memory and disappear when the destination or a home's location changes.
 
 - Times are free-flow road estimates. They never mark the 30-minute goal as met, and a typed rush-hour time takes priority.

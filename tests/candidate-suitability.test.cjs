@@ -71,26 +71,30 @@ test('30 minutes is a user-input threshold, never measured drive-time',()=>{
   x.travelMinutes={commute:31};
   assert.equal(fact(candidateSuitability(x,{}),'commute').state,'entered-over');
 });
-test('church and ballet have user-entered minutes but no fabricated target',()=>{
-  const rows=candidateSuitability({...home(),travelMinutes:{church:16,ballet:28}},{});
-  for(const id of ['church','ballet']){
+test('destinations A and B have user-entered minutes but no fabricated target',()=>{
+  const rows=candidateSuitability({...home(),travelMinutes:{destinationA:16,destinationB:28}},{});
+  for(const id of ['destinationA','destinationB']){
     assert.equal(fact(rows,id).state,'entered');
     assert.match(fact(rows,id).note,/기준 미설정/);
   }
   assert.equal(fact(rows,'hazards').state,'unknown');
   assert.equal(fact(rows,'healthcare').state,'unknown');
 });
-test('public church and ballet labels stay generic: no named venue or city',()=>{
+test('destination labels are generic until the user names them',()=>{
   const rows=candidateSuitability(home(),{});
-  assert.equal(fact(rows,'church').label,'교회 이동');
-  assert.equal(fact(rows,'ballet').label,'발레 수업 이동');
-  const source=fs.readFileSync(path.join(root,'candidate-compare.js'),'utf8');
-  assert.ok(source.includes("['church','교회'],['ballet','발레 수업']"));
+  assert.equal(fact(rows,'destinationA').label,'목적지 A');
+  assert.equal(fact(rows,'destinationB').value,'목적지 주소 미설정');
+  const named=candidateSuitability(home(),{},null,{destinationA:{name:'교회',address:'1 Main St, Plano, TX',
+    estimate:{outMinutes:12,backMinutes:14}},destinationB:{name:'',address:'2 Main St, Plano, TX'}});
+  assert.equal(fact(named,'destinationA').label,'목적지 A · 교회');
+  assert.equal(fact(named,'destinationA').state,'estimated');
+  assert.match(fact(named,'destinationA').value,/교통량 제외 약 12분/);
+  assert.equal(fact(named,'destinationB').value,'이동시간 확인 필요');
 });
 test('priority reorders criteria without aggregate score or demographic steering',()=>{
   const facts=candidateSuitability(home(),{});
-  const reordered=orderedCandidateSuitability(facts,'ballet');
-  assert.equal(reordered[0].id,'ballet');
+  const reordered=orderedCandidateSuitability(facts,'destinationB');
+  assert.equal(reordered[0].id,'destinationB');
   assert.equal(reordered.length,7);
   assert.equal(facts[0].id,'school');
   assert.deepEqual(orderedCandidateSuitability(facts,'invalid'),facts);

@@ -1,7 +1,11 @@
 'use strict';
 
-const CANDIDATE_PRIORITY_IDS=Object.freeze(['school','commute','church','ballet','hazards','healthcare','housing']);
-const CANDIDATE_TRAVEL_IDS=Object.freeze(['commute','church','ballet']);
+const CANDIDATE_PRIORITY_IDS=Object.freeze(['school','commute','destinationA','destinationB','hazards','healthcare','housing']);
+const CANDIDATE_TRAVEL_IDS=Object.freeze(['commute','destinationA','destinationB']);
+function destinationLabel(slot,destinations){
+  const name=destinations?.[slot]?.name;
+  return (slot==='destinationA'?'목적지 A':'목적지 B')+(name?' · '+name:'');
+}
 function normalizedCandidateAddress(value){
   return String(value||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('en-US');
 }
@@ -35,7 +39,8 @@ function updateCandidateMinutes(items,index,key,value){
 // A condition is never marked verified using a campus marker, ZIP, GIS boundary,
 // a user-entered trip estimate, or a city/county hazard/healthcare observation.
 // estimate: optional free-flow road estimate; it never counts as a checked commute.
-function candidateSuitability(item,assignment,estimate=null){
+// destinations: {destinationA:{name,address,estimate}, destinationB:{…}}.
+function candidateSuitability(item,assignment,estimate=null,destinations=null){
   const status=assignment?.status||'unavailable';
   const disputed=['conflict','apartment-split-review','feeder-review',
     'boundary-review','finder-boundary-review','needs-address-verification'].includes(status);
@@ -58,13 +63,16 @@ function candidateSuitability(item,assignment,estimate=null){
     commute.value=estimate.outMinutes>30?'교통량 없이도 30분 초과 추정':'교통량 제외 약 '+estimate.outMinutes+'분 추정';
     commute.note='출근 '+estimate.outMinutes+'분 · 퇴근 '+estimate.backMinutes+'분(OSRM 도로망). 출근 시간대에는 더 걸릴 수 있으니 실제 시간을 확인해 입력';
   }
-  function visit(id,label){
-    const n=parseCandidateMinutes(minutes[id]);
-    return {id,label,state:n===null?'unknown':'entered',
-      value:n===null?'이동시간 확인 필요':'사용자 입력 '+n+'분',
-      note:n===null?'실제 주소부터 이동경로 확인 필요':'이동수단·시간대 미검증 · 합격 기준 미설정'};
+  function visit(id){
+    const n=parseCandidateMinutes(minutes[id]),{address,estimate:road}=destinations?.[id]||{};
+    const fact={id,label:destinationLabel(id,destinations)};
+    if(n!==null)return {...fact,state:'entered',value:'사용자 입력 '+n+'분',note:'이동수단·시간대 미검증 · 합격 기준 미설정'};
+    if(road)return {...fact,state:'estimated',value:'교통량 제외 약 '+road.outMinutes+'분 추정',
+      note:'가는 길 '+road.outMinutes+'분 · 오는 길 '+road.backMinutes+'분(OSRM 도로망). 붐비는 시간에는 더 걸릴 수 있음'};
+    return {...fact,state:'unknown',value:address?'이동시간 확인 필요':'목적지 주소 미설정',
+      note:address?'아직 계산하지 못함 · 주소와 경로 확인 필요':'목적지 A·B 설정에서 주소를 저장하면 자동으로 계산'};
   }
-  return [school,commute,visit('church','교회 이동'),visit('ballet','발레 수업 이동'),
+  return [school,commute,visit('destinationA'),visit('destinationB'),
     {id:'hazards',label:'재난·정전',state:'unknown',value:'주택별 확인 필요',
      note:'FEMA/NOAA 과거 집계는 개별 주소 위험·정전확률이 아님'},
     {id:'healthcare',label:'응급의료',state:'unknown',value:'운전시간 확인 필요',
@@ -84,14 +92,15 @@ function addCandidate(items, candidate) {
   return [...items, { address: candidate.address, typedAddress:candidate.typedAddress||candidate.address, ll: [...candidate.ll], geocodeQuality: candidate.geocodeQuality ? {...candidate.geocodeQuality} : null, parcel: candidate.parcel?.status==='matched' ? {...candidate.parcel} : null, officialReview: candidate.officialReview ? {...candidate.officialReview} : null, officialDraft: candidate.officialDraft ? {...candidate.officialDraft} : null, mckinneyLiveCheck: candidate.mckinneyLiveCheck&&candidate.mckinneyLiveCheck.kind!=='loading' ? candidate.mckinneyLiveCheck : null }];
 }
 function removeCandidate(items, index) { return items.filter((_, i) => i !== index); }
-if (typeof module !== 'undefined') module.exports = { addCandidate, removeCandidate, normalizedCandidateAddress, parseCandidateMinutes, updateCandidateMinutes, candidateSuitability, orderedCandidateSuitability, parseCandidateRent, updateCandidateHousing, housingCandidateFact };
+if (typeof module !== 'undefined') module.exports = { addCandidate, removeCandidate, normalizedCandidateAddress, parseCandidateMinutes, updateCandidateMinutes, destinationLabel, candidateSuitability, orderedCandidateSuitability, parseCandidateRent, updateCandidateHousing, housingCandidateFact };
 if (typeof document !== 'undefined') {
   let comparisons = [];
   let focusPriority='school';
   // Without the store (UAT pages) candidates live only until the page is reloaded.
   const store=window.CandidateStore||null;
   const keepNote=store?'이 브라우저에 저장됩니다.':'새로고침하면 삭제됩니다.';
-  const criterionNames={school:'학교',commute:'Plano 출근',church:'교회',ballet:'발레',hazards:'재난·정전',healthcare:'응급의료',housing:'임대·사진'};
+  let destinations={destinationA:{name:'',address:''},destinationB:{name:'',address:''}};
+  const criterionNames={school:'학교',commute:'Plano 출근',hazards:'재난·정전',healthcare:'응급의료',housing:'임대·사진'};
   function housingInputs(item,index){
     const rent=parseCandidateRent(item?.homeNotes?.monthlyRent);
     const checked=item?.homeNotes?.photosReviewed===true?' checked':'';
@@ -105,12 +114,13 @@ if (typeof document !== 'undefined') {
       '<p>직접 작성한 확인 메모입니다. 매물 제공처·사진·실제 가격을 확인하세요. '+keepNote+'</p></details>';
   }
   function drawSuitability(item,assignment,index){
-    const facts=orderedCandidateSuitability(candidateSuitability(item,assignment,window.CandidateCommute?.estimateFor(item)),focusPriority);
+    const facts=orderedCandidateSuitability(candidateSuitability(item,assignment,window.CandidateCommute?.estimateFor(item),
+      Object.fromEntries(Object.entries(destinations).map(([slot,x])=>[slot,{...x,estimate:window.CandidateCommute?.estimateFor(item,slot)}]))),focusPriority);
     const rows=facts.map(f=>'<div class="candidate-fit-row"><dt>'+escape(f.label)+'</dt>'+
       '<dd><span class="candidate-fit-state" data-state="'+f.state+'">'+escape(f.value)+'</span>'+
       '<small>'+escape(f.note)+'</small></dd></div>').join('');
     const minutes=item.travelMinutes||{};
-    const fields=[['commute','Plano 출근'],['church','교회'],['ballet','발레 수업']]
+    const fields=CANDIDATE_TRAVEL_IDS.map(key=>[key,key==='commute'?'Plano 출근':destinationLabel(key,destinations)])
       .map(([key,label])=>'<label>'+escape(label)+' (분)<input type="number" inputmode="numeric" min="1" max="240" step="1"'+
       ' data-candidate-minutes="'+key+'" data-candidate-index="'+index+'"'+
       ' aria-label="후보 '+ 'ABC'[index]+' '+escape(label)+' 이동시간(분)"'+
@@ -129,6 +139,9 @@ if (typeof document !== 'undefined') {
     css.dataset.candidateSuitabilityCss='1';
     document.head.appendChild(css);
   }
+  function namePriorities(select=el('candidatePriority')){
+    for(const option of select?.options||[])option.textContent=criterionNames[option.value]||destinationLabel(option.value,destinations);
+  }
   function mountPriority(){
     const status=el('candidateStatus');
     if(!status||el('candidatePriority'))return;
@@ -139,8 +152,9 @@ if (typeof document !== 'undefined') {
     select.setAttribute('aria-label','주소 비교 조건 우선순위');
     for(const key of CANDIDATE_PRIORITY_IDS){
       const option=document.createElement('option');option.value=key;
-      option.textContent=criterionNames[key];select.appendChild(option);
+      select.appendChild(option);
     }
+    namePriorities(select);
     select.value=focusPriority;
     select.addEventListener('change',()=>{focusPriority=select.value;drawCandidates();});
     bar.append(label,select);
@@ -228,7 +242,7 @@ if (typeof document !== 'undefined') {
   // ---- Saved candidates -------------------------------------------------
   // library holds every saved home; comparisons is the part (max 3) on the cards.
   // Coordinates, geocode quality and school evidence stay in memory only.
-  let library=[],undoLibrary=null,nextCandidateId=1;
+  let library=[],undoState=null,nextCandidateId=1;
   const listeners=[],locating=new Set();
   function announce(message){el('candidateStatus').textContent=message;}
   function toRecord(item){
@@ -254,10 +268,11 @@ if (typeof document !== 'undefined') {
       officialDraft:item.officialDraft,mckinneyLiveCheck:item.mckinneyLiveCheck};
   }
   function setLibrary(next){library=next;comparisons=next.filter(x=>x.compared);}
-  function commit(next,message,undoable=false){
-    undoLibrary=undoable?library:null;
-    setLibrary(next);
-    const saved=!store||store.save(store.browserStorage(),library.map(toRecord));
+  function setDestinations(next){destinations=next;namePriorities();}
+  function commit(next,message,{undoable=false,places=destinations}={}){
+    undoState=undoable?{library,destinations}:null;
+    setLibrary(next);setDestinations(places);
+    const saved=!store||store.save(store.browserStorage(),library.map(toRecord),destinations);
     if(message||!saved)announce((message||'')+(saved?'':' 이 브라우저에 저장하지 못했습니다. 새로고침하기 전에 JSON으로 내보내세요.'));
     redraw();
   }
@@ -322,7 +337,11 @@ if (typeof document !== 'undefined') {
     store,
     items:()=>library,
     compared:()=>comparisons,
-    canUndo:()=>!!undoLibrary,
+    canUndo:()=>!!undoState,
+    destinations:()=>destinations,
+    destinationLabel:slot=>destinationLabel(slot,destinations),
+    // The address on the main search panel, saved or not.
+    searched:()=>typeof home==='undefined'?null:home,
     isLocating:id=>locating.has(id),
     subscribe(listener){listeners.push(listener);listener();},
     announce,openOnMap,refresh:redraw,
@@ -349,9 +368,29 @@ if (typeof document !== 'undefined') {
       commit(patchItem(id,{compared:on}),on?'비교에 넣었습니다.':'비교에서 뺐습니다. 저장된 후보에는 그대로 있습니다.');
       return true;
     },
-    remove(id){commit(library.filter(x=>x.id!==id),'후보를 삭제했습니다.',true);},
-    clear(){commit([],'저장된 후보를 모두 삭제했습니다.',true);},
-    undo(){if(undoLibrary)commit(undoLibrary,'삭제를 되돌렸습니다.');},
+    remove(id){commit(library.filter(x=>x.id!==id),'후보를 삭제했습니다.',{undoable:true});},
+    clear(){
+      const kept=Object.values(destinations).some(x=>x.name||x.address);
+      commit([],'저장된 후보를 모두 삭제했습니다.'+(kept?' 목적지 A·B는 남아 있습니다.':''),{undoable:true});
+    },
+    undo(){if(undoState)commit(undoState.library,'삭제를 되돌렸습니다.',{places:undoState.destinations});},
+    // Returns the message for the form. Nothing changes when an address is rejected.
+    setDestinations(input){
+      const rejected=store.DESTINATIONS.find(slot=>store.destinationAddress(input[slot].address)===null);
+      if(rejected)return {ok:false,slot:rejected,message:(rejected==='destinationA'?'목적지 A':'목적지 B')+' 주소에 번지와 TX가 있어야 합니다. 추천 주소를 고르거나 전체 주소를 입력하세요.'};
+      const next=store.normalizeDestinations(input);
+      const replaced=store.DESTINATIONS.filter(slot=>store.destinationReplaced(destinations[slot],next[slot]));
+      const now=new Date().toISOString();let cleared=0;
+      const homes=library.map(item=>{
+        const stale=replaced.filter(slot=>parseCandidateMinutes(item.travelMinutes?.[slot])!==null);
+        if(!stale.length)return item;
+        cleared+=stale.length;
+        return {...item,updatedAt:now,travelMinutes:{...item.travelMinutes,...Object.fromEntries(stale.map(slot=>[slot,null]))}};
+      });
+      commit(homes,'목적지를 저장했습니다.'+(cleared?' 이전 목적지에 직접 입력한 시간 '+cleared+'개를 지웠습니다. 삭제 되돌리기로 복원할 수 있습니다.':''),
+        {undoable:cleared>0,places:next});
+      return {ok:true,message:el('candidateStatus').textContent};
+    },
     // Save a home from a listing by its typed address, then look up its location.
     // Values left empty never erase what is already saved for the same home.
     async addListing(input){
@@ -381,14 +420,16 @@ if (typeof document !== 'undefined') {
       await book.locate(item.id);
       return {ok:true,message:saved+' '+el('candidateStatus').textContent};
     },
-    exportText:()=>store.exportJson(library.map(toRecord)),
+    exportText:()=>store.exportJson(library.map(toRecord),destinations),
     importText(text){
       const parsed=store.parseImport(text);
       if(!parsed.ok){announce(parsed.error+' 저장된 후보는 바뀌지 않았습니다.');return false;}
-      const merged=store.mergeRecords(library.map(toRecord),parsed.records);
+      const current=library.map(toRecord),file=store.reconcileDestinations(current,destinations,parsed);
+      const merged=store.mergeRecords(current,file.records);
       commit(withKnownLocations(merged.records),'가져오기 완료: 추가 '+merged.added+'곳, 갱신 '+merged.updated+'곳, 기존 유지 '+merged.kept+'곳'+
         (parsed.skipped?', 읽을 수 없거나 중복된 항목 '+parsed.skipped+'개 제외':'')+
-        (merged.overLimit?', 최대 '+store.MAX_SAVED+'곳을 넘어 '+merged.overLimit+'곳 제외':'')+'.');
+        (merged.overLimit?', 최대 '+store.MAX_SAVED+'곳을 넘어 '+merged.overLimit+'곳 제외':'')+'.'+
+        (file.adopted?' 파일에 있던 목적지도 가져왔습니다.':''),{places:file.destinations});
       return true;
     },
     // Both run only on the user's click and send one saved address to the geocoder.
@@ -449,7 +490,7 @@ if (typeof document !== 'undefined') {
   }
   function loadSaved(){
     const result=store.load(store.browserStorage());
-    setLibrary(withKnownLocations(result.records));
+    setLibrary(withKnownLocations(result.records));setDestinations(result.destinations);
     return result.error;
   }
   if(store)window.CandidateBook=book;
@@ -464,7 +505,7 @@ if (typeof document !== 'undefined') {
       // Another tab saved: show its version instead of overwriting it later.
       window.addEventListener('storage',event=>{
         if(event.key!==store.KEY&&event.key!==null)return;
-        undoLibrary=null;loadSaved();redraw();
+        undoState=null;loadSaved();redraw();
       });
     }
     redraw();
