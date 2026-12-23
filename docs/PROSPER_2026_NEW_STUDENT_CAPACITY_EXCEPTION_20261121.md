@@ -37,3 +37,10 @@ A selected residence still requires same address + unit + school year + grade an
 - Near a zone edge the schools are withheld, so the box only says that Prosper ISD restricts some schools and to ask the district.
 - To refresh: read the source page, edit `PROSPER_CAPACITY` and `PROSPER_CAPACITY_CHECKED`, the Prosper `newStudent` entry in `data/isd-compare-2026.json`, and the script cache keys.
 - Allen ISD (enrollment, resident transfer and Find-A-School pages) and McKinney ISD (enrollment, 2026-27 new student, zone maps, Choose McKinney pages, board policy FDB LOCAL) were read the same day. No notice restricting new resident students was found, and both assign by home zone. That is not proof that no campus is full. McKinney's published capacity limits apply to transfers.
+
+## 2027–28 middle and high school changes (added 2026-12-23)
+
+- Source: Prosper ISD's November 16, 2026 board recap, https://app.smore.com/n/g5wmdj. It names Hall (all to Watkins Middle and Prosper High), Thomson (Watkins or Reynolds by residence, Prosper High), Smothermon (Watkins or Moseley, Prosper or Richland, by residence) and the Mosaic neighborhood (Moseley to Watkins, Prosper High).
+- `PROSPER_NEXT_YEAR` in `features/school-reference-preview.js` shows this by the home's 2026–27 elementary zone, in the same box as the capacity warnings. Split zones name both schools and never pick one. Other homes zoned to Moseley are told to ask, because the recap does not list every neighborhood by elementary school.
+- The 2026–27 schools and map are unchanged. Whether elementary zones change for 2027–28 is not known.
+- Remove the block when the 2027–28 zones replace the 2026–27 ones (issue #438).

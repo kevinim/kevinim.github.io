@@ -51,9 +51,26 @@
    {state:'watch',campusId,title:'신규 등록 제한 검토 중 · '+row.name,
    text:'지금은 제한되지 않았지만 학군이 신규 등록을 막을지 지켜보는 학교입니다. 제한되면 새로 오는 학생은 다른 Prosper ISD 학교로 배정됩니다.'});
  }
+ // 2027–28 middle/high changes approved 2026-11-16. The board recap names whole elementary
+ // zones, not addresses, so a split zone never gets one school. No 2027–28 map is used.
+ // Remove this block when the 2027–28 zones replace the 2026–27 ones.
+ const PROSPER_NEXT_YEAR_SOURCE='https://app.smore.com/n/g5wmdj';
+ const PROSPER_NEXT_YEAR=Object.freeze({
+  '043912115':Object.freeze({zone:'Hall 초등 구역',text:'중학교는 새로 여는 Watkins 중학교, 고등학교는 Prosper 고등학교입니다.'}),
+  '043912119':Object.freeze({zone:'Thomson 초등 구역',text:'집 위치에 따라 중학교가 새로 여는 Watkins 또는 Reynolds로 나뉩니다. 고등학교는 Prosper 고등학교입니다.'}),
+  '043912120':Object.freeze({zone:'Smothermon 초등 구역',text:'집 위치에 따라 중학교는 새로 여는 Watkins 또는 Moseley, 고등학교는 Prosper 또는 Richland로 나뉩니다.'})
+ });
+ const MOSELEY='043912046';
+ function nextYearAlert(campusIds){
+  const row=campusIds.map(id=>Object.hasOwn(PROSPER_NEXT_YEAR,id)?PROSPER_NEXT_YEAR[id]:null).find(Boolean);
+  if(row)return Object.freeze({state:'change',campusId:null,title:'2027년 가을부터 학교 변경 · '+row.zone,
+   text:'2027–28학년도부터 '+row.text+' 아래 학교는 2026–27학년도 기준입니다.'});
+  return campusIds.includes(MOSELEY)?Object.freeze({state:'change',campusId:null,title:'2027년 가을 변경 여부 확인 필요 · Moseley 중학교',
+   text:'2027–28학년도부터 Moseley 중학교 구역의 일부가 새로 여는 Watkins 중학교로 바뀝니다. 고등학교도 바뀌는 동네가 있습니다. 이 집이 해당하는지는 학군에 확인하세요.'}):null;
+ }
  // Near a zone edge the school itself is withheld, so the warning names none.
  const EDGE_ALERT=Object.freeze({state:'watch',campusId:null,title:'신규 등록 제한 여부 확인 필요',
-  text:'Prosper ISD에는 새로 오는 학생의 등록을 제한하는 학교가 있습니다. 이 집은 학교 경계에 가까워 해당 여부를 표시할 수 없습니다.'});
+  text:'Prosper ISD에는 새로 오는 학생의 등록을 제한하는 학교가 있습니다. 이 집은 학교 경계에 가까워 해당 여부를 표시할 수 없습니다. 2027년 가을에 중·고등학교가 바뀌는 구역인지도 함께 확인하세요.'});
  const PROSPER_CLOSED_SOURCE='https://www.prosper-isd.net/page/closed-to-enrollment';
  // Pin school code + grade + distinctive source-name token to the already
  // audited 31-campus 2026–27 Prosper GIS catalog. Do not infer campus identity
@@ -193,6 +210,8 @@
   const enrollmentAlerts=raw.district==='PROSPER'
    ?candidates.map(c=>capacityAlert(c.campusId)).filter(Boolean):[];
   const capacityNoticeUrl=enrollmentAlerts.length?capacityUrl(official):null;
+  const nextYear=raw.district==='PROSPER'?nextYearAlert(candidates.map(c=>c.campusId)):null;
+  if(nextYear)enrollmentAlerts.push(nextYear);
   // Frisco's own 2026–27 locator warns that *new* students inside Nelson's
   // attendance zone may be assigned to Wester because Nelson is at capacity.
   // Reference names must never conceal that enrollment-specific exception.
@@ -225,6 +244,12 @@
     :'GIS 위치 참고 후보이며 실제 주소별 배정학교가 아닙니다. 배정·전학·학년·아파트 예외는 공식 Finder에서 확인하세요.'
   });
  }
+ function sourceLinks(model){
+  return [...(model.capacityNoticeUrl===PROSPER_CLOSED_SOURCE?[[PROSPER_CLOSED_SOURCE,'Prosper ISD 공지 보기 ('+PROSPER_CAPACITY_CHECKED+' 확인)']]:[]),
+   ...(model.enrollmentAlerts.some(a=>a.state==='change')?[[PROSPER_NEXT_YEAR_SOURCE,'2027년 가을 변경 발표 보기 ('+PROSPER_CAPACITY_CHECKED+' 확인)']]:[])];
+ }
+ // The re-enrollment sentence belongs to the capacity limits only.
+ const askText=alerts=>alerts.some(a=>a.state!=='change')?CAPACITY_ASK:'계약 전에 학군에 확인하세요.';
  // One warning box for the address panel, the source details and saved homes.
  function alertBox(doc,model){
   const alerts=model?.enrollmentAlerts||[];
@@ -239,11 +264,11 @@
    item.appendChild(title);item.appendChild(text);box.appendChild(item);
   }
   const ask=doc.createElement('p');
-  ask.className='enrollment-ask';ask.textContent=CAPACITY_ASK;box.appendChild(ask);
-  if(model.capacityNoticeUrl===PROSPER_CLOSED_SOURCE){
+  ask.className='enrollment-ask';ask.textContent=askText(alerts);box.appendChild(ask);
+  for(const [url,label] of sourceLinks(model)){
    const link=doc.createElement('a');
-   link.className='enrollment-source';link.textContent='Prosper ISD 공지 보기 ('+PROSPER_CAPACITY_CHECKED+' 확인)';
-   link.setAttribute('href',PROSPER_CLOSED_SOURCE);
+   link.className='enrollment-source';link.textContent=label;
+   link.setAttribute('href',url);
    link.setAttribute('target','_blank');link.setAttribute('rel','noopener noreferrer');
    box.appendChild(link);
   }
@@ -254,8 +279,8 @@
   const alerts=model?.enrollmentAlerts||[];
   if(!alerts.length)return '';
   return '<div class="enrollment-alerts">'+alerts.map(a=>
-   '<div class="enrollment-alert '+(a.state==='closed'?'is-closed':'is-watch')+'"><strong>'+escape(a.title)+'</strong><p>'+escape(a.text)+'</p></div>').join('')+'<p class="enrollment-ask">'+escape(CAPACITY_ASK)+'</p>'+
-   (model.capacityNoticeUrl===PROSPER_CLOSED_SOURCE?'<a class="enrollment-source" href="'+PROSPER_CLOSED_SOURCE+'" target="_blank" rel="noopener noreferrer">Prosper ISD 공지 보기 ('+PROSPER_CAPACITY_CHECKED+' 확인)</a>':'')+'</div>';
+   '<div class="enrollment-alert '+(a.state==='closed'?'is-closed':'is-watch')+'"><strong>'+escape(a.title)+'</strong><p>'+escape(a.text)+'</p></div>').join('')+'<p class="enrollment-ask">'+escape(askText(alerts))+'</p>'+
+   sourceLinks(model).map(([url,label])=>'<a class="enrollment-source" href="'+escape(url)+'" target="_blank" rel="noopener noreferrer">'+escape(label)+'</a>').join('')+'</div>';
  }
  function render(target,model){
   if(!target||typeof target.replaceChildren!=='function')return false;

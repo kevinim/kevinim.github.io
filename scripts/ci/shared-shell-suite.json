@@ -286,6 +286,7 @@
   "node scripts/test-visitor-xss-browser.cjs",
   "node scripts/test-candidate-suitability-browser.cjs",
   "node scripts/test-candidate-library-browser.cjs",
+  "node scripts/test-home-address-choice-browser.cjs",
   "node scripts/test-candidate-commute-browser.cjs",
   "node scripts/test-csp-isolation-browser.cjs",
   "node scripts/test-cfb-raster-atlas-browser.cjs",

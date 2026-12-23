@@ -15,6 +15,10 @@ Scope: save rental candidates by address, keep notes on each, and compare three 
 monthly rent, photo check, three travel times, visit status, lease review status, memo, and whether the home is compared. The same entry holds destinations A and B: an optional
 name and the address as typed. They stay when all homes are deleted, and are removed by saving empty fields.
 
+When a street is typed without its direction ("700 Coleman St"), the search asks which address is meant. The one the user
+presses becomes the entered address, as with an autocomplete choice, and is saved as such. A home already saved under the
+unclear text is updated, not duplicated. A choice never answers a different house number or a missing unit.
+
 Coordinates, the geocoder's matched address and school names are **not** stored. Geocoding uses `forStorage=false`, and a
 stored school could outlive its evidence. After a reload the user presses "위치·학교 조회" for a home. Without a saved
 destination A or B, opening the page sends no saved address anywhere; with one, see below.

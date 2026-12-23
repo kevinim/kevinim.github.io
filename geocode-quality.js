@@ -138,4 +138,14 @@ function rankTexasHomeCandidates(requestedAddress,raw){
  ));
  return {candidates,requiresSelection};
 }
-if(typeof module!=='undefined')module.exports={isTexasGeocode,residentialUnit,assessResidentialGeocode,rankTexasHomeCandidates};
+// The address that a person confirms by choosing it from the list. "700 Coleman St"
+// may be N or S; the choice answers that, so quality is judged against the chosen text.
+// A different house number, unit or building is not answered by it: the typed text stays.
+function confirmedHomeAddress(typedAddress,c){
+ const typed=String(typedAddress||'').trim(),chosen=String(c?.address||'').trim();
+ const same=read=>read(typed)===read(chosen);
+ return same(streetNumber)&&same(residentialUnit)&&same(residentialBuilding)&&
+  !(mentionsUnit(typed)&&!residentialUnit(typed)&&!residentialBuilding(typed))&&
+  assessResidentialGeocode(chosen,c).usableForSchoolCandidate?chosen:typed;
+}
+if(typeof module!=='undefined')module.exports={isTexasGeocode,residentialUnit,assessResidentialGeocode,rankTexasHomeCandidates,confirmedHomeAddress};

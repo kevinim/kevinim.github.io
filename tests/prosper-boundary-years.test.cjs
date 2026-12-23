@@ -49,14 +49,14 @@ test('year status renderer is source-labelled and does not leak or automatically
  const links=first.children.filter(x=>x.tagName==='a');
  assert.equal(links.length,3);
  assert.ok(links.every(x=>x.href.startsWith('https://')&&x.target==='_blank'&&x.rel==='noopener noreferrer'));
- assert.ok(links.some(x=>x.href==='https://www.prosper-isd.net/'));
+ assert.ok(links.some(x=>x.href==='https://app.smore.com/n/g5wmdj'));
  assert.ok(links.some(x=>x.href==='https://www.infofinderi.com/ifi/?cid=PI5FFG7RYZ1'));
  assert.doesNotMatch(feature,/\bfetch\s*\(|\bXMLHttpRequest\b|\bpostMessage\s*\(|localStorage|sessionStorage/);
 });
 
 test('the year-status script loads before the main renderer without relaxing certification gate',()=>{
- assert.ok(html.includes('./features/prosper-boundary-years.js?v=1'));
- assert.ok(html.indexOf('./features/prosper-boundary-years.js?v=1')<
+ assert.ok(html.includes('./features/prosper-boundary-years.js?v=2'));
+ assert.ok(html.indexOf('./features/prosper-boundary-years.js?v=2')<
   html.indexOf('./dashboard-main.js?v=26'));
  assert.match(dashboard,/ProsperBoundaryYears\?\.render\?\.\(cards,'PROSPER'\)/);
  const gate=require('../features/conditional-school-release.js');

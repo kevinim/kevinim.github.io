@@ -170,7 +170,7 @@ test('production UI shows address-first panel and moves commute below map/result
  assert.match(html,/id="schoolAddressNotice"/);
  assert.match(html,/map-first-split\.css\?v=2/);
  assert.match(html,/dashboard-main\.js\?v=26/);
- assert.match(html,/home-lookup-v2\.js\?v=32/);
+ assert.match(html,/home-lookup-v2\.js\?v=33/);
  assert.match(html,/home-school-manual-bridge\.js\?v=3/);
  assert.match(css,/\.shell>\.controls-grid>\.office-controls\{order:90/);
  assert.match(css,/\.shell>\.footer\{order:100/);
@@ -436,7 +436,7 @@ test('UX-02: home reset and grade filtering clear previously selected campus acr
 
 test('UX-02: active map and address scripts use fresh cache keys',()=>{
  assert.ok(html.includes('./dashboard-main.js?v=26'), 'Map selection renderer must not use stale Pages cache');
- assert.ok(html.includes('./home-lookup-v2.js?v=32'), 'Address reset logic must not use stale Pages cache');
+ assert.ok(html.includes('./home-lookup-v2.js?v=33'), 'Address reset logic must not use stale Pages cache');
 });
 
 
