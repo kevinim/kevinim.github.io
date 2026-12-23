@@ -41,6 +41,19 @@ test('composition start aborts an outstanding request and prevents its late resu
  assert.equal(h.list.hidden,true);assert.equal(h.list.children.length,0);
  h.api.dispose();h.input.emit('compositionend');t.mock.timers.tick(400);await flush();assert.equal(h.list.hidden,true);
 });
+test('moving focus away closes the list and drops a late answer; pressing an option or leaving the window does not',async t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ const h=harness(async()=>({ok:true,json:async()=>({suggestions:[{text:'123 Main St, Plano, TX, 75093',magicKey:'synthetic'}]})}));
+ const open=async()=>{h.document.activeElement=h.input;h.input.value='123 Main';h.input.emit('input');t.mock.timers.tick(320);await flush();};
+ await open();h.input.emit('blur');assert.equal(h.list.hidden,false,'the window lost focus, not the field');
+ h.document.activeElement=null;h.list.emit('pointerdown');h.input.emit('blur');assert.equal(h.list.hidden,false,'an option is being pressed');
+ h.list.children[0].emit('click');assert.equal(h.chosen.length,1);
+ await open();h.document.activeElement=null;h.input.emit('blur');
+ assert.equal(h.list.hidden,true);assert.equal(h.list.children.length,0);
+ h.document.activeElement=h.input;h.input.emit('input');h.document.activeElement=null;h.input.emit('blur');
+ t.mock.timers.tick(400);await flush();assert.equal(h.list.hidden,true);
+ h.api.dispose();
+});
 test('all dashboard entry points name ZIP and metric selects and expose the selected school level',()=>{
  for(const file of ['index.html','reviewed.html','rent-map-uat.html','redfin-uat.html','school-grade-uat.html']){
   const html=fs.readFileSync(path.join(root,file),'utf8');

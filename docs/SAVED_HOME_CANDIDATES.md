@@ -20,7 +20,8 @@ presses becomes the entered address, as with an autocomplete choice, and is save
 unclear text is updated, not duplicated. A choice never answers a different house number or a missing unit.
 
 Coordinates, the geocoder's matched address and school names are **not** stored. Geocoding uses `forStorage=false`, and a
-stored school could outlive its evidence. After a reload the user presses "위치·학교 조회" for a home. Without a saved
+stored school could outlive its evidence. An address searched without picking a suggestion is therefore saved as typed.
+Punctuation, "USA" and "Texas"/"TX" are ignored when deciding whether two addresses are the same home. After a reload the user presses "위치·학교 조회" for a home. Without a saved
 destination A or B, opening the page sends no saved address anywhere; with one, see below.
 
 ## Destinations A and B
@@ -33,6 +34,8 @@ is saved or located, when another address is searched (one line under the search
   the page; on a phone it is after scrolling. A reload therefore sends saved homes and destinations again.
 - Estimates are keyed by home coordinates and destination text, in memory only. A changed address has no old time to show.
 - A failed automatic run is not repeated until something changes or the user presses "이동시간 다시 계산".
+- While a time is being fetched the cards and the table say "계산 중"; "미계산" means it was tried and failed, or needs a click.
+- Compared homes are 후보 1·2·3, so that letters mean only destinations A and B.
 - Typed minutes win on the cards. They belong to a place: saving a different address clears them (undo restores both),
   renaming or adding an address to a named place keeps them.
 - Church and ballet minutes typed before this existed are read as A and B, with those names and no address.
@@ -45,6 +48,7 @@ The workplace is calculated together with A and B. Without them, "저장된 집 
 empty. A run locates the destinations and any unlocated saved homes (Esri), then sends one OSRM `table` request for both
 directions. Estimates live in memory and disappear when the destination or a home's location changes.
 
+- Without a workplace the table leaves out the commute and fuel rows and offers "직장 정하기".
 - Times are free-flow road estimates. They never mark the 30-minute goal as met, and a typed rush-hour time takes priority.
 - Homes that Esri places only at a street, ZIP or city center are left out and named in the status line.
 - Monthly fuel uses the days, MPG and grade of the existing cost panel and the dated AAA snapshot (refused after 30 days).

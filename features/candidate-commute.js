@@ -52,7 +52,7 @@
  const estimates=new Map(),places=new Map();
  // What an automatic run already tried. Failures wait for the button, not a loop.
  const tried=new Set();
- let fuelData=null,run=null,timer=null,panelSeen=false,searchMessage='';
+ let fuelData=null,run=null,timer=null,panelSeen=false,searchMessage='',calculated=false;
 
  function workplaceText(){
   const typed=$('destination')?.value.trim()||'';
@@ -70,6 +70,26 @@
   const text=destination(slot);
   const found=text&&item?.ll?estimates.get(estimateKey(item.ll,text)):null;
   return found?{...found,approximate:!item.geocodeQuality?.usableForSchoolCandidate}:null;
+ }
+ // Not tried yet since the last change. A failure is not pending: it waits for the button.
+ function untried(item,slot){
+  const text=destination(slot);
+  if(!text||estimateFor(item,slot))return false;
+  return item.ll?isPrecise(item)&&!tried.has(estimateKey(item.ll,text)):!tried.has(locateKey(item));
+ }
+ const isPending=(item,slot)=>automatic()&&untried(item,slot);
+ // Read from the current homes each time, so adding or deleting one never leaves an old count.
+ function summary(){
+  const slots=wantedSlots(),saved=panelSeen?book.items():[];
+  if(!slots.length)return '';
+  const without=saved.filter(x=>!slots.some(slot=>estimateFor(x,slot)));
+  const waiting=without.filter(x=>slots.some(slot=>untried(x,slot))),missed=without.filter(x=>!waiting.includes(x));
+  const unknown=slots.filter(slot=>places.get(destination(slot))===null);
+  return (saved.length?'저장된 집 '+saved.length+'곳 중 '+(saved.length-without.length)+'곳의 이동시간을 계산했습니다.':'이동시간을 계산했습니다.')+
+   (waiting.length?automatic()?' 나머지 '+waiting.length+'곳은 계산하는 중입니다.':' 아직 계산하지 않은 '+waiting.length+'곳은 버튼을 눌러 계산하세요.':'')+
+   ' 교통량은 빠져 있어 붐비는 시간에는 더 걸릴 수 있습니다.'+
+   (unknown.length?' 위치를 찾지 못한 목적지: '+unknown.map(slotName).join(', ')+'. 주소를 확인하세요.':'')+
+   (missed.length?' 계산하지 못한 집: '+missed.map(x=>x.typedAddress).join(' / ')+'. 주소를 지도에서 확인하세요.':'');
  }
  function numberFrom(id){
   const text=$(id)?.value.trim();
@@ -127,6 +147,7 @@
  async function calculate(clicked){
   if(run)return;
   const slots=wantedSlots();
+  calculated=false;
   if(!slots.length){
    status.textContent='목적지 A·B를 저장하거나 출퇴근 경로에서 직장을 고르거나 주소를 입력한 뒤 다시 누르세요.';
    return;
@@ -139,7 +160,7 @@
   const {signal}=current.controller;
   const stopIfAborted=()=>{if(signal.aborted)throw new DOMException('cancelled','AbortError')};
   const planned=homes();
-  let message;
+  let message='';
   render();
   try{
    status.textContent='목적지 위치를 확인하는 중입니다…';
@@ -166,11 +187,7 @@
    parseTable(data,origins.length,found.length).forEach((row,i)=>row.forEach((estimate,k)=>{
     if(estimate)estimates.set(estimateKey(origins[i].ll,found[k].text),estimate);
    }));
-   const saved=book.items(),missed=saved.filter(x=>!slots.some(slot=>estimateFor(x,slot)));
-   message=(panelSeen&&saved.length?'저장된 집 '+saved.length+'곳 중 '+(saved.length-missed.length)+'곳의 이동시간을 계산했습니다.':'이동시간을 계산했습니다.')+
-    ' 교통량은 빠져 있어 붐비는 시간에는 더 걸릴 수 있습니다.'+
-    (unknown.length?' 위치를 찾지 못한 목적지: '+unknown.join(', ')+'. 주소를 확인하세요.':'')+
-    (panelSeen&&missed.length?' 계산하지 못한 집: '+missed.map(x=>x.typedAddress).join(' / ')+'. 주소를 지도에서 확인하세요.':'');
+   calculated=true;
    searchMessage=unknown.length?'위치를 찾지 못한 목적지: '+unknown.join(', '):'';
   }catch(error){
    message=signal.aborted?'목적지가 바뀌어 계산을 멈췄습니다.'+(automatic()?'':' 다시 눌러 계산하세요.'):
@@ -186,7 +203,7 @@
     if(item.ll)for(const text of texts)tried.add(estimateKey(item.ll,text));
    }
   }
-  status.textContent=message;
+  status.textContent=calculated?summary():message;
   book.refresh();
  }
 
@@ -200,7 +217,7 @@
  button.addEventListener('click',()=>calculate(true));
  const bar=make('div',{className:'candidate-commute'});
  bar.append(button,target,status,note);
- const searchLine=make('p',{className:'source',id:'homeDestinationTimes',hidden:true});
+ const searchLine=make('p',{className:'source home-destination-times',id:'homeDestinationTimes',hidden:true});
  searchLine.setAttribute('role','status');searchLine.dataset.footnotesKeep='';
  function describe(slot){
   const text=destination(slot),place=places.get(text);
@@ -226,6 +243,10 @@
   note.textContent=(automatic()?'집이나 목적지가 바뀌면 자동으로 다시 계산합니다. 이때':'누르면')+
    ' 목적지 주소와 위치를 아직 확인하지 않은 집 주소가 Esri로, 좌표가 OSRM으로 전송됩니다. 결과는 저장하지 않'+
    (automatic()?'고, 새로고침하면 이 비교 화면을 볼 때 다시 계산합니다.':'으므로 새로고침하면 다시 계산하세요.');
+  if(calculated&&!run){
+   const text=summary();
+   if(status.textContent!==text)status.textContent=text;
+  }
   renderSearchLine();
  }
  function changed(){
@@ -234,11 +255,12 @@
   schedule();
  }
  function workplaceChanged(){
-  if(estimates.size)book.refresh();else changed();
+  book.refresh();
  }
- root.CandidateCommute=Object.freeze({estimateFor,fuelFor,directions});
+ root.CandidateCommute=Object.freeze({estimateFor,isPending,hasWorkplace:()=>!!workplaceText(),fuelFor,directions});
  document.querySelector('.candidate-library-list')?.before(bar);
- $('homeStatus')?.after(searchLine);
+ // A search scrolls to the assigned-school panel; above it the line would be off screen.
+ ($('homeAssignmentPriorityDescription')||$('homeStatus'))?.after(searchLine);
  $('destination')?.addEventListener('input',workplaceChanged);
  $('destination')?.addEventListener('blur',()=>setTimeout(changed,0));
  $('officeSelect')?.addEventListener('change',workplaceChanged);

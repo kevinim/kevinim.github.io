@@ -23,6 +23,10 @@
  const MAX_NAME=40;
 
  const normalizedAddress=value=>String(value||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('en-US');
+ // "Allen, TX 75013" and "Allen, TX, 75013, USA" are one address. For comparing only;
+ // what is stored stays as the user entered it.
+ const addressKey=value=>normalizedAddress(value).replace(/[,\s]+/g,' ').trim()
+  .replace(/ (?:usa|united states)$/,'').replace(/ texas(?= \d{5}(?:-\d{4})?$|$)/,' tx');
  function integer(value,max){
   if(value===null||value===undefined||String(value).trim()==='')return null;
   const n=Number(value);return Number.isInteger(n)&&n>=1&&n<=max?n:null;
@@ -60,7 +64,7 @@
  const isSet=destination=>!!(destination.name||destination.address);
  // Typed minutes belong to a place. They stay only while the place is the same.
  function sameDestination(a,b){
-  return a.address&&b.address?normalizedAddress(a.address)===normalizedAddress(b.address):a.name===b.name;
+  return a.address&&b.address?addressKey(a.address)===addressKey(b.address):a.name===b.name;
  }
  // Filling in the address of a place that had only a name is not a new place.
  function destinationReplaced(previous,next){
@@ -96,8 +100,8 @@
  // building are the same home only when they name the same unit.
  function sameHome(a,b){
   const typedA=normalizedAddress(a.typedAddress||a.address),typedB=normalizedAddress(b.typedAddress||b.address);
-  if(typedA===typedB)return true;
-  return !!a.address&&normalizedAddress(a.address)===normalizedAddress(b.address)&&
+  if(addressKey(typedA)===addressKey(typedB))return true;
+  return !!a.address&&addressKey(a.address)===addressKey(b.address)&&
    residentialUnit(typedA)===residentialUnit(typedB);
  }
  function normalizeRecords(list,now){

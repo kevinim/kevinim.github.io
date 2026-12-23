@@ -35,10 +35,10 @@ function filterTexasStreetSuggestions(raw,max=5) {
 // The address field is the only element controlling the ARIA listbox.
 // The user's typed prefix is transmitted to Esri only after a 320ms debounce.
 function attachTexasAddressSuggestions(input,list,onSelect) {
- let timer=null,controller=null,sequence=0,items=[],active=-1,selected=null,composing=false;
+ let timer=null,controller=null,sequence=0,items=[],active=-1,selected=null,composing=false,pressingList=false;
  const optionIdPrefix=input.id==='homeAddress'?'homeSuggestion':(input.id||'texasAddress')+'Suggestion';
  const clearItems=()=>{
-  items=[];active=-1;list.replaceChildren();list.hidden=true;
+  items=[];active=-1;pressingList=false;list.replaceChildren();list.hidden=true;
   input.setAttribute('aria-expanded','false');
   input.removeAttribute('aria-activedescendant');
  };
@@ -107,11 +107,20 @@ function attachTexasAddressSuggestions(input,list,onSelect) {
  const onCompositionStart=()=>{composing=true;selected=null;dismiss()};
  const onCompositionEnd=()=>{composing=false;onInput()};
  const onOutside=e=>{if(!list.contains(e.target)&&e.target!==input)dismiss()};
+ // A phone keyboard's "next" key or a script moves focus without a Tab key or a tap.
+ // Stay open while an option is being pressed, or when only the window lost focus.
+ const onListPress=()=>{pressingList=true};
+ const onBlur=e=>{
+  if(pressingList||document.activeElement===input||list.contains(e.relatedTarget))return;
+  dismiss();
+ };
  input.addEventListener('compositionstart',onCompositionStart);
  input.addEventListener('compositionend',onCompositionEnd);
  input.addEventListener('input',onInput);
  input.addEventListener('keydown',onKey);
+ input.addEventListener('blur',onBlur);
+ list.addEventListener('pointerdown',onListPress);
  document.addEventListener('pointerdown',onOutside);
- return {dismiss,dispose(){dismiss();input.removeEventListener('compositionstart',onCompositionStart);input.removeEventListener('compositionend',onCompositionEnd);input.removeEventListener('input',onInput);input.removeEventListener('keydown',onKey);document.removeEventListener('pointerdown',onOutside)}};
+ return {dismiss,dispose(){dismiss();input.removeEventListener('compositionstart',onCompositionStart);input.removeEventListener('compositionend',onCompositionEnd);input.removeEventListener('input',onInput);input.removeEventListener('keydown',onKey);input.removeEventListener('blur',onBlur);list.removeEventListener('pointerdown',onListPress);document.removeEventListener('pointerdown',onOutside)}};
 }
 if(typeof module!=='undefined')module.exports={buildTexasSuggestUrl,isTexasStreetSuggestion,filterTexasStreetSuggestions,TEXAS_SUGGEST_EXTENT};

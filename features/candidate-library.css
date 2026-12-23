@@ -41,7 +41,7 @@
 .candidate-table table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;line-height:1.5}
 .candidate-table caption{text-align:left;font-weight:700;padding:4px 0 6px}
 .candidate-table :is(th,td){text-align:left;vertical-align:top;padding:8px;border-top:1px solid #dbe5f3;overflow-wrap:anywhere}
-.candidate-table thead td,.candidate-table tbody th{width:88px}
+.candidate-table thead td,.candidate-table tbody th{width:140px}
 .candidate-table tbody th{color:#51627c}
 .candidate-table thead :is(b,span){display:block}
 .candidate-table thead b{color:#24499c}
@@ -52,6 +52,7 @@
 .candidate-table small{display:block;color:#51627c}
 .candidate-table-link{display:block;padding:3px 0}
 .candidate-table .source{margin:6px 0 0}
+.home-destination-times{margin:8px 0;padding:8px 10px;border-left:3px solid #3872d7;border-radius:6px;background:#eaf2ff;color:#173a68;font-size:14px;font-weight:700}
 
 html[data-theme="dark"] :is(.candidate-library-item,.candidate-table th,.candidate-table td){border-color:#3c526c}
 html[data-theme="dark"] :is(.candidate-library-facts,.candidate-library-fields label,.candidate-table tbody th,.candidate-table small,.candidate-table-missing){color:#bbcce1}
@@ -63,6 +64,7 @@ html[data-theme="dark"] .candidate-destinations summary{color:#a9c8ff}
 html[data-theme="dark"] .candidate-destinations input{background:#162338;color:#edf4ff;border-color:#7089a8}
 html[data-theme="dark"] .candidate-destinations [aria-invalid="true"]{border-color:#ff9d80}
 html[data-theme="dark"] .candidate-table-best{color:#86dcb8}
+html[data-theme="dark"] .home-destination-times{background:#1d3352;color:#d6e6ff}
 html[data-theme="dark"] .candidate-library-fields [aria-invalid="true"]{border-color:#ff9d80}
 
 /* Phones: the row label sits above its cells so that three homes still fit. */

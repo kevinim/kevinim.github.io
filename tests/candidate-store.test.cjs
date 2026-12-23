@@ -128,3 +128,14 @@ test('main page loads the store before the cards and discloses local storage',()
  assert.match(html,/이 브라우저의 로컬 저장소에만 보관됩니다/);
  assert.doesNotMatch(html,/비교함은 이 화면을 닫거나 새로고침하면 지워집니다/);
 });
+
+test('punctuation, the country and the spelled-out state do not make another home or destination',()=>{
+ const typed='1222 Shadetree Ln, Allen, TX 75013';
+ for(const other of ['1222 Shadetree Ln, Allen, TX, 75013, USA','1222 Shadetree Ln, Allen, Texas, 75013','1222  shadetree ln Allen TX 75013']){
+  assert.equal(store.sameHome({address:typed},{address:other}),true,other);
+  assert.equal(store.destinationReplaced({name:'',address:typed},{name:'',address:other}),false,other);
+ }
+ for(const other of ['1224 Shadetree Ln, Allen, TX 75013','1222 Shadetree Ln, Allen, TX 75002','1222 Shadetree Ln Apt 2, Allen, TX 75013'])
+  assert.equal(store.sameHome({address:typed},{address:other}),false,other);
+ assert.equal(store.normalizeRecord({address:typed}).address,typed,'stored as typed');
+});
