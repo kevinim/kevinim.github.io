@@ -43,7 +43,8 @@ const css=fs.readFileSync(path.join(root,'features/candidate-suitability.css'),'
    assert.equal(await page.locator('link[data-candidate-suitability-css]').count(),1,
      'load comparison CSS only when candidates exist');
    assert.equal(await page.locator('.candidate-card').count(),1);
-   assert.equal(await page.locator('.candidate-fit-row').count(),7);
+   assert.equal(await page.locator('.candidate-fit-row').count(),5,'unset destinations take no row');
+   assert.equal(await page.locator('#candidatePriority option[value=destinationB]').isDisabled(),true);
    assert.equal(await page.locator('.candidate-demographics').evaluate(x=>x.open),false);
    assert.match(await page.locator('.candidate-fit-row:first-child .candidate-fit-state').innerText(),/공식 배정 미확인/);
    await page.locator('.candidate-demographics summary').click();
@@ -65,6 +66,8 @@ const css=fs.readFileSync(path.join(root,'features/candidate-suitability.css'),'
    assert.match(await page.locator('.candidate-fit-row').last().innerText(),/사진 검토 표시/);
    await page.selectOption('#candidatePriority','housing');
    assert.match(await page.locator('.candidate-fit-row').first().innerText(),/임대료/);
+   await page.locator('[data-candidate-index="0"][data-candidate-minutes="destinationB"]').fill('25');
+   await page.locator('[data-candidate-index="0"][data-candidate-minutes="destinationB"]').dispatchEvent('change');
    await page.selectOption('#candidatePriority','destinationB');
    assert.match(await page.locator('.candidate-fit-row').first().innerText(),/목적지 B/);
    await page.evaluate(()=>window.home={address:'200 Maple St, Allen, TX 75013',ll:[33.11,-96.66]});

@@ -81,9 +81,9 @@ test('destinations A and B have user-entered minutes but no fabricated target',(
   assert.equal(fact(rows,'healthcare').state,'unknown');
 });
 test('destination labels are generic until the user names them',()=>{
-  const rows=candidateSuitability(home(),{});
+  const rows=candidateSuitability({...home(),travelMinutes:{destinationA:16}},{});
   assert.equal(fact(rows,'destinationA').label,'목적지 A');
-  assert.equal(fact(rows,'destinationB').value,'목적지 주소 미설정');
+  assert.equal(fact(rows,'destinationB'),undefined,'no address and no minutes, no row');
   const named=candidateSuitability(home(),{},null,{destinationA:{name:'교회',address:'1 Main St, Plano, TX',
     estimate:{outMinutes:12,backMinutes:14}},destinationB:{name:'',address:'2 Main St, Plano, TX'}});
   assert.equal(fact(named,'destinationA').label,'목적지 A · 교회');
@@ -92,7 +92,7 @@ test('destination labels are generic until the user names them',()=>{
   assert.equal(fact(named,'destinationB').value,'이동시간 확인 필요');
 });
 test('priority reorders criteria without aggregate score or demographic steering',()=>{
-  const facts=candidateSuitability(home(),{});
+  const facts=candidateSuitability({...home(),travelMinutes:{destinationA:16,destinationB:28}},{});
   const reordered=orderedCandidateSuitability(facts,'destinationB');
   assert.equal(reordered[0].id,'destinationB');
   assert.equal(reordered.length,7);

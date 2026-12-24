@@ -74,9 +74,13 @@
   return {city,lines,missing:lines.filter(x=>x.usd===null).map(x=>x.label),
    total:Number.isInteger(rent)?lines.reduce((sum,x)=>sum+(x.usd??0),rent):null};
  }
- // Totals are comparable only when every home has one and leaves out the same items.
- function comparable(summaries){
-  return summaries.length>1&&summaries.every(x=>x.total!==null&&x.missing.join()===summaries[0].missing.join());
+ // The lowest total, or null when it is not certain. Every home needs a total, and the
+ // cheapest may not leave out an item that another home counts: it could cost more.
+ function cheapest(summaries){
+  const totals=summaries.map(x=>x.total),min=Math.min(...totals);
+  if(totals.length<2||totals.includes(null)||totals.every(x=>x===min))return null;
+  const certain=summaries.filter(x=>x.total===min).every(low=>summaries.every(x=>low.missing.every(label=>x.missing.includes(label))));
+  return certain?min:null;
  }
  // {text, links:[[label,url]]} for the note beside the inputs and the table.
  function explain(cities,today=new Date().toISOString().slice(0,10)){
@@ -92,7 +96,7 @@
    links:[['전기 자료',TEXAS.electricity.url],['보험 자료',TEXAS.insurance.url],...known.flatMap(name=>CITIES[name].sources)]
   };
  }
- const api=Object.freeze({ITEMS,GALLONS,CHECKED,cityOf,waterBill,estimate,summarize,comparable,explain});
+ const api=Object.freeze({ITEMS,GALLONS,CHECKED,cityOf,waterBill,estimate,summarize,cheapest,explain});
  if(typeof module==='object'&&module.exports)module.exports=api;
  else root.CandidateCosts=api;
 })(typeof window!=='undefined'?window:globalThis);
