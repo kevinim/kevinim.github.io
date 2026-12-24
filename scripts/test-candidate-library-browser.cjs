@@ -111,12 +111,18 @@ const server=http.createServer((req,res)=>{
    assert.match(await table.innerText(),/이 동네 평균이 아닙니다/);
    assert.match(await first.innerText(),/월 \$2,450[\s\S]*참고 월 총비용 약 \$2,806/);
    // Typed amounts count at once, are saved on leaving, and a refused one changes nothing.
+   // The third home has no rent yet, so no total is marked.
+   assert.doesNotMatch(await costRow('월 총비용'),/가장 낮음/);
+   await page.locator('[data-remove="2"]').click();
+   assert.match(await costRow('월 총비용'),/약 \$2,806 가장 낮음/);
    await cost.fill('45');
+   assert.match(await costRow('월 총비용'),/약 \$2,851 가장 낮음/,'an extra amount on the cheapest home keeps the mark while typing');
    assert.match(await costRow('월 총비용'),/약 \$2,851/);
    assert.match(await first.innerText(),/참고 월 총비용 약 \$2,851/);
    assert.equal((await saved())[0].monthlyCosts.gas,null);
    await cost.fill('');
    assert.match(await costRow('월 총비용'),/약 \$2,806/);
+   await row('400 Ash').locator('.candidate-library-pick input').check();
    const size=selector=>table.locator(selector).first().evaluate(x=>parseFloat(getComputedStyle(x).fontSize));
    assert.ok(await size('.candidate-table-rent')>await size('.candidate-table-total')&&await size('.candidate-table-total')>=15,'the rent leads, the total stays easy to see');
    await cost.fill('-3');

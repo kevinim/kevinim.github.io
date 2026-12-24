@@ -51,13 +51,19 @@ test('typed amounts win, zero counts as known, and no rent means no total',()=>{
  assert.deepEqual(result.missing,['가스','인터넷']);
  assert.equal(costs.summarize({...input,rent:null}).total,null);
 });
-test('totals are ranked only when the homes leave out the same items',()=>{
- const home=(address,extra={})=>costs.summarize({address,rent:2500,costs:extra});
+test('the lowest total is marked only when no missing item could change it',()=>{
+ const home=(address,extra={},rent=2500)=>costs.summarize({address,rent,costs:extra});
  const allen=home('1 Main St, Allen, TX 75013'),prosper=home('1 Main St, Prosper, TX 75078');
- assert.equal(costs.comparable([allen,prosper]),true);
- assert.equal(costs.comparable([allen,home('1 Main St, Frisco, TX 75033')]),false);
- assert.equal(costs.comparable([allen,home('1 Main St, Allen, TX 75013',{gas:60})]),false);
- assert.equal(costs.comparable([allen]),false);
+ assert.equal(costs.cheapest([allen,prosper]),Math.min(allen.total,prosper.total));
+ assert.equal(costs.cheapest([allen,home('1 Main St, Frisco, TX 75033')]),null,'Frisco leaves out water and trash');
+ // The cheapest home counts one item more than the others and is still cheapest.
+ const low=home('1 Main St, Allen, TX 75013',{tolls:30},2300);
+ assert.equal(costs.cheapest([low,allen]),low.total);
+ // The other home counts tolls; the tolls of the cheapest are unknown.
+ assert.equal(costs.cheapest([allen,home('1 Main St, Allen, TX 75013',{tolls:30})]),null);
+ assert.equal(costs.cheapest([allen,allen]),null);
+ assert.equal(costs.cheapest([allen,home('1 Main St, Allen, TX 75013',{},null)]),null);
+ assert.equal(costs.cheapest([allen]),null);
 });
 test('the note names its sources and warns once the rate tables are old',()=>{
  const note=costs.explain(['Allen',null],'2026-12-23');

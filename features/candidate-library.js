@@ -240,7 +240,7 @@
   const costs=items.map(costOf),hasCosts=costs.every(Boolean);
   const costLines=[];
   if(hasCosts){
-   const cheapest=window.CandidateCosts.comparable(costs)?lowest(costs,x=>x.total):null;
+   const cheapest=window.CandidateCosts.cheapest(costs);
    const toggle=button(costsOpen?'항목 접기':'항목 보기',()=>{
     costsOpen=!costsOpen;drawTable();
     document.getElementById('candidateCostToggle')?.focus();
@@ -367,7 +367,7 @@
   script.addEventListener('error',()=>{window.CandidateCommute=null;book.refresh();});
   document.head.append(script);
   // Without it the rent still shows; only the reference total is left out.
-  const costs=make('script',{src:'./features/candidate-costs.js?v=3'});
+  const costs=make('script',{src:'./features/candidate-costs.js?v=4'});
   costs.addEventListener('load',()=>book.refresh());
   document.head.append(costs);
  }

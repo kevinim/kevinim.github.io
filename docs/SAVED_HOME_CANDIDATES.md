@@ -57,7 +57,7 @@ directions. Estimates live in memory and disappear when the destination or a hom
   part of the JSON backup.
 - Only a complete address (number and TX) counts, and only after a suggestion is picked or the field is left. Until then
   the previous workplace stays in use.
-- Destinations A and B without an address or typed minutes take no table row.
+- Destinations A and B without an address or typed minutes take no table row and no row on the cards.
 - Times are free-flow road estimates. They never mark the 30-minute goal as met, and a typed rush-hour time takes priority.
 - Homes that Esri places only at a street, ZIP or city center are left out and named in the status line.
 - Monthly fuel uses the days, MPG and grade of the existing cost panel and the dated AAA snapshot (refused after 30 days).
@@ -88,7 +88,8 @@ home. A typed amount wins, 0 means nothing to pay, and an empty field uses the e
 - Amounts count in the totals while they are typed and are saved when the field is left.
 - With the items open, fuel is one of them, so the lines add up to the total. Closed, fuel has its own row.
 - The total is bold and smaller than the rent, which stays the largest figure at every width.
-- The total names every missing item and needs the rent. "가장 낮음" appears on it only when all homes miss the same items.
+- The total names every missing item and needs the rent. "가장 낮음" appears on it only when every
+  home has a total and the cheapest leaves out no item that another home counts, since that item could change the order.
 - Cities change rates each October. Update `CITIES`, `CHECKED` and `REVIEW_FROM` together; from `REVIEW_FROM` on, the note
   warns that the tables may be old.
 - `monthlyCosts` was added without a new file version: older files import with empty costs.

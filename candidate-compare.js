@@ -80,10 +80,11 @@ function candidateSuitability(item,assignment,estimate=null,destinations=null,pe
     if(road)return {...fact,state:'estimated',value:'교통량 제외 약 '+road.outMinutes+'분 추정',
       note:'가는 길 '+road.outMinutes+'분 · 오는 길 '+road.backMinutes+'분(OSRM 도로망). 붐비는 시간에는 더 걸릴 수 있음'};
     if(address&&waiting)return {...fact,state:'unknown',value:'이동시간 계산 중…',note:'집과 목적지 위치, 도로 경로를 확인하고 있습니다'};
-    return {...fact,state:'unknown',value:address?'이동시간 확인 필요':'목적지 주소 미설정',
-      note:address?'아직 계산하지 못함 · 주소와 경로 확인 필요':'목적지 A·B 설정에서 주소를 저장하면 자동으로 계산'};
+    return {...fact,state:'unknown',value:'이동시간 확인 필요',note:'아직 계산하지 못함 · 주소와 경로 확인 필요'};
   }
-  return [school,commute,visit('destinationA'),visit('destinationB'),
+  // A destination without an address or typed minutes takes no row, as in the table.
+  const visits=['destinationA','destinationB'].filter(id=>destinations?.[id]?.address||parseCandidateMinutes(minutes[id])!==null);
+  return [school,commute,...visits.map(visit),
     {id:'hazards',label:'재난·정전',state:'unknown',value:'주택별 확인 필요',
      note:'FEMA/NOAA 과거 집계는 개별 주소 위험·정전확률이 아님'},
     {id:'healthcare',label:'응급의료',state:'unknown',value:'운전시간 확인 필요',
@@ -174,7 +175,12 @@ if (typeof document !== 'undefined') {
     document.head.appendChild(css);
   }
   function namePriorities(select=el('candidatePriority')){
-    for(const option of select?.options||[])option.textContent=criterionNames[option.value]||destinationLabel(option.value,destinations);
+    for(const option of select?.options||[]){
+      const key=option.value,name=criterionNames[key];
+      const empty=!name&&!destinations[key].address&&!comparisons.some(x=>parseCandidateMinutes(x.travelMinutes?.[key])!==null);
+      option.textContent=(name||destinationLabel(key,destinations))+(empty?' (미설정)':'');
+      option.disabled=empty;
+    }
   }
   function mountPriority(){
     const status=el('candidateStatus');
