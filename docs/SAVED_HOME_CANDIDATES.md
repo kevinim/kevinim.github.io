@@ -13,7 +13,7 @@ Scope: save rental candidates by address, keep notes on each, and compare three 
 ## What is stored
 
 `localStorage['tx-dashboard-home-candidates-v1']`, up to 30 homes, on this browser only: typed address, listing link,
-monthly rent, typed monthly costs, photo check, three travel times, visit status, lease review status, memo, and whether the home is compared. The same entry holds destinations A and B: an optional
+monthly rent, typed monthly costs, photo check, three travel times, the day the user marked the zoned schools as checked, visit status, lease review status, memo, and whether the home is compared. The same entry holds destinations A and B: an optional
 name and the address as typed. They stay when all homes are deleted, and are removed by saving empty fields.
 
 When a street is typed without its direction ("700 Coleman St"), the search asks which address is meant. The one the user
@@ -92,6 +92,24 @@ home. A typed amount wins, 0 means nothing to pay, and an empty field uses the e
 - Cities change rates each October. Update `CITIES`, `CHECKED` and `REVIEW_FROM` together; from `REVIEW_FROM` on, the note
   warns that the tables may be old.
 - `monthlyCosts` was added without a new file version: older files import with empty costs.
+
+## Remaining checks
+
+Each saved home shows five checks in the same order, and the table lists the open ones. There is no score, count or
+ranking. Pressing one opens the field that closes it. The rules are in `remainingCandidateChecks` (`candidate-compare.js`).
+
+| Check | Closed when |
+| --- | --- |
+| 배정 | The user ticks that the district's own finder was checked. A map zone never closes it |
+| 통근 | Rush-hour minutes are typed. The free-flow estimate does not close it |
+| 비용 | The rent is typed and every cost item has an amount. Reference estimates count, and the text says how many |
+| 방문 | 방문 완료 or 방문 안 함 |
+| 계약 | 계약서 검토 완료. "확인할 점 있음" stays open |
+
+- The assignment mark is stored as a date only, never a school name (`assignmentCheckedOn`; older files import as unmarked).
+  It is cleared when the home's address is corrected. It does not expire, so check again when zones change for a new school year.
+- The comparison card shows the mark as the user's own, and keeps showing a dispute between map sources.
+- The finder link appears in the edit form of a home that was located in this visit and has one clear district.
 
 ## Rules
 

@@ -26,6 +26,13 @@
 .candidate-library-main strong{font-size:13px;overflow-wrap:anywhere}
 .candidate-library-facts{display:flex;flex-wrap:wrap;gap:2px 12px;color:#51627c}
 .candidate-library a,.candidate-table a{color:#24499c;font-weight:700}
+.candidate-library-checks{grid-column:2;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.candidate-library-checks button{display:grid;align-content:start;gap:2px;min-width:0;min-height:44px;padding:6px 8px;border:1px solid #c58a3a;border-radius:7px;background:#fff8ec;color:#6b4208;font:inherit;font-size:12px;line-height:1.4;text-align:left;overflow-wrap:anywhere;cursor:pointer}
+.candidate-library-checks button[data-done="true"]{border-color:#dbe5f3;background:transparent;color:#51627c}
+.candidate-library-checks small{font-size:11px}
+.candidate-library-assignment{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;color:#4c607c}
+.candidate-library-fields .candidate-library-assignment label{display:flex;align-items:center;gap:8px;min-height:38px;cursor:pointer}
+.candidate-library-fields .candidate-library-assignment input{width:18px;height:18px;min-height:0;margin:0;accent-color:#3872d7}
 .candidate-library-edit{grid-column:2;font-size:12px}
 .candidate-library-edit summary{cursor:pointer;padding:4px 0;color:#31557c;font-weight:700}
 .candidate-library-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:6px 0 10px}
@@ -78,6 +85,9 @@ html[data-theme="dark"] :is(.candidate-library-item,.candidate-table th,.candida
 html[data-theme="dark"] :is(.candidate-library-facts,.candidate-library-fields label,.candidate-library-costs :is(legend,small),.candidate-table tbody th,.candidate-table small,.candidate-table-missing){color:#bbcce1}
 html[data-theme="dark"] :is(.candidate-library a,.candidate-table a,.candidate-library-edit summary,.candidate-table thead b){color:#a9c8ff}
 html[data-theme="dark"] .candidate-library-fields :is(input,select,textarea){background:#162338;color:#edf4ff;border-color:#7089a8}
+html[data-theme="dark"] .candidate-library-checks button{border-color:#a97b3c;background:#33291b;color:#ffdca8}
+html[data-theme="dark"] .candidate-library-checks button[data-done="true"]{border-color:#3c526c;background:transparent;color:#bbcce1}
+html[data-theme="dark"] .candidate-library-assignment{color:#bbcce1}
 html[data-theme="dark"] :is(.candidate-library-rent,.candidate-library-total){color:#edf4ff}
 html[data-theme="dark"] :is(.candidate-destinations fieldset,.candidate-library-costs){border-color:#3c526c}
 html[data-theme="dark"] .candidate-destinations label{color:#bbcce1}
@@ -94,7 +104,8 @@ html[data-theme="dark"] .candidate-library-fields [aria-invalid="true"]{border-c
 /* Phones: the row label sits above its cells so that three homes still fit. */
 @media(max-width:720px){
  .candidate-destinations :is(form,fieldset){grid-template-columns:minmax(0,1fr)}
- .candidate-library-edit{grid-column:1/-1}
+ :is(.candidate-library-edit,.candidate-library-checks){grid-column:1/-1}
+ .candidate-library-checks{grid-template-columns:repeat(2,minmax(0,1fr))}
  :is(.candidate-library-fields,.candidate-library-costs){grid-template-columns:repeat(2,minmax(0,1fr))}
  .candidate-table :is(table,thead,tbody,caption){display:block}
  .candidate-table tr{display:grid;grid-template-columns:repeat(var(--candidates),minmax(0,1fr));border-top:1px solid #dbe5f3;padding:6px 0}

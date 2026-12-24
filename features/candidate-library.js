@@ -5,7 +5,7 @@
  const book=window.CandidateBook,store=window.CandidateStore;
  if(!book||!store)return;
  const rows=new Map();
- let list,table,workplaceForm,count,exportButton,clearButton,undoButton,destinationForm;
+ let list,checksNote,table,workplaceForm,count,exportButton,clearButton,undoButton,destinationForm;
  function make(tag,props,...children){
   const node=Object.assign(document.createElement(tag),props);
   node.append(...children);
@@ -34,16 +34,21 @@
   compare.setAttribute('aria-label',address+' 비교에 넣기');
   compare.addEventListener('change',()=>{if(!book.setCompared(id,compare.checked))compare.checked=!compare.checked;});
   const facts=make('span',{className:'candidate-library-facts'}),link=make('span',{});
+  const assignmentChecked=make('input',{type:'checkbox'}),finder=make('span',{});
+  assignmentChecked.dataset.libraryField='assignmentChecked';
+  assignmentChecked.addEventListener('change',()=>book.update(id,'assignmentChecked',assignmentChecked.checked));
   const fields={
    listingUrl:make('input',{type:'url',maxLength:2048,autocomplete:'off',placeholder:'https://…'}),
    monthlyRent:make('input',{type:'number',inputMode:'numeric',min:'1',max:'30000',step:'1'}),
+   commute:make('input',{type:'number',inputMode:'numeric',min:'1',max:'240',step:'1'}),
    visitStatus:choices(store.VISIT),
    leaseStatus:choices(store.LEASE),
    memo:make('textarea',{rows:3,maxLength:store.MAX_MEMO}),
    ...Object.fromEntries(store.COSTS.map(key=>[key,make('input',{type:'number',inputMode:'numeric',min:'0',max:String(store.MAX_COST),step:'1'})]))
   };
   const problems={listingUrl:'매물 링크는 https:// 로 시작하는 전체 주소를 입력하세요.',
-   monthlyRent:'월 임대료는 1~30,000달러 정수를 입력하거나 비워 주세요.'};
+   monthlyRent:'월 임대료는 1~30,000달러 정수를 입력하거나 비워 주세요.',
+   commute:'출근 이동시간은 1~240분의 정수로 입력하거나 비워 주세요.'};
   for(const [key,input] of Object.entries(fields)){
    input.dataset.libraryField=key;
    if(key==='monthlyRent'||store.COSTS.includes(key)){
@@ -65,21 +70,43 @@
   const costs=make('fieldset',{className:'candidate-library-costs wide',hidden:true},
    make('legend',{textContent:'월 비용 ($) · 비워 두면 추정치 사용'}),
    ...store.COSTS.map(key=>make('label',{},costLabels[key],fields[key],costHints[key])),costNote);
-  const node=make('li',{className:'candidate-library-item'},
-   make('label',{className:'candidate-library-pick'},compare,make('span',{},'비교')),
-   make('div',{className:'candidate-library-main'},make('strong',{textContent:address}),facts,link),
-   make('details',{className:'candidate-library-edit'},make('summary',{},'링크·비용·상태·메모 수정'),
+  // One button per check, in the same order for every home. It opens the field that closes the check.
+  const target={school:()=>assignmentChecked,commute:()=>fields.commute,cost:()=>{
+    const item=book.items().find(x=>x.id===id),empty=item.homeNotes?.monthlyRent?costOf(item)?.lines.find(x=>x.usd===null):null;
+    return fields[empty?.key||'monthlyRent'];
+   },visit:()=>fields.visitStatus,lease:()=>fields.leaseStatus};
+  const checks=Object.fromEntries(Object.entries(target).map(([key,field])=>{
+   const name=make('b',{}),detail=make('small',{}),node=make('button',{type:'button'},name,detail);
+   node.dataset.check=key;
+   node.addEventListener('click',()=>{edit.open=true;field().focus();});
+   return [key,{node,name,detail}];
+  }));
+  const checkList=make('div',{className:'candidate-library-checks'},...Object.values(checks).map(x=>x.node));
+  checkList.setAttribute('role','group');
+  checkList.setAttribute('aria-label',address+' 남은 확인');
+  const edit=make('details',{className:'candidate-library-edit'},make('summary',{},'링크·비용·상태·메모 수정'),
     make('div',{className:'candidate-library-fields'},
-     field('매물 링크',fields.listingUrl,'wide'),field('월 임대료 ($)',fields.monthlyRent),
+     field('매물 링크',fields.listingUrl,'wide'),
+     make('div',{className:'candidate-library-assignment wide'},make('label',{},assignmentChecked,'학군 공식 검색기에서 배정 학교를 확인함'),finder),
+     field('월 임대료 ($)',fields.monthlyRent),field('출근 시간대 이동시간 (분)',fields.commute),
      field('방문 상태',fields.visitStatus),field('계약 검토 상태',fields.leaseStatus),
      field('메모',fields.memo,'wide'),costs),
     make('div',{className:'candidate-library-actions'},
      button('지도에서 보기',()=>book.openOnMap(book.items().find(x=>x.id===id))),
-     button('후보 삭제',()=>{book.remove(id);undoButton.focus();}))));
-  return {node,compare,facts,link,fields,costs,costLabels,costHints,costNote,url:null};
+     button('후보 삭제',()=>{book.remove(id);undoButton.focus();})));
+  // The finder link needs a zone lookup, so it is worked out only for a form that is open.
+  edit.addEventListener('toggle',()=>{
+   const item=edit.open&&book.items().find(x=>x.id===id);
+   if(item)updateRow(rows.get(id),item);
+  });
+  const node=make('li',{className:'candidate-library-item'},
+   make('label',{className:'candidate-library-pick'},compare,make('span',{},'비교')),
+   make('div',{className:'candidate-library-main'},make('strong',{textContent:address}),facts,link),checkList,edit);
+  return {node,edit,checks,assignmentChecked,finder,compare,facts,link,fields,costs,costLabels,costHints,costNote,url:null};
  }
  function valueOf(item,key){
   if(store.COSTS.includes(key))return String(item.monthlyCosts?.[key]??'');
+  if(key==='commute')return String(item.travelMinutes?.commute??'');
   return key==='monthlyRent'?String(item.homeNotes?.monthlyRent??''):item[key]||'';
  }
  // Amounts being typed count in the totals at once. They are saved when the field is left.
@@ -102,6 +129,27 @@
   return window.CandidateCosts?.summarize({address:item.typedAddress,rent:item.homeNotes?.monthlyRent,
    costs:item.monthlyCosts,fuelUsd:window.CandidateCommute?.fuelFor(item)?.usd??null})??null;
  }
+ function checksOf(item,cost=costOf(item)){
+  const travel=window.CandidateCommute;
+  return window.remainingCandidateChecks(item,{cost,workplace:!!travel?.hasWorkplace(),estimated:!!travel?.estimateFor(item),
+   pending:!!travel?.isPending(item,'commute'),visitLabels:store.VISIT,leaseLabels:store.LEASE});
+ }
+ function updateChecks(row,item,cost){
+  for(const {id,label,done,detail} of checksOf(item,cost)){
+   const {node,name,detail:text}=row.checks[id];
+   node.dataset.done=String(done);
+   name.textContent=(done?'✓ ':'○ ')+label;
+   text.textContent=detail;
+   node.setAttribute('aria-label',label+' '+(done?'확인함':'남음')+', '+detail+'. 입력 칸 열기');
+  }
+  row.assignmentChecked.checked=!!item.assignmentCheckedOn;
+  if(!row.edit.open)return;
+  const finder=book.finderFor(item);
+  if(row.finderHref===(finder?.href??''))return;
+  row.finderHref=finder?.href??'';
+  row.finder.replaceChildren(finder?make('a',{href:finder.href,target:'_blank',rel:'noopener noreferrer',textContent:finder.label+' ↗'}):
+   '위치·학교 조회를 하면 학군이 확인된 집에 공식 검색기 링크가 나옵니다.');
+ }
  function fillCostNote(note,cities,intro=''){
   const {text,links}=window.CandidateCosts.explain(cities);
   note.replaceChildren(intro+text+' 출처: ',...links.flatMap(([textContent,href],i)=>
@@ -122,11 +170,12 @@
   const item=shown(saved);
   const cost=costOf(item);
   updateCosts(row,cost);
+  updateChecks(row,item,cost);
   row.compare.checked=item.compared;
   const rent=item.homeNotes?.monthlyRent,commute=window.CandidateCommute?.estimateFor(item);
   const trips=store.DESTINATIONS.map(slot=>[book.destinationLabel(slot),window.CandidateCommute?.estimateFor(item,slot)]).filter(x=>x[1]);
   row.facts.replaceChildren(make('span',{className:rent?'candidate-library-rent':'',textContent:rent?'월 '+money(rent):'임대료 미입력'}),
-   ...[...(cost&&cost.total!==null?[make('b',{className:'candidate-library-total',textContent:'참고 월 총비용 약 '+money(cost.total)}),...(cost.missing.length?['빠짐: '+cost.missing.join(', ')]:[])]:[]),store.VISIT[item.visitStatus],store.LEASE[item.leaseStatus],
+   ...[...(cost&&cost.total!==null?[make('b',{className:'candidate-library-total',textContent:'참고 월 총비용 약 '+money(cost.total)}),...(cost.missing.length?['빠짐: '+cost.missing.join(', ')]:[])]:[]),
     ...(commute?['통근 추정 '+commute.outMinutes+'분 (교통량 제외)']:[]),
     ...trips.map(([label,x])=>label+' '+x.outMinutes+'분 (교통량 제외)')]
    .map(x=>typeof x==='string'?make('span',{textContent:x}):x));
@@ -231,6 +280,10 @@
    ...costLines,...workplaceLines,...(hasLinks?[['Google 지도 경로',linkCells]]:[]),
    ['출근 시간 (직접 확인)',minutes('commute')],...destinationLines,
    ['학교 (참고)',items.map((item,i)=>schoolCell(i))],
+   ['남은 확인',items.map((item,i)=>{
+    const open=checksOf(item,costs[i]).filter(x=>!x.done);
+    return [open.length?open.map(x=>x.label).join(', '):'없음'];
+   })],
    ['방문',items.map(item=>[store.VISIT[item.visitStatus]])],
    ['계약 검토',items.map(item=>[store.LEASE[item.leaseStatus]])],
    ['매물',items.map((item,i)=>[item.listingUrl?listingLink(item.listingUrl,'매물 보기 ↗','후보 '+(i+1)):make('span',{className:'candidate-table-missing',textContent:'링크 없음'})])],
@@ -301,7 +354,7 @@
 
  function loadStyles(){
   if(document.querySelector('link[data-candidate-library-css]'))return;
-  const css=make('link',{rel:'stylesheet',href:'./features/candidate-library.css?v=6'});
+  const css=make('link',{rel:'stylesheet',href:'./features/candidate-library.css?v=7'});
   css.dataset.candidateLibraryCss='1';
   document.head.append(css);
  }
@@ -374,7 +427,7 @@
    updateRow(row,item);
    if(list.children[i]!==row.node)list.insertBefore(row.node,list.children[i]||null);
   });
-  exportButton.hidden=clearButton.hidden=!items.length;
+  exportButton.hidden=clearButton.hidden=checksNote.hidden=!items.length;
   undoButton.hidden=!book.canUndo();
   drawTable();
  }
@@ -401,6 +454,8 @@
   if(!status||!cards)return;
   count=make('strong',{});
   list=make('ul',{className:'candidate-library-list'});
+  checksNote=make('p',{className:'source',hidden:true,textContent:'집마다 ○는 남은 확인, ✓는 끝난 확인입니다. 누르면 입력 칸이 열립니다. 점수나 순위가 아니며, 지도 자료와 교통량 제외 추정만으로는 확인으로 치지 않습니다.'});
+  checksNote.dataset.footnotesKeep='';
   table=make('div',{className:'candidate-table',hidden:true});
   const file=make('input',{type:'file',accept:'.json,application/json',hidden:true,id:'candidateImportFile'});
   file.addEventListener('change',()=>importFile(file));
@@ -412,7 +467,7 @@
   const importButton=button('JSON 가져오기',()=>file.click());
   importButton.id='candidateImport';
   const section=make('section',{className:'candidate-library'},
-   make('div',{className:'candidate-library-bar'},count,' ',exportButton,' ',importButton,' ',clearButton,' ',undoButton,file),destinationForm.node,list);
+   make('div',{className:'candidate-library-bar'},count,' ',exportButton,' ',importButton,' ',clearButton,' ',undoButton,file),destinationForm.node,checksNote,list);
   section.setAttribute('aria-label','저장된 집 후보');
   status.after(section);
   table.tabIndex=-1;
