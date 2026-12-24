@@ -66,7 +66,7 @@ async function main(){
      suggestionsHidden:document.getElementById('homeSuggestions').hidden,
      mapPresent:!!document.querySelector('#map.leaflet-container'),
      expectedKeysOnly:[...Array(localStorage.length)].map((_,i)=>localStorage.key(i))
-       .every(key=>['tx-dashboard-theme-v1','tx-dashboard-workplaces-v1'].includes(key)),
+       .every(key=>['tx-dashboard-theme-v1','tx-dashboard-workplaces-v1','tx-dashboard-workplace-current-v1'].includes(key)),
      intentionalWorkplaceOnly:(()=>{
       const saved=JSON.parse(localStorage.getItem('tx-dashboard-workplaces-v1')||'[]');
       return saved.length===1&&saved[0].name==='Synthetic office'

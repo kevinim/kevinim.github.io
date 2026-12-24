@@ -110,7 +110,18 @@ const server=http.createServer((req,res)=>{
    assert.match(await costRow('· 수도'),/\$154[\s\S]*Allen 요금표[\s\S]*\$173[\s\S]*McKinney 요금표/);
    assert.match(await table.innerText(),/이 동네 평균이 아닙니다/);
    assert.match(await first.innerText(),/월 \$2,450[\s\S]*참고 월 총비용 약 \$2,806/);
-   await cost.fill('-3');await cost.press('Tab');
+   // Typed amounts count at once, are saved on leaving, and a refused one changes nothing.
+   await cost.fill('45');
+   assert.match(await costRow('월 총비용'),/약 \$2,851/);
+   assert.match(await first.innerText(),/참고 월 총비용 약 \$2,851/);
+   assert.equal((await saved())[0].monthlyCosts.gas,null);
+   await cost.fill('');
+   assert.match(await costRow('월 총비용'),/약 \$2,806/);
+   const size=selector=>table.locator(selector).first().evaluate(x=>parseFloat(getComputedStyle(x).fontSize));
+   assert.ok(await size('.candidate-table-rent')>await size('.candidate-table-total')&&await size('.candidate-table-total')>=15,'the rent leads, the total stays easy to see');
+   await cost.fill('-3');
+   assert.match(await costRow('월 총비용'),/약 \$2,806/);
+   await cost.press('Tab');
    assert.match(await status(),/월 비용은 0~5,000달러/);
    await cost.fill('60');await cost.press('Tab');
    await first.locator('[data-library-field=trash]').fill('0');

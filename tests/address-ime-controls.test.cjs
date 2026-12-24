@@ -10,12 +10,12 @@ function element(id=''){
   addEventListener(k,v){handlers.set(k,v)},removeEventListener(k,v){if(handlers.get(k)===v)handlers.delete(k)},
   emit(k,e={}){handlers.get(k)?.(e)},replaceChildren(){this.children=[]},appendChild(v){this.children.push(v)},contains(v){return this.children.includes(v)}};
 }
-function harness(fetch){
+function harness(fetch,onPick=()=>{}){
  const input=element('homeAddress'),list=element('suggestions'),document=element();
  document.activeElement=input;document.createElement=()=>element();
  const ctx={document,fetch,URLSearchParams,AbortController,setTimeout,clearTimeout};vm.createContext(ctx);
  vm.runInContext(fs.readFileSync(path.join(root,'texas-address-suggest.js'),'utf8'),ctx);
- const chosen=[];const api=ctx.attachTexasAddressSuggestions(input,list,item=>chosen.push(item));
+ const chosen=[];const api=ctx.attachTexasAddressSuggestions(input,list,item=>{chosen.push(item);onPick(input)});
  return {input,list,document,chosen,api};
 }
 test('IME composition suppresses prefix requests and composition Enter selection; committed text resumes suggestions',async t=>{
@@ -52,6 +52,16 @@ test('moving focus away closes the list and drops a late answer; pressing an opt
  assert.equal(h.list.hidden,true);assert.equal(h.list.children.length,0);
  h.document.activeElement=h.input;h.input.emit('input');h.document.activeElement=null;h.input.emit('blur');
  t.mock.timers.tick(400);await flush();assert.equal(h.list.hidden,true);
+ h.api.dispose();
+});
+test('announcing the picked address as input, or filling the field by script, starts no search',async t=>{
+ t.mock.timers.enable({apis:['setTimeout']});let calls=0;
+ const h=harness(async()=>{calls++;return {ok:true,json:async()=>({suggestions:[{text:'123 Main St, Plano, TX, 75093',magicKey:'synthetic'}]})}},input=>input.emit('input'));
+ h.input.value='123 Main';h.input.emit('input');t.mock.timers.tick(320);await flush();
+ h.list.children[0].emit('click');t.mock.timers.tick(400);await flush();
+ assert.equal(h.chosen.length,1);assert.equal(calls,1);assert.equal(h.list.hidden,true);
+ h.document.activeElement=null;h.input.value='5000 Legacy Dr, Plano, TX';h.input.emit('input');
+ t.mock.timers.tick(400);await flush();assert.equal(calls,1);
  h.api.dispose();
 });
 test('all dashboard entry points name ZIP and metric selects and expose the selected school level',()=>{

@@ -72,6 +72,10 @@ const base=(process.env.DASHBOARD_BASE_URL||'http://127.0.0.1:8765/').replace(/\
    // A privacy-safe first visit has NO preset employer. Supply a generic test-only destination.
    assert.equal(await page.locator('#destination').inputValue(),'');
    await page.locator('#destination').fill('5000 Legacy Dr, Plano, TX');
+   // Text still being typed gets no route link; leaving the field confirms it.
+   await page.waitForTimeout(300);
+   assert.equal(await page.locator('#smartAvoidLink').getAttribute('href'),null);
+   await page.locator('#destination').press('Tab');
    await page.waitForFunction(()=>document.querySelector('#smartAvoidLink')?.getAttribute('href')?.includes('avoid=tolls')===true);
    assert.equal((await page.locator('#smartAvoidLink').getAttribute('href'))?.includes('avoid=tolls')||false,true);
    assert.ok(epaCalls.length>=5,'EPA vehicle chained calls failed');

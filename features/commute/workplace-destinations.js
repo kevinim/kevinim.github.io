@@ -2,7 +2,7 @@
    Address autocomplete calls Esri only while typing; routing remains in dashboard-main. */
 (function(root) {
  'use strict';
- const KEY='tx-dashboard-workplaces-v1',MAX=10;
+ const KEY='tx-dashboard-workplaces-v1',CURRENT_KEY='tx-dashboard-workplace-current-v1',MAX=10;
  const $=id=>document.getElementById(id);
  function validAddress(value) {
   const s=String(value||'').trim();
@@ -30,6 +30,22 @@
    return true;
   }catch(_){return false}
  }
+ // The destination in use, kept so that a reload does not lose it. auto: the user pressed
+ // a calculate button that says later runs start by themselves.
+ function loadCurrent(storage) {
+  try{
+   const raw=JSON.parse(storage?.getItem(CURRENT_KEY)||'null');
+   return {address:validAddress(raw?.address)?String(raw.address).trim():'',auto:raw?.auto===true};
+  }catch(_){return {address:'',auto:false}}
+ }
+ function saveCurrent(storage,{address,auto}) {
+  try{
+   if(!storage)return false;
+   if(address||auto)storage.setItem(CURRENT_KEY,JSON.stringify({address,auto}));
+   else storage.removeItem(CURRENT_KEY);
+   return true;
+  }catch(_){return false}
+ }
  function init(){
   const dest=$('destination'),officeSelect=$('officeSelect');
   if(!dest||!officeSelect||typeof root.attachTexasAddressSuggestions!=='function')return;
@@ -39,7 +55,23 @@
   const choiceId=id=>'saved:'+id;
   const findByAddress=address=>records.find(r=>r.address.toLowerCase()===String(address||'').trim().toLowerCase())||null;
   const addressForChoice=choice=>records.find(r=>choiceId(r.id)===choice)?.address||'';
-  root.WorkplaceDestinations={findByAddress,addressForChoice,list:()=>records.map(x=>({...x}))};
+  // Only a finished, complete address is used for home commutes and links. Half-typed
+  // text leaves the previous destination in place until the field is left.
+  let {address:current,auto}=loadCurrent(storage);
+  const listeners=[];
+  const notify=()=>listeners.forEach(listener=>listener());
+  const isSettled=()=>!!current&&current===dest.value.trim();
+  root.WorkplaceDestinations={findByAddress,addressForChoice,list:()=>records.map(x=>({...x})),
+   current:()=>current,isSettled,subscribe:listener=>{listeners.push(listener)},
+   isAuto:()=>auto,allowAuto(){auto=true;saveCurrent(storage,{address:current,auto})},
+   // Returns false, changing nothing, when the address is not complete.
+   choose(address){
+    if(!validAddress(address))return false;
+    dest.value=String(address).trim();
+    dest.dispatchEvent(new Event('input',{bubbles:true}));
+    settle();
+    return true;
+   }};
 
   // Share the existing home-address autocomplete widget without sharing home state.
   const wrapper=document.createElement('div');
@@ -67,22 +99,52 @@
   hint.id='destinationSuggestHint';hint.className='source';
   hint.textContent='번지와 도로명 일부를 입력하면 텍사스 주소를 추천합니다. ↑↓ 선택 · Enter 확정 · Esc 닫기.';
   wrapper.insertAdjacentElement('afterend',hint);
+  const hintText=hint.textContent;
   function updateClear(){clear.hidden=!dest.value.trim()}
+  // dashboard-main draws these links again on every keystroke.
+  function syncLinks(){
+   const links=[...$('commuteCache')?.querySelectorAll('a')||[]];
+   if(!isSettled())links.forEach(link=>link.remove());
+   else if(!links.length)root.showSavedCommute?.();
+  }
+  function settle(){
+   const value=dest.value.trim(),next=validAddress(value)?value:'';
+   hint.textContent=value&&!next?'저장된 집의 통근 계산과 지도 링크에는 번지와 TX가 있는 주소가 필요합니다. 추천 주소를 고르거나 전체 주소를 입력하세요.':hintText;
+   setTimeout(syncLinks,0);
+   if(next===current)return;
+   current=next;
+   if(!value)auto=false;
+   // Unfinished text never replaces the remembered address; emptying the field forgets it.
+   if(next||!value)saveCurrent(storage,{address:current,auto});
+   notify();
+  }
   root.attachTexasAddressSuggestions(dest,suggestions,item=>{
    dest.value=item.text;dest.dispatchEvent(new Event('input',{bubbles:true}));
+   settle();
   });
   clear.addEventListener('click',()=>{
    dest.value='';officeSelect.value='custom';
    dest.dispatchEvent(new Event('input',{bubbles:true}));
+   settle();
    dest.focus();
   });
-  dest.addEventListener('input',updateClear);
+  dest.addEventListener('input',()=>{
+   updateClear();
+   setTimeout(syncLinks,0);
+   // Set by a script or a list, not being typed.
+   if(document.activeElement!==dest)settle();
+  });
+  dest.addEventListener('blur',settle);
+  dest.addEventListener('change',settle);
+  // The dashboard writes the chosen office into the field in its own handler.
+  officeSelect.addEventListener('change',()=>setTimeout(()=>{updateClear();settle()},0));
+  if(current&&!dest.value)dest.value=current;
   updateClear();
 
   const manager=document.createElement('details');
   manager.id='workplacesPanel';manager.className='workplaces-panel';
   manager.innerHTML='<summary>내 직장 등록 · 관리 <span class="workplace-summary-hint">선택 사항</span></summary>'+
-   '<div class="workplaces-body"><p class="source">직장 이름·주소는 등록 버튼을 눌렀을 때만 이 브라우저의 로컬 저장소에 보관합니다. 공개 GitHub·서버에 동기화하지 않습니다. 같은 기기의 다른 사용자 또는 이 사이트의 스크립트는 브라우저 저장 내용을 읽을 수 있으며, 브라우저 데이터 삭제 시 사라집니다.</p>'+
+   '<div class="workplaces-body"><p class="source">직장 이름·주소는 등록 버튼을 눌렀을 때만 이 브라우저의 로컬 저장소에 보관합니다. 출퇴근 목적지에 넣은 주소는 등록하지 않아도 이 브라우저에 기억되며, 칸을 비우면 지워집니다. 공개 GitHub·서버에 동기화하지 않습니다. 같은 기기의 다른 사용자 또는 이 사이트의 스크립트는 브라우저 저장 내용을 읽을 수 있으며, 브라우저 데이터 삭제 시 사라집니다.</p>'+
    '<form id="workplaceForm" novalidate>'+
    '<div class="field"><label for="workplaceName">직장 이름</label><input id="workplaceName" maxlength="80" autocomplete="off" placeholder="예: 회사 사무실"></div>'+
    '<div class="field"><label for="workplaceAddress">직장 주소</label><div class="home-address-autocomplete commute-address-autocomplete"><input id="workplaceAddress" maxlength="200" autocomplete="off" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="workplaceSuggestions" placeholder="번지와 도로명 일부 입력"><div id="workplaceSuggestions" class="home-suggestion-list" role="listbox" aria-label="등록할 직장 주소 추천" hidden></div></div></div>'+
@@ -112,6 +174,10 @@
    else {
     const match=findByAddress(dest.value);
     if(match)officeSelect.value=choiceId(match.id);
+    else if(typeof OFFICES==='object'){
+     const preset=Object.keys(OFFICES).find(key=>OFFICES[key]===dest.value.trim());
+     if(preset)officeSelect.value=preset;
+    }
    }
   }
   function resetForm(){
@@ -158,6 +224,8 @@
       const wasCurrent=officeSelect.value===choiceId(rec.id);
       records=next;resetForm();renderOptions();renderList();
       if(wasCurrent){dest.value='';dest.dispatchEvent(new Event('input',{bubbles:true}));officeSelect.value='custom';updateClear()}
+      if(!records.length&&!current&&auto){auto=false;saveCurrent(storage,{address:'',auto})}
+      notify();
       notice('직장 등록 정보를 이 브라우저에서 삭제했습니다.');
      })
     );
@@ -187,7 +255,7 @@
   });
   renderOptions();renderList();
  }
- root.WorkplaceProfileModel={validAddress,normalizeRecords,loadRecords,saveRecords,KEY,MAX};
+ root.WorkplaceProfileModel={validAddress,normalizeRecords,loadRecords,saveRecords,loadCurrent,saveCurrent,KEY,CURRENT_KEY,MAX};
  if(typeof module==='object'&&module.exports)module.exports=root.WorkplaceProfileModel;
  if(typeof document!=='undefined'){
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});

@@ -1,8 +1,9 @@
 'use strict';
 // Road time from homes to the workplace and to the saved destinations A and B.
 // Homes are the saved ones plus the address on the main search panel.
-// With A or B saved, missing times are calculated on their own; saving them is the
-// user's consent, stated beside that button. Otherwise it runs only on a click.
+// With A or B saved, or once the user has pressed calculate for a workplace, missing times
+// are calculated on their own; that button is the consent and says so. Otherwise it
+// runs only on a click.
 // Esri locates the addresses, then one OSRM table request returns both directions.
 // Free-flow road times, never traffic. Results stay in memory: they come from
 // coordinates that must not be stored.
@@ -55,16 +56,18 @@
  let fuelData=null,run=null,timer=null,panelSeen=false,searchMessage='',calculated=false;
 
  function workplaceText(){
-  const typed=$('destination')?.value.trim()||'';
-  if(typed)return typed;
-  const saved=root.WorkplaceDestinations?.list()||[];
+  const workplace=root.WorkplaceDestinations;
+  if(!workplace)return '';
+  if(workplace.current())return workplace.current();
+  // Text that is not a complete address must not silently mean another place.
+  const saved=$('destination')?.value.trim()?[]:workplace.list();
   return saved.length===1?saved[0].address:'';
  }
  const destination=slot=>slot==='commute'?workplaceText():book.destinations()[slot].address;
  const slotName=slot=>slot==='commute'?'직장':book.destinationLabel(slot);
  const wantedSlots=()=>SLOTS.filter(destination);
  const signature=()=>JSON.stringify(SLOTS.map(destination));
- const automatic=()=>book.store.DESTINATIONS.some(destination);
+ const automatic=()=>book.store.DESTINATIONS.some(destination)||!!(workplaceText()&&root.WorkplaceDestinations.isAuto());
  const estimateKey=(ll,text)=>ll.join(',')+'|'+text;
  function estimateFor(item,slot='commute'){
   const text=destination(slot);
@@ -140,8 +143,7 @@
  }
  function schedule(){
   clearTimeout(timer);
-  // A half-typed workplace is not a destination yet; leaving the field resumes.
-  if(run||!automatic()||document.activeElement===$('destination'))return;
+  if(run||!automatic())return;
   if(missing().some(key=>!tried.has(key)))timer=setTimeout(()=>calculate(false),400);
  }
  async function calculate(clicked){
@@ -153,6 +155,7 @@
    return;
   }
   if(clicked){
+   if(slots.includes('commute'))root.WorkplaceDestinations.allowAuto();
    tried.clear();panelSeen=true;
    for(const [text,place] of places)if(!place)places.delete(text);
   }
@@ -240,9 +243,9 @@
   button.disabled=!!run;
   button.textContent=run?'이동시간 계산 중…':automatic()?'이동시간 다시 계산':'저장된 집 이동시간 계산';
   target.textContent=slots.length?slots.map(describe).join(' / '):'목적지 없음 · 목적지 A·B를 저장하거나 출퇴근 경로에서 직장을 고르세요';
-  note.textContent=(automatic()?'집이나 목적지가 바뀌면 자동으로 다시 계산합니다. 이때':'누르면')+
+  note.textContent=(automatic()?'주소를 검색하거나 집·목적지가 바뀌면 자동으로 다시 계산합니다. 이때':'누르면')+
    ' 목적지 주소와 위치를 아직 확인하지 않은 집 주소가 Esri로, 좌표가 OSRM으로 전송됩니다. 결과는 저장하지 않'+
-   (automatic()?'고, 새로고침하면 이 비교 화면을 볼 때 다시 계산합니다.':'으므로 새로고침하면 다시 계산하세요.');
+   (automatic()?'고, 새로고침하면 이 비교 화면을 볼 때 다시 계산합니다.':'습니다. 한 번 누르면 그 뒤로는 직장 주소를 지울 때까지 주소를 검색하거나 집·직장이 바뀌거나 새로고침할 때 자동으로 다시 계산합니다.');
   if(calculated&&!run){
    const text=summary();
    if(status.textContent!==text)status.textContent=text;
@@ -254,16 +257,11 @@
   render();
   schedule();
  }
- function workplaceChanged(){
-  book.refresh();
- }
- root.CandidateCommute=Object.freeze({estimateFor,isPending,hasWorkplace:()=>!!workplaceText(),fuelFor,directions});
+ root.CandidateCommute=Object.freeze({estimateFor,isPending,hasWorkplace:()=>!!workplaceText(),fuelFor,directions,calculate:()=>calculate(true)});
  document.querySelector('.candidate-library-list')?.before(bar);
  // A search scrolls to the assigned-school panel; above it the line would be off screen.
  ($('homeAssignmentPriorityDescription')||$('homeStatus'))?.after(searchLine);
- $('destination')?.addEventListener('input',workplaceChanged);
- $('destination')?.addEventListener('blur',()=>setTimeout(changed,0));
- $('officeSelect')?.addEventListener('change',workplaceChanged);
+ root.WorkplaceDestinations?.subscribe(()=>book.refresh());
  // The search panel rewrites its status whenever its address is set or cleared.
  if($('homeStatus'))new MutationObserver(changed).observe($('homeStatus'),{childList:true,characterData:true,subtree:true});
  const panel=document.querySelector('.candidate-panel');
