@@ -678,9 +678,15 @@ function addressSchoolView(){
   const levelMap={'초등':'elementary','중등':'middle','고등':'high','Senior High':'high'};
   const candidates=plan.candidates.map(c=>{
    const level=levelMap[c.level]||'other';
-   const key=zoneNameKey(c.school);
-   const hits=level==='other'||!key?[]:state.schools.filter(s=>
-    s.district===plan.district&&s.type===level&&zoneNameKey(s.name)===key);
+   // TEA names end in "EL" or "H S"; canonical() spells them out before the level word is dropped.
+   const nameKey=name=>zoneNameKey(canonical(name)),key=nameKey(c.school);
+   const pool=level==='other'?[]:state.schools.filter(s=>s.district===plan.district&&s.type===level);
+   // Lewisville's Finder shortens some names (VALLEY RIDGE for STEM ACADEMY AT VALLEY RIDGE EL),
+   // so its own campus number is tried first. It links the school, never the enrollment.
+   const finderRows=plan.district==='LISD'&&/^061902[0-9]{3}$/.test(String(c.finderCampusId||''))?
+    (state.ratings||[]).filter(r=>r.district==='LISD'&&r.id===c.finderCampusId):[];
+   const byNumber=finderRows.length===1?pool.filter(s=>s.id?s.id===finderRows[0].id:canonical(s.name)===canonical(finderRows[0].name)):[];
+   const hits=byNumber.length===1?byNumber:!key?[]:pool.filter(s=>nameKey(s.name)===key);
    // Official 2026–27 Prosper polygons carry TEA campus IDs. Refuse a
    // contradictory campus ID and show its official TEA grade even when a
    // separate building pin cannot be matched to the directory.

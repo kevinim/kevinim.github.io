@@ -106,6 +106,10 @@ test('Lewisville mixed-year Finder GIS may show only explicit levels and never c
  assert.equal(p.referenceOnlyFinderVintage,true);
  assert.ok(p.notices.some(x=>/아파트/.test(x)));
  assert.ok(p.candidates[2].yearNote.includes('2025–26'));
+ const numbered=id=>plan({...raw,features:[{...features[0],properties:{...features[0].properties,campusId:id}},...features.slice(1)]}).candidates[0];
+ assert.equal(numbered('061902123').finderCampusId,'061902123');
+ assert.equal(numbered('061902123').campusId,undefined,'The Finder number is not a certified campus identity');
+ assert.equal(numbered('043912123').finderCampusId,undefined);
  assert.equal(policy.apply(raw).status,'conditional-finder-only');
  assert.equal(plan({...raw,status:'reference'}).kind,'unavailable');
  const tampered={...features[2],properties:{...features[2].properties,sourceYear:'2027-28'}};

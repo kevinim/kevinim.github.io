@@ -16,7 +16,7 @@
 - Lewisville 학군 등급 B(83점): Cross Timbers Gazette 2026-08-18, DFWChild 2026-12-15
 - Lewisville Mill Street 초등의 유아 학교 전환: Cross Timbers Gazette 2026-06-09. 그래서 학교 수에서 뺀다.
 - Flower Mound의 다른 학군(Argyle, Denton, Northwest, Grapevine-Colleyville): Wikipedia 문서. 공식 경계로는 확인하지 않았다.
-- 읽지 못한 LISD 페이지: https://www.lisd.net/enrollment/transfers/campuses-closed-and-limited-for-transfers (전학 제한 학교 목록)
+- LISD의 전학 제한 학교 목록 페이지(`/enrollment/transfers/campuses-closed-and-limited-for-transfers`)는 2026-12-24에 404였다. https://www.lisd.net/enroll/transfers 에는 목록이 없다.
 - Prosper 2027–28 중·고 경계 승인: Community Impact 2026-11-17
 - Allen Advantage 접수 기간: The Eagle Angle 2026-01-06
 

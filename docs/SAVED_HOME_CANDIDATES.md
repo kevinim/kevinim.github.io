@@ -64,7 +64,7 @@ home. A typed amount wins, 0 means nothing to pay, and an empty field uses the e
 | --- | --- | --- |
 | Electricity | [EIA table 5A](https://www.eia.gov/electricity/sales_revenue_price/pdf/table_5a.pdf), Texas average | 2024: $163.72 for 1,096 kWh. EIA lists no later release of this table |
 | Renters insurance | [NAIC through Triple-I](https://www.iii.org/fact-statistic/facts-statistics-renters-insurance), Texas average | 2023: $201 a year |
-| Water, sewer, drainage | City rate table at 8,000 gallons | [Allen](https://www.cityofallen.org/departments/community_services/utility_billing/water_and_waste_service_rates.php) and [McKinney](https://www.mckinneytexas.org/1453/Rates---Residential) from 2026-10-01, [Prosper](https://ecode360.com/44919518) from 2026-10-15, [Lewisville](https://www.cityoflewisville.com/our-services/utility-service-information/rate-information) (no date printed), Flower Mound (see below) |
+| Water, sewer, drainage | City rate table at 8,000 gallons | [Allen](https://www.cityofallen.org/departments/community_services/utility_billing/water_and_waste_service_rates.php) and [McKinney](https://www.mckinneytexas.org/1453/Rates---Residential) from 2026-10-01, [Prosper](https://ecode360.com/44919518) from 2026-10-15, [Lewisville](https://www.cityoflewisville.com/our-services/utility-service-information/rate-information) (no date printed), [Flower Mound](https://www.flowermound.gov/596/Residential-Rates) FY 2026-2027 |
 | Trash and recycling | City rate table, one cart each | Allen $20.32 + $0.57 hazardous waste, McKinney $20.99, [Prosper](https://www.prospertx.gov/DocumentCenter/View/2737) $23.33 from 2026-02-01, Lewisville $15.76, Flower Mound $20.40 |
 | Commute fuel | The commute estimate below | Needs a workplace |
 | Gas, internet, tolls | None: no reliable local average found | Typed only |
@@ -74,9 +74,8 @@ home. A typed amount wins, 0 means nothing to pay, and an empty field uses the e
   Tax is left out, and so is Prosper's trash fuel surcharge, whose amount is not published.
 - Lewisville's page was read as a stored copy without a date. utility-rates.com read the same water and trash figures there on 2026-10-24.
   Its new-customer sewer maximum, $30.59, equals $13.00 + 5.025 × $3.50, so sewer stops at 5,025 gallons.
-- Flower Mound is second-hand: the [town page](https://www.flowermound.gov/596/Residential-Rates) refused automated reading. Water, sewer and trash are what
-  [utility-rates.com](https://utility-rates.com/texas/flower-mound) copied from it (effective 2026-10-01, recorded 2026-11-21); higher water tiers are not listed.
-  Drainage, $6.50, is the October 2025 rate reported by Community Impact. Check the town page, then remove `secondhand`.
+- [Flower Mound](https://www.flowermound.gov/596/Residential-Rates) was read in a browser on 2026-12-24 (FY 2026-2027, no exact start date). Its site refuses automated
+  readers. $63.33, the sewer maximum without a winter average, equals $28.53 + 6 × $5.80, so sewer stops at 8,000 gallons.
 - The city is read from the typed address. A mailing city can differ from the city that bills the home.
 - The total names every missing item and needs the rent. "가장 낮음" appears on it only when all homes miss the same items.
 - Cities change rates each October. Update `CITIES`, `CHECKED` and `REVIEW_FROM` together; from `REVIEW_FROM` on, the note
