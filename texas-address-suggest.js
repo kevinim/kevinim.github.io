@@ -35,7 +35,7 @@ function filterTexasStreetSuggestions(raw,max=5) {
 // The address field is the only element controlling the ARIA listbox.
 // The user's typed prefix is transmitted to Esri only after a 320ms debounce.
 function attachTexasAddressSuggestions(input,list,onSelect) {
- let timer=null,controller=null,sequence=0,items=[],active=-1,selected=null,composing=false,pressingList=false;
+ let timer=null,controller=null,sequence=0,items=[],active=-1,selected=null,composing=false,pressingList=false,choosing=false;
  const optionIdPrefix=input.id==='homeAddress'?'homeSuggestion':(input.id||'texasAddress')+'Suggestion';
  const clearItems=()=>{
   items=[];active=-1;pressingList=false;list.replaceChildren();list.hidden=true;
@@ -60,7 +60,9 @@ function attachTexasAddressSuggestions(input,list,onSelect) {
   const item=items[i];if(!item)return;
   stop();selected={text:item.text,magicKey:item.magicKey};
   input.value=item.text;clearItems();
-  onSelect({...selected});
+  // A caller may announce the chosen text as input; it must not start a new search.
+  choosing=true;
+  try{onSelect({...selected})}finally{choosing=false}
  };
  const show=matches=>{
   items=matches;active=-1;list.replaceChildren();
@@ -74,8 +76,10 @@ function attachTexasAddressSuggestions(input,list,onSelect) {
   list.hidden=items.length===0;input.setAttribute('aria-expanded',String(items.length>0));
  };
  const onInput=(event={})=>{
-  if(composing||event.isComposing)return;
+  if(choosing||composing||event.isComposing)return;
   selected=null;stop();clearItems();
+  // A script filled the field in: nobody is typing, so nothing is sent.
+  if(document.activeElement!==input)return;
   const value=input.value.trim();
   if(value.length<4||!/[0-9]/.test(value))return;
   const current=sequence;

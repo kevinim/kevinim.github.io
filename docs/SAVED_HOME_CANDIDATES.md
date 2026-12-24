@@ -22,8 +22,8 @@ unclear text is updated, not duplicated. A choice never answers a different hous
 
 Coordinates, the geocoder's matched address and school names are **not** stored. Geocoding uses `forStorage=false`, and a
 stored school could outlive its evidence. An address searched without picking a suggestion is therefore saved as typed.
-Punctuation, "USA" and "Texas"/"TX" are ignored when deciding whether two addresses are the same home. After a reload the user presses "위치·학교 조회" for a home. Without a saved
-destination A or B, opening the page sends no saved address anywhere; with one, see below.
+Punctuation, "USA" and "Texas"/"TX" are ignored when deciding whether two addresses are the same home. After a reload the user presses "위치·학교 조회" for a home. Opening the page sends
+no saved address anywhere, unless destination A or B is saved or a workplace was calculated before; see below.
 
 ## Destinations A and B
 
@@ -45,11 +45,19 @@ is saved or located, when another address is searched (one line under the search
 
 ## Commute estimate
 
-The workplace is calculated together with A and B. Without them, "저장된 집 이동시간 계산" runs it on a click. It uses the destination in the 출퇴근 경로 panel, or the only registered workplace when that field is
+The workplace is calculated together with A and B. Without them, the first run needs a click on "저장된 집 이동시간 계산" or
+on "저장하고 통근 계산" under the table. Both say that later runs start by themselves, also after a reload, until the
+workplace is emptied. It uses the destination in the 출퇴근 경로 panel, or the only registered workplace when that field is
 empty. A run locates the destinations and any unlocated saved homes (Esri), then sends one OSRM `table` request for both
 directions. Estimates live in memory and disappear when the destination or a home's location changes.
 
-- Without a workplace the table leaves out the commute and fuel rows and offers "직장 정하기".
+- Without a workplace the table leaves out the commute and fuel rows and offers "직장 정하기", a small form under the table.
+- The destination field is remembered in `localStorage['tx-dashboard-workplace-current-v1']` (address as typed or picked, and
+  whether later runs are automatic) by `features/commute/workplace-destinations.js`. Emptying the field removes it. It is not
+  part of the JSON backup.
+- Only a complete address (number and TX) counts, and only after a suggestion is picked or the field is left. Until then
+  the previous workplace stays in use.
+- Destinations A and B without an address or typed minutes take no table row.
 - Times are free-flow road estimates. They never mark the 30-minute goal as met, and a typed rush-hour time takes priority.
 - Homes that Esri places only at a street, ZIP or city center are left out and named in the status line.
 - Monthly fuel uses the days, MPG and grade of the existing cost panel and the dated AAA snapshot (refused after 30 days).
@@ -77,6 +85,9 @@ home. A typed amount wins, 0 means nothing to pay, and an empty field uses the e
 - [Flower Mound](https://www.flowermound.gov/596/Residential-Rates) was read in a browser on 2026-12-24 (FY 2026-2027, no exact start date). Its site refuses automated
   readers. $63.33, the sewer maximum without a winter average, equals $28.53 + 6 × $5.80, so sewer stops at 8,000 gallons.
 - The city is read from the typed address. A mailing city can differ from the city that bills the home.
+- Amounts count in the totals while they are typed and are saved when the field is left.
+- With the items open, fuel is one of them, so the lines add up to the total. Closed, fuel has its own row.
+- The total is bold and smaller than the rent, which stays the largest figure at every width.
 - The total names every missing item and needs the rent. "가장 낮음" appears on it only when all homes miss the same items.
 - Cities change rates each October. Update `CITIES`, `CHECKED` and `REVIEW_FROM` together; from `REVIEW_FROM` on, the note
   warns that the tables may be old.

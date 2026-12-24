@@ -74,7 +74,7 @@ test('route deep links are distinct and only disclose map coordinates upon click
 test('same-origin isolation: CSP preserves script hash and allows only official EPA APIs, no personal data',()=>{
  const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
  const js=fs.readFileSync(path.join(__dirname,'..','features/commute/sourced-cost-ui.js'),'utf8');
- assert.ok(html.includes('features/commute/sourced-cost-ui.js?v=1'));
+ assert.ok(html.includes('features/commute/sourced-cost-ui.js?v=2'));
  assert.ok(html.includes('features/commute/sourced-cost-core.js?v=1'));
  assert.ok(html.includes('https://www.fueleconomy.gov'));
  assert.ok(html.includes("script-src-attr 'none'"));

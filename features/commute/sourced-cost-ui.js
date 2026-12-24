@@ -121,8 +121,9 @@
   let destination=null;
   try{if(typeof state!=='undefined'&&state?.dest?.ll?.length===2)destination=state.dest.ll;}catch(e){}
   if(!destination){
-   const typed=$('destination')?.value?.trim();
-   if(typed)destination=typed;
+   // Half-typed text gets no route link.
+   const typed=$('destination')?.value?.trim(),workplace=root.WorkplaceDestinations;
+   if(typed&&(!workplace||workplace.isSettled()))destination=typed;
   }
   return {origin,destination};
  }
@@ -235,6 +236,7 @@
    $(id)?.addEventListener('change',scheduleRender);
   }
   $('destination')?.addEventListener('input',scheduleRender);
+  $('destination')?.addEventListener('blur',scheduleRender);
   const mark=$('tollDistanceStatus');
   if(mark)new MutationObserver(scheduleRender).observe(mark,{childList:true,subtree:true});
   for(const id of ['k-zip','routeStatus']){

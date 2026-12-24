@@ -44,6 +44,19 @@ test('storage failures do not falsely claim the address is saved',()=>{
  assert.deepEqual(model.loadRecords(storage),[]);
  assert.equal(model.saveRecords(storage,[{id:'x',name:'X',address:'123 Main Street, Plano, TX 75024'}]),false);
 });
+test('the destination in use round-trips, ignores damaged data and is removed when emptied',()=>{
+ const storage=memoryStorage(),address='123 Main Street, Plano, TX 75024';
+ assert.deepEqual(model.loadCurrent(storage),{address:'',auto:false});
+ model.saveCurrent(storage,{address,auto:true});
+ assert.deepEqual(model.loadCurrent(storage),{address,auto:true});
+ storage.setItem(model.CURRENT_KEY,'{"address":"private location","auto":"yes"}');
+ assert.deepEqual(model.loadCurrent(storage),{address:'',auto:false});
+ storage.setItem(model.CURRENT_KEY,'{');
+ assert.deepEqual(model.loadCurrent(storage),{address:'',auto:false});
+ model.saveCurrent(storage,{address:'',auto:false});
+ assert.equal(storage.getItem(model.CURRENT_KEY),null);
+ assert.equal(model.saveCurrent({setItem(){throw Error('blocked')}},{address,auto:false}),false);
+});
 test('dashboard wiring uses reusable autocomplete and no fixed personal office destination',()=>{
  const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
  const dashboard=fs.readFileSync(path.join(__dirname,'../dashboard-main.js'),'utf8');

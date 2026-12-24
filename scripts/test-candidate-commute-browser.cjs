@@ -44,7 +44,7 @@ const SAVED=JSON.stringify({format:'tx-home-candidates',version:1,savedAt:NOW,ca
   for(const width of [390,1366]){
    const context=await browser.newContext({viewport:{width,height:900}});
    const page=await context.newPage();
-   const geocoded=[],routed=[],errors=[];let failRoute=false,holdRoute=null;
+   const geocoded=[],routed=[],errors=[];let failRoute=false,holdRoute=null,suggested=0;
    page.on('pageerror',e=>errors.push(e.message));
    await page.clock.setFixedTime(NOW);
    await page.route(u=>u.origin!==new URL(url).origin,async route=>{
@@ -62,6 +62,10 @@ const SAVED=JSON.stringify({format:'tx-home-candidates',version:1,savedAt:NOW,ca
      if(failRoute)return route.fulfill({status:503,body:''}).catch(()=>{});
      return route.fulfill({json:tableAnswer(target)}).catch(()=>{});
     }
+    if(target.includes('/GeocodeServer/suggest')){
+     suggested++;
+     return route.fulfill({json:{suggestions:[{text:'5000 Legacy Dr, Plano, TX, 75024',magicKey:'synthetic'}]}});
+    }
     return route.abort();
    });
    await page.addInitScript(saved=>{if(!localStorage.length)localStorage.setItem('tx-dashboard-home-candidates-v1',saved)},SAVED);
@@ -74,8 +78,14 @@ const SAVED=JSON.stringify({format:'tx-home-candidates',version:1,savedAt:NOW,ca
    assert.equal(geocoded.length,0,'no destination, no request');
    // Without a workplace its two rows are left out and the table says how to fill them.
    assert.doesNotMatch(await table.innerText(),/통근 추정 \(|월 유류비 추정|미계산/);
-   await table.getByRole('button',{name:'직장 정하기'}).click();
-   assert.equal(await page.evaluate(()=>document.activeElement.id),'destination');
+   await page.locator('.candidate-panel').getByRole('button',{name:'직장 정하기'}).click();
+   assert.equal(await page.evaluate(()=>document.activeElement.id),'candidateWorkplace','the workplace is set beside the table');
+   const workplaceForm=page.locator('.candidate-workplace');
+   await page.locator('#candidateWorkplace').fill('5000 Leg');
+   await workplaceForm.getByRole('button',{name:'저장하고 통근 계산'}).click();
+   assert.match(await workplaceForm.innerText(),/번지와 TX가 있는 주소/);
+   assert.equal(geocoded.length,0,'an incomplete workplace is not looked up');
+   assert.doesNotMatch(await table.innerText(),/미설정|목적지 없음/,'unset destinations take no rows');
    assert.match(await table.locator('thead').innerText(),/후보 1[\s\S]*후보 2/,'homes are numbered; letters belong to destinations');
 
    const setDestination=value=>page.evaluate(v=>{const e=document.getElementById('destination');e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},value);
@@ -110,8 +120,14 @@ const SAVED=JSON.stringify({format:'tx-home-candidates',version:1,savedAt:NOW,ca
     assert.ok((await fuelRow()).includes('약 $'+expected(20)));
    }else assert.match(await fuelRow(),/유가 자료/);
 
+   // Open cost items include fuel, so the lines add up to the total.
+   await page.locator('#candidateCostToggle').click();
+   assert.equal(await table.locator('tr',{hasText:'· 통근 유류비'}).count(),1);
+   assert.equal(await table.locator('tr',{hasText:'월 유류비 추정'}).count(),0,'fuel is listed once');
+   await page.locator('#candidateCostToggle').click();
    const stored=await page.evaluate(()=>JSON.stringify(localStorage));
-   assert.doesNotMatch(stored,/Legacy|33\.1|96\.7|outMinutes|1320/,'no workplace, coordinate or estimate is stored');
+   assert.deepEqual(JSON.parse(await page.evaluate(()=>localStorage.getItem('tx-dashboard-workplace-current-v1'))),{address:'5000 Legacy Dr, Plano, TX',auto:true});
+   assert.doesNotMatch(stored,/33\.1|96\.7|outMinutes|1320/,'no coordinate or estimate is stored');
    assert.ok(await page.evaluate(()=>document.querySelector('.candidate-panel').scrollWidth-document.querySelector('.candidate-panel').clientWidth)<=2,'no overflow at '+width);
    if(process.env.SHOT_DIR)await page.locator('.candidate-panel').screenshot({path:path.join(process.env.SHOT_DIR,'commute-'+width+'.png')});
 
@@ -128,9 +144,8 @@ const SAVED=JSON.stringify({format:'tx-home-candidates',version:1,savedAt:NOW,ca
    await page.getByText('목적지가 바뀌어').waitFor();
    release();holdRoute=null;
    assert.doesNotMatch(await table.innerText(),/출근 약 22분/,'an estimate for another workplace is never shown');
-   await button.click();
-   await page.getByText('3곳 중 2곳의 이동시간을 계산했습니다').waitFor();
-   assert.match(await table.innerText(),/출근 약 22분/);
+   // The button said that later runs start by themselves.
+   await table.getByText('출근 약 22분').waitFor();
 
    // Destinations A and B: saving them starts the calculation without another click.
    const form=page.locator('.candidate-destinations'),line=page.locator('#homeDestinationTimes');
@@ -228,6 +243,31 @@ const SAVED=JSON.stringify({format:'tx-home-candidates',version:1,savedAt:NOW,ca
    if(width===390)assert.deepEqual([geocoded.length,routed.length],before,'a section off screen sends no saved address');
    await page.locator('.candidate-panel').scrollIntoViewIfNeeded();
    await tableRow('목적지 A · 교회').getByText('가는 길 약').first().waitFor();
+   assert.equal(await page.locator('#destination').inputValue(),'6000 Tennyson Pkwy, Plano, TX','the workplace survives a reload');
+   await table.getByText('출근 약').first().waitFor();
+   // Half-typed text changes nothing until a suggestion is picked, and the pick closes the list.
+   const field=page.locator('#destination'),workLink=()=>table.getByRole('link',{name:'후보 1 출근 경로'}).getAttribute('href');
+   const oldLink=await workLink();
+   await field.click();await field.fill('');await field.pressSequentially('5000 Leg');
+   await page.locator('#destinationSuggestions button').waitFor();
+   assert.equal(await workLink(),oldLink);
+   assert.equal(await page.locator('#commuteCache a').count(),0);
+   const asked=suggested;
+   await page.locator('#destinationSuggestions button').click();
+   assert.equal(new URL(await workLink()).searchParams.get('destination'),'5000 Legacy Dr, Plano, TX, 75024');
+   assert.equal(await page.locator('#commuteCache a').count(),2);
+   await page.waitForTimeout(600);
+   assert.equal(await page.locator('#destinationSuggestions').isVisible(),false);
+   assert.equal(suggested,asked,'the picked address is not searched again');
+   await page.locator('#destinationClear').click();
+   assert.equal(await page.evaluate(()=>localStorage.getItem('tx-dashboard-workplace-current-v1')),null,'emptying the field forgets the address');
+   // Set from the comparison: saved, listed and calculated in one step.
+   await page.locator('.candidate-panel').getByRole('button',{name:'직장 정하기'}).click();
+   await page.locator('#candidateWorkplace').fill('6000 Tennyson Pkwy, Plano, TX');
+   await workplaceForm.getByRole('button',{name:'저장하고 통근 계산'}).click();
+   await table.getByText('출근 약').first().waitFor();
+   assert.equal(await field.inputValue(),'6000 Tennyson Pkwy, Plano, TX');
+   assert.equal(await workplaceForm.isVisible(),false);
    assert.ok(await page.evaluate(()=>document.querySelector('.candidate-panel').scrollWidth-document.querySelector('.candidate-panel').clientWidth)<=2,'no overflow with destinations at '+width);
    assert.deepEqual(errors,[]);
    await context.close();
