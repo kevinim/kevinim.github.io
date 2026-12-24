@@ -82,10 +82,10 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('.candidate-card').count(),2,'click right after an edit still works');
    assert.match(await status(),/저장된 후보에는 그대로/);
    assert.equal((await saved())[0].monthlyRent,2450);
-   await row('400 Ash').locator('input[type=checkbox]').check();
+   await row('400 Ash').locator('.candidate-library-pick input').check();
    assert.equal(await page.locator('.candidate-card').count(),3);
-   await row('300 Elm').locator('input[type=checkbox]').click();
-   assert.equal(await row('300 Elm').locator('input[type=checkbox]').isChecked(),false,'a fourth comparison is refused');
+   await row('300 Elm').locator('.candidate-library-pick input').click();
+   assert.equal(await row('300 Elm').locator('.candidate-library-pick input').isChecked(),false,'a fourth comparison is refused');
    await page.locator('.candidate-time-entry summary').first().click();
    await page.locator('[data-candidate-index="0"][data-candidate-minutes=commute]').fill('28');
    await page.locator('[data-candidate-index="0"][data-candidate-minutes=destinationA]').focus();
@@ -133,12 +133,50 @@ const server=http.createServer((req,res)=>{
     await page.locator('.candidate-panel').screenshot({path:process.env.SHOT+'-'+width+'.png'});
    }
 
+   // Remaining checks: the state of each home, and each button opens the field that closes it.
+   const check=(home,name)=>home.locator('[data-check='+name+']');
+   const focusedField=()=>page.evaluate(()=>document.activeElement.dataset.libraryField);
+   const second=row('Apt 6');
+   assert.deepEqual(await first.locator('[data-check]').evaluateAll(list=>list.map(x=>x.dataset.check+':'+x.dataset.done)),
+    ['school:false','commute:true','cost:false','visit:true','lease:false']);
+   assert.match(await check(first,'commute').innerText(),/✓ 통근[\s\S]*직접 확인 28분/);
+   assert.match(await check(first,'cost').innerText(),/통근 유류비 외 2개 금액 없음/);
+   assert.match(await table.locator('tr',{hasText:'남은 확인'}).innerText(),/배정, 비용, 계약[\s\S]*배정, 통근, 비용, 방문, 계약/);
+   for(const [name,field] of [['school','assignmentChecked'],['commute','commute'],['cost','fuel'],['visit','visitStatus'],['lease','leaseStatus']]){
+    await check(second,name).click();
+    assert.equal(await focusedField(),field);
+   }
+   await second.locator('[data-library-field=commute]').fill('300');
+   await second.locator('[data-library-field=commute]').press('Tab');
+   assert.match(await status(),/1~240분/);
+   assert.equal(await check(second,'commute').getAttribute('data-done'),'false');
+   await second.locator('[data-library-field=commute]').fill('35');
+   await second.locator('[data-library-field=commute]').press('Tab');
+   assert.equal(await check(second,'commute').getAttribute('data-done'),'true');
+   await second.locator('[data-library-field=assignmentChecked]').check();
+   assert.match(await check(second,'school').innerText(),/✓ 배정[\s\S]*20\d\d-\d\d-\d\d 확인 표시/);
+   assert.match((await saved())[1].assignmentCheckedOn,/^20\d\d-\d\d-\d\d$/);
+   assert.match(await page.locator('.candidate-card').nth(1).innerText(),/공식 검색기에서 직접 확인 표시/);
+   await second.locator('[data-library-field=assignmentChecked]').uncheck();
+   assert.equal((await saved())[1].assignmentCheckedOn,'');
+   await second.locator('[data-library-field=assignmentChecked]').check();
+   for(const key of ['fuel','gas','internet','tolls']){
+    await second.locator('[data-library-field='+key+']').fill('0');
+    await second.locator('[data-library-field='+key+']').press('Tab');
+   }
+   assert.match(await check(second,'cost').innerText(),/✓ 비용[\s\S]*추정 4개 포함/);
+   await second.locator('[data-library-field=visitStatus]').selectOption('visited');
+   await second.locator('[data-library-field=leaseStatus]').selectOption('done');
+   assert.match(await table.locator('tr',{hasText:'남은 확인'}).innerText(),/배정, 비용, 계약[\s\S]*없음[\s\S]*배정, 통근/);
+   if(process.env.SHOT)await page.locator('.candidate-panel').screenshot({path:process.env.SHOT+'-checks-'+width+'.png'});
+
    // Reload: notes return, location and schools need a deliberate lookup.
    await page.reload();
    assert.equal(await page.locator('.candidate-library-item').count(),4);
    assert.equal(await page.locator('.candidate-card').count(),3);
    assert.deepEqual(await page.evaluate(()=>geocodeCalls),[],'reload sends no address anywhere');
    assert.doesNotMatch(await page.locator('#candidateCards').innerText(),/Synthetic Elementary/);
+   assert.equal(await row('Apt 6').locator('[data-check][data-done=true]').count(),5,'checks survive a reload');
    assert.match(await page.locator('.candidate-table').innerText(),/\$2,450[\s\S]*약 \$2,845/);
    await page.locator('[data-locate="0"]').click();
    await page.locator('.candidate-card').first().getByText('Synthetic Elementary').waitFor();

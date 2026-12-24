@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const root=path.join(__dirname,'..');
 const {addCandidate,removeCandidate,normalizedCandidateAddress,parseCandidateMinutes,
-  updateCandidateMinutes,candidateSuitability,orderedCandidateSuitability}=require('../candidate-compare.js');
+  updateCandidateMinutes,candidateSuitability,remainingCandidateChecks,orderedCandidateSuitability}=require('../candidate-compare.js');
 
 const home=(address='100 Example St, Plano, TX 75093')=>({
   address,typedAddress:address,ll:[33.03,-96.77],
@@ -153,4 +153,29 @@ test('first paint defers comparison stylesheet until a candidate exists',()=>{
  const paint=source.slice(end),empty=paint.indexOf('if (!comparisons.length)');
  const load=paint.indexOf('ensureCandidateSuitabilityStyles();');
  assert.ok(empty>=0&&load>empty&&load<paint.indexOf('const expanded='));
+});
+test('remaining checks close only on what the user entered or marked',()=>{
+  const line=(usd,basis='직접 입력')=>({usd,basis});
+  const labels={visitLabels:{none:'방문 미정',declined:'방문 안 함'},leaseLabels:{none:'계약서 검토 전',issue:'계약서 확인할 점 있음'}};
+  const check=(item,context={})=>Object.fromEntries(remainingCandidateChecks(item,{...labels,...context}).map(x=>[x.id,x]));
+  const fresh=check(home());
+  assert.deepEqual(Object.keys(fresh),['school','commute','cost','visit','lease']);
+  assert.ok(Object.values(fresh).every(x=>!x.done));
+  assert.equal(fresh.commute.detail,'직장 미정');assert.equal(fresh.cost.detail,'임대료 미입력');
+  // A located home with a road estimate still needs the school finder and a rush-hour time.
+  const estimated=check(home(),{workplace:true,estimated:true});
+  assert.equal(estimated.school.done,false);assert.equal(estimated.commute.done,false);assert.match(estimated.commute.detail,/추정만/);
+  const rent={...home(),homeNotes:{monthlyRent:2500}};
+  assert.equal(check(rent).cost.done,false,'cost module not loaded');
+  assert.match(check(rent,{cost:{missing:['가스','인터넷'],lines:[]}}).cost.detail,/가스 외 1개 금액 없음/);
+  const priced=check(rent,{cost:{missing:[],lines:[line(160,'텍사스 평균'),line(0)]}}).cost;
+  assert.equal(priced.done,true);assert.match(priced.detail,/추정 1개 포함/);
+  const settled=check({...home(),assignmentCheckedOn:'2026-12-24',travelMinutes:{commute:28},visitStatus:'declined',leaseStatus:'issue'});
+  assert.deepEqual([settled.school.done,settled.commute.done,settled.visit.done,settled.lease.done],[true,true,true,false]);
+});
+test('the user mark shows on the card but never hides disputed map sources',()=>{
+  const marked={...home(),assignmentCheckedOn:'2026-12-24'};
+  const plain=fact(candidateSuitability(marked,{status:'finder-current'}),'school');
+  assert.equal(plain.state,'entered');assert.match(plain.note,/인증한 것은 아님/);
+  assert.equal(fact(candidateSuitability(marked,{status:'conflict'}),'school').state,'conflict');
 });

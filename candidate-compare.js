@@ -51,6 +51,11 @@ function candidateSuitability(item,assignment,estimate=null,destinations=null,pe
     value:disputed?'경계·배정 확인 필요':schoolLoading?'학교 자료 조회 중':'공식 배정 미확인',
     note:'TEA 2026 학업등급은 주소 배정 인증이 아님 · 공식 Finder에서 학년·호수 확인'
   };
+  // The user's own mark. It never hides a dispute between the map sources.
+  if(item?.assignmentCheckedOn){
+    if(school.state==='unknown'){school.state='entered';school.value='공식 검색기에서 직접 확인 표시';}
+    school.note='사용자 확인 표시 '+item.assignmentCheckedOn+' · 이 사이트가 배정을 인증한 것은 아님';
+  }
   const minutes=item?.travelMinutes||{};
   const work=parseCandidateMinutes(minutes.commute);
   const commute={
@@ -85,6 +90,25 @@ function candidateSuitability(item,assignment,estimate=null,destinations=null,pe
      note:'CMS 병원 좌표의 직선거리는 실제 응급실 운영·도착시간이 아님'},
     housingCandidateFact(item)];
 }
+// Which of the five checks are still open for one saved home. No score and no ranking.
+// Only what the user entered or marked closes a check: a map zone or a free-flow road
+// estimate does not. Reference amounts do close the cost check, and are counted in its text.
+// cost: CandidateCosts.summarize() result, or null while it is unavailable.
+function remainingCandidateChecks(item,{workplace=false,estimated=false,pending=false,cost=null,visitLabels={},leaseLabels={}}={}){
+  const minutes=parseCandidateMinutes(item?.travelMinutes?.commute),rent=parseCandidateRent(item?.homeNotes?.monthlyRent);
+  const checked=item?.assignmentCheckedOn||'',visit=item?.visitStatus||'none',lease=item?.leaseStatus||'none';
+  const missing=cost?.missing||[],guessed=(cost?.lines||[]).filter(x=>x.usd!==null&&x.basis!=='직접 입력').length;
+  return [
+    {id:'school',label:'배정',done:!!checked,detail:checked?checked+' 확인 표시':'공식 검색기 확인 전'},
+    {id:'commute',label:'통근',done:minutes!==null,detail:minutes!==null?'직접 확인 '+minutes+'분':
+      !workplace?'직장 미정':estimated?'교통량 제외 추정만 있음':pending?'추정 계산 중':'출근 시간대 확인 전'},
+    {id:'cost',label:'비용',done:rent!==null&&!!cost&&!missing.length,detail:rent===null?'임대료 미입력':
+      !cost?'항목별 금액 확인 전':missing.length?missing[0]+(missing.length>1?' 외 '+(missing.length-1)+'개':'')+' 금액 없음':
+      guessed?'금액 있음 · 추정 '+guessed+'개 포함':'모두 직접 입력'},
+    {id:'visit',label:'방문',done:visit==='visited'||visit==='declined',detail:visitLabels[visit]||visit},
+    {id:'lease',label:'계약',done:lease==='done',detail:leaseLabels[lease]||lease}
+  ];
+}
 function orderedCandidateSuitability(facts,priority){
   if(!CANDIDATE_PRIORITY_IDS.includes(priority))return facts;
   return facts.slice().sort((a,b)=>(a.id===priority?-1:0)-(b.id===priority?-1:0));
@@ -98,7 +122,7 @@ function addCandidate(items, candidate) {
   return [...items, { address: candidate.address, typedAddress:candidate.typedAddress||candidate.address, ll: [...candidate.ll], geocodeQuality: candidate.geocodeQuality ? {...candidate.geocodeQuality} : null, parcel: candidate.parcel?.status==='matched' ? {...candidate.parcel} : null, officialReview: candidate.officialReview ? {...candidate.officialReview} : null, officialDraft: candidate.officialDraft ? {...candidate.officialDraft} : null, mckinneyLiveCheck: candidate.mckinneyLiveCheck&&candidate.mckinneyLiveCheck.kind!=='loading' ? candidate.mckinneyLiveCheck : null }];
 }
 function removeCandidate(items, index) { return items.filter((_, i) => i !== index); }
-if (typeof module !== 'undefined') module.exports = { addCandidate, removeCandidate, normalizedCandidateAddress, parseCandidateMinutes, updateCandidateMinutes, destinationLabel, candidateSuitability, orderedCandidateSuitability, parseCandidateRent, updateCandidateHousing, housingCandidateFact };
+if (typeof module !== 'undefined') module.exports = { addCandidate, removeCandidate, normalizedCandidateAddress, parseCandidateMinutes, updateCandidateMinutes, destinationLabel, candidateSuitability, remainingCandidateChecks, orderedCandidateSuitability, parseCandidateRent, updateCandidateHousing, housingCandidateFact };
 if (typeof document !== 'undefined') {
   let comparisons = [];
   let focusPriority='school';
@@ -257,7 +281,7 @@ if (typeof document !== 'undefined') {
   function announce(message){el('candidateStatus').textContent=message;}
   function toRecord(item){
     return {address:item.typedAddress,listingUrl:item.listingUrl,monthlyRent:item.homeNotes?.monthlyRent,
-      monthlyCosts:item.monthlyCosts,photosReviewed:item.homeNotes?.photosReviewed,travelMinutes:item.travelMinutes,visitStatus:item.visitStatus,
+      monthlyCosts:item.monthlyCosts,photosReviewed:item.homeNotes?.photosReviewed,travelMinutes:item.travelMinutes,assignmentCheckedOn:item.assignmentCheckedOn,visitStatus:item.visitStatus,
       leaseStatus:item.leaseStatus,memo:item.memo,compared:item.compared,createdAt:item.createdAt,updatedAt:item.updatedAt};
   }
   function fromRecord(record){
@@ -353,6 +377,13 @@ if (typeof document !== 'undefined') {
     // The address on the main search panel, saved or not.
     searched:()=>typeof home==='undefined'?null:home,
     isLocating:id=>locating.has(id),
+    // The district's own school finder for a located home; null when the district is unclear.
+    finderFor(item){
+      if(!item?.ll||typeof DISTRICT_REGISTRY==='undefined')return null;
+      const district=DISTRICT_REGISTRY[schoolAssignmentFor(item)?.district];
+      const href=district&&window.TrustedLinkPolicy?.official(district.official);
+      return href?{label:district.ko+' 학군 공식 검색기',href}:null;
+    },
     subscribe(listener){listeners.push(listener);listener();},
     announce,openOnMap,refresh:redraw,
     // Returns false when the value is not acceptable; nothing is changed then.
@@ -368,6 +399,13 @@ if (typeof document !== 'undefined') {
         const cost=store.monthlyCost(value);
         if(cost===null&&String(value).trim()!=='')return false;
         patch={monthlyCosts:{...item.monthlyCosts,[key]:cost}};
+      }else if(key==='commute'){
+        const minutes=parseCandidateMinutes(value);
+        if(minutes===null&&String(value).trim()!=='')return false;
+        patch={travelMinutes:{...item.travelMinutes,commute:minutes}};
+      }else if(key==='assignmentChecked'){
+        const now=new Date(),pad=n=>String(n).padStart(2,'0');
+        patch={assignmentCheckedOn:value===true?now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate()):''};
       }else if(key==='listingUrl'){
         const url=store.listingUrl(value);
         if(url===null)return false;
@@ -492,7 +530,8 @@ if (typeof document !== 'undefined') {
     const room=comparisons.length<3;
     if(known){
       if(!store){announce('이미 비교함에 있는 주소입니다.');return;}
-      const confirmed=home.searchedAs?{typedAddress:added.typedAddress,updatedAt:new Date().toISOString()}:{};
+      const confirmed=home.searchedAs?{typedAddress:added.typedAddress,
+        ...(normalizedCandidateAddress(known.typedAddress)===normalizedCandidateAddress(added.typedAddress)?{}:{assignmentCheckedOn:''}),updatedAt:new Date().toISOString()}:{};
       commit(patchItem(known.id,{address:added.address,...confirmed,...locationOf(added),compared:known.compared||room}),
         '이미 저장된 후보입니다. 이번에 조회한 위치와 학교 자료로 갱신했습니다.');
       return;
@@ -500,7 +539,7 @@ if (typeof document !== 'undefined') {
     if(!store&&!room){announce('최대 3곳까지 비교할 수 있습니다. 기존 후보를 삭제한 뒤 추가하세요.');return;}
     if(store&&library.length>=store.MAX_SAVED){announce('최대 '+store.MAX_SAVED+'곳까지 저장합니다. 필요 없는 후보를 삭제한 뒤 추가하세요.');return;}
     const now=new Date().toISOString();
-    const item={...added,id:nextCandidateId++,listingUrl:'',visitStatus:'none',leaseStatus:'none',memo:'',compared:room,createdAt:now,updatedAt:now};
+    const item={...added,id:nextCandidateId++,listingUrl:'',assignmentCheckedOn:'',visitStatus:'none',leaseStatus:'none',memo:'',compared:room,createdAt:now,updatedAt:now};
     if(store&&!store.normalizeRecord(toRecord(item))){announce('저장할 수 없는 형식의 주소입니다. 주소를 다시 검색하세요.');return;}
     commit([...library,item],room?'후보 '+(comparisons.length+1)+'에 추가했습니다.'+(store?' '+keepNote:''):
       '후보로 저장했습니다. 이미 3곳을 비교 중이라 비교에는 넣지 않았습니다.');

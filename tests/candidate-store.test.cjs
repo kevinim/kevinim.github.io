@@ -16,7 +16,7 @@ function memoryStorage(initial={}){
 test('saves and reloads every field the user entered',()=>{
  const storage=memoryStorage();
  const full=record('100 Example St, Allen, TX 75013',{listingUrl:'https://www.example.com/home/1',monthlyRent:2850,
-  monthlyCosts:{electricity:180,water:null,trash:0,insurance:null,fuel:null,gas:60,internet:null,tolls:null},photosReviewed:true,travelMinutes:{commute:28,destinationA:15,destinationB:null},visitStatus:'visited',leaseStatus:'issue',memo:'1층\n마당 작음',compared:true});
+  monthlyCosts:{electricity:180,water:null,trash:0,insurance:null,fuel:null,gas:60,internet:null,tolls:null},photosReviewed:true,travelMinutes:{commute:28,destinationA:15,destinationB:null},assignmentCheckedOn:'2026-12-24',visitStatus:'visited',leaseStatus:'issue',memo:'1층\n마당 작음',compared:true});
  const destinations=places({name:'교회',address:A});
  assert.equal(store.save(storage,[full],destinations),true);
  assert.deepEqual(store.load(storage),{records:[full],destinations,error:null});
@@ -71,6 +71,10 @@ test('geocoder output and school names are dropped before storage and export',()
  store.save(storage,[item]);
  for(const text of [storage.data.get(store.KEY),store.exportJson([item])])
   assert.doesNotMatch(text,/33\.1|-96\.6|geocode|parcel|official|school|mckinney/i);
+});
+test('the assignment mark is a real calendar day or nothing',()=>{
+ for(const bad of [undefined,true,'','2026-02-30','2026-12-24T00:00:00Z','<b>',20261224])assert.equal(record('1 Main St',{assignmentCheckedOn:bad}).assignmentCheckedOn,'',String(bad));
+ assert.equal(record('1 Main St',{assignmentCheckedOn:'2026-12-24'}).assignmentCheckedOn,'2026-12-24');
 });
 test('listing links accept only plain https addresses',()=>{
  assert.equal(store.listingUrl(''),'');

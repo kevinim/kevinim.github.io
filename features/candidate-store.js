@@ -50,6 +50,11 @@
  function memoText(value){
   return String(value??'').replace(/\r\n?/g,'\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g,' ').slice(0,MAX_MEMO);
  }
+ // The day the user marked the zoned schools as checked with the district. '' = not marked.
+ function calendarDay(value){
+  const s=typeof value==='string'?value:'',t=/^20\d{2}-\d{2}-\d{2}$/.test(s)?Date.parse(s+'T00:00:00Z'):NaN;
+  return Number.isFinite(t)&&new Date(t).toISOString().startsWith(s)?s:'';
+ }
  function timestamp(value){
   const t=typeof value==='string'?Date.parse(value):NaN;
   return Number.isFinite(t)?new Date(t).toISOString():null;
@@ -95,6 +100,7 @@
    monthlyCosts:Object.fromEntries(COSTS.map(key=>[key,monthlyCost(raw.monthlyCosts?.[key])])),
    photosReviewed:raw.photosReviewed===true,
    travelMinutes:travelOf(raw.travelMinutes),
+   assignmentCheckedOn:calendarDay(raw.assignmentCheckedOn),
    visitStatus:Object.hasOwn(VISIT,raw.visitStatus)?raw.visitStatus:'none',
    leaseStatus:Object.hasOwn(LEASE,raw.leaseStatus)?raw.leaseStatus:'none',
    memo:memoText(raw.memo),
