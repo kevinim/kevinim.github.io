@@ -23,6 +23,8 @@ test('water, sewer and drainage follow each published rate table',()=>{
  near(costs.waterBill('McKinney'),21.60+7*5.45+7.50+31.20+8*8.65+5.50);
  near(costs.waterBill('Prosper'),16.42+8*5.50+44.72+8*7.71+4);
  near(costs.waterBill('Flower Mound'),49.46+6*5.62+28.53+6*5.80+6.50);
+ // Flower Mound prints $63.33 as the largest sewer bill without a winter average.
+ near(costs.waterBill('Flower Mound',16000),49.46+8*5.62+5*7.60+8.65+63.33+6.50);
  // Lewisville prints the new-customer sewer maximum, $30.59.
  near(costs.waterBill('Lewisville'),19.79+8*4.08+30.5875+7);
  near(costs.waterBill('Lewisville',9000),19.79+8*4.08+4.70+30.5875+7);
@@ -62,7 +64,6 @@ test('the note names its sources and warns once the rate tables are old',()=>{
  assert.match(note.text,/텍사스 평균이며 이 동네 평균이 아닙니다/);
  assert.match(note.text,/Allen 요금표/);assert.doesNotMatch(note.text,/McKinney 요금표|오래되어/);
  assert.ok(note.links.length===3&&note.links.every(([,url])=>url.startsWith('https://')));
- assert.match(costs.explain(['Flower Mound']).text,/공식 페이지를 열지 못해/);
- assert.doesNotMatch(costs.explain(['Lewisville']).text,/공식 페이지를 열지 못해/);
+ assert.match(costs.explain(['Lewisville']).text,/신규 고객 상한/);
  assert.match(costs.explain(['Prosper'],'2027-10-01').text,/오래되어/);
 });

@@ -191,6 +191,8 @@
       :'GIS 레이어 학년도 미확인 · Finder 운영 연도와 별개'):'';
    candidates.push(Object.freeze({school,level:LEVEL[p.gradeLevel],grades,
     ...(yearNote?{yearNote}:{}),
+    // The Finder's own campus number: finds the TEA row, never certifies the campus.
+    ...(raw.district==='LISD'&&/^061902[0-9]{3}$/.test(String(p.campusId||''))?{finderCampusId:String(p.campusId)}:{}),
     ...(officialProsper?{campusId:String(p.campusId),schoolCode:String(p.schoolCode)}:{})}));
   }
   const covered=new Set(features.map(f=>f.properties.gradeLevel));

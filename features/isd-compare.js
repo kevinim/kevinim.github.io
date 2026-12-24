@@ -4,7 +4,7 @@
  * stylesheet load on first open. It reads no home address, assigns no school
  * and calculates no overall score. Unconfirmed facts are shown as 미확인. */
 (function(root){
- const DATA_URL='./data/isd-compare-2026.json?v=3',STYLE_URL='./features/isd-compare.css?v=1';
+ const DATA_URL='./data/isd-compare-2026.json?v=4',STYLE_URL='./features/isd-compare.css?v=1';
  const LEVELS=[['elementary','초등학교'],['middle','중학교'],['high','고등학교']];
  const range=(s,unit)=>s.min+'~'+s.max+unit+' · 중앙값 '+s.median+unit;
  function gradeCell(tea,level){

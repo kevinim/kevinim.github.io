@@ -38,13 +38,13 @@ for(const [next,previous] of [
  ['region-compare.js?v=2','region-compare.js?v=1']
 ])normalizedMainHtml=replaceOnce(normalizedMainHtml,next,previous.replaceAll('$','$$$$'));
 // ISD comparison: one self-contained deferred script tag.
-normalizedMainHtml=replaceOnce(normalizedMainHtml,'<script src="./features/isd-compare.js?v=3" defer></script>','');
+normalizedMainHtml=replaceOnce(normalizedMainHtml,'<script src="./features/isd-compare.js?v=4" defer></script>','');
 // Saved home candidates: undo only its storage and commute notices and three script tags.
 for(const [next,previous] of [
  ['이동시간 추정은 집과 직장, 직접 정한 목적지 A·B 사이의 도로를 기준으로 하며 교통량은 반영하지 않습니다.','통근 시간은 사용자가 선택한 목적지와 ZIP 대표점을 기준으로 계산하며 실시간 교통량은 반영하지 않습니다.'],
  ['집 비교함에 추가를 누르면 입력한 주소와 직접 쓴 정보가 이 브라우저에만 저장되고, 그중 3곳씩 비교합니다. 다른 기기로 옮기거나 백업하려면 JSON으로 내보내세요. 학교는','최대 3곳 · 이 화면에서만 유지되며 새로고침하면 지워집니다. 학교는'],
  ['집 비교함에 추가를 누르면 입력한 주소와 직접 쓴 메모·링크가 이 브라우저의 로컬 저장소에만 보관됩니다. 같은 기기의 다른 사용자가 볼 수 있으며 비교함에서 삭제할 수 있습니다. 주소 검색: © Esri.','비교함은 이 화면을 닫거나 새로고침하면 지워집니다. 주소 검색: © Esri.'],
- ['<script src="./features/candidate-store.js?v=4"></script><script src="./candidate-compare.js?v=13"></script><script src="./features/candidate-library.js?v=6" defer></script>','<script src="./candidate-compare.js?v=6"></script>']
+ ['<script src="./features/candidate-store.js?v=4"></script><script src="./candidate-compare.js?v=13"></script><script src="./features/candidate-library.js?v=7" defer></script>','<script src="./candidate-compare.js?v=6"></script>']
 ])normalizedMainHtml=replaceOnce(normalizedMainHtml,next,previous);
 // Address suggestions close when focus moves away: only this cache pin differs.
 normalizedMainHtml=replaceOnce(normalizedMainHtml,'./texas-address-suggest.js?v=4','./texas-address-suggest.js?v=3');
@@ -101,7 +101,7 @@ normalizedMainHtml=replaceOnce(normalizedMainHtml,
 // Unwind only this PR's verified source-identity helper cache bump before the
 // immutable archival HTML byte comparison; do not relax any other HTML guard.
 normalizedMainHtml=replaceOnce(normalizedMainHtml,
- 'features/school-reference-preview.js?v=7','features/school-reference-preview.js?v=1');
+ 'features/school-reference-preview.js?v=8','features/school-reference-preview.js?v=1');
 // Missing-rating reasons: unwind only the helper's cache bump.
 normalizedMainHtml=replaceOnce(normalizedMainHtml,'rating-context.js?v=2','rating-context.js?v=1');
 // New-student enrollment warnings: the CSS bundle changes only its cache pin here.
@@ -117,7 +117,7 @@ normalizedMainHtml=replaceOnce(normalizedMainHtml,
 for(const [next,previous] of [
  ['<input type="checkbox" id="referenceBoundaryOverlay" checked>','<input type="checkbox" id="referenceBoundaryOverlay">'],
  ['map-first-split.css?v=2','map-first-split.css?v=1'],
- ['dashboard-main.js?v=27','dashboard-main.js?v=10'],
+ ['dashboard-main.js?v=28','dashboard-main.js?v=10'],
  ['allen-lookup.js?v=8','allen-lookup.js?v=5'],
  ['home-lookup-v2.js?v=27','home-lookup-v2.js?v=20'],
  ['denton-official-zone-references.js?v=2','denton-official-zone-references.js?v=1'],

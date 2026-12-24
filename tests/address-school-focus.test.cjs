@@ -14,6 +14,11 @@ const begin=source.indexOf('function addressSchoolView(){');
 const end=source.indexOf('function renderAddressSchoolPriority(){',begin);
 assert.ok(begin>0&&end>begin,'exact address school view helper is present');
 const fn=source.slice(begin,end);
+const topLevel=name=>{
+ const from=source.indexOf('function '+name+'('),oneLine=source.slice(from,source.indexOf('\n',from));
+ return oneLine.trimEnd().endsWith('}')?oneLine:source.slice(from,source.indexOf('\n}',from)+2);
+};
+const names=topLevel('canonical')+'\n'+topLevel('zoneNameKey');
 function setup(){
  const assigned={name:'ASSIGNED_E',district:'PISD',type:'elementary',ll:[33,-96],rating:'C'};
  const zipOnly={name:'ZIP_ONLY',district:'PISD',type:'middle',ll:[33,-96],rating:'A'};
@@ -26,10 +31,9 @@ function setup(){
    ConditionalSchoolRelease:{decide:()=>({allowed:verified})},
    HomeSchoolManualBridge:{selectedSchools:current=>current===home?picked:[]}
   },
-  homeSchoolMatches:s=>s===assigned,
-  zoneNameKey:name=>String(name||'').toLowerCase().replace(/\\b(?:elementary|middle|high|school)\\b/g,'').replace(/[^a-z0-9]+/g,' ').trim()
+  homeSchoolMatches:s=>s===assigned
  };
- vm.runInNewContext(fn,ctx);
+ vm.runInNewContext(names+'\n'+fn,ctx);
  return {ctx,home,assigned,zipOnly,outside,setVerified:x=>verified=x,setPicked:x=>picked=x,
    view:()=>ctx.addressSchoolView()};
 }
@@ -98,6 +102,30 @@ test('Plano/Lewisville live Finder GIS can populate only source-year-warning ref
  assert.equal(view.candidates[0].school,lisd);
  assert.equal(view.candidates[0].yearNote,'적용 학년도 미확인');
  assert.equal(view.schools.length,0);
+});
+test('Lewisville Finder names link to the TEA directory, which writes EL, H S and STEM ACADEMY AT',()=>{
+ const h=setup(),ratings=require('../tea-ratings-2026.json').data.filter(r=>r.id.startsWith('061902'));
+ const typeOf=n=>/ EL$/.test(n)?'elementary':/ MIDDLE$/.test(n)?'middle':/ H S$/.test(n)?'high':null;
+ h.ctx.state.ratings=ratings.map(r=>({...r,district:'LISD'}));
+ h.ctx.state.schools=ratings.filter(r=>typeOf(r.name)).map(r=>({name:r.name,district:'LISD',type:typeOf(r.name)}));
+ const link=candidates=>{
+  h.home.schoolReferencePlan={kind:'reference-only',district:'LISD',referenceOnlyFinderVintage:true,candidates};
+  return Array.from(h.view().candidates,c=>c.school?.name??null);
+ };
+ // By name alone. FLOWER MOUND and LEWISVILLE exist at two levels.
+ assert.deepEqual(link([{school:'OLD SETTLERS',level:'초등'},{school:'MCKAMY',level:'중등'},{school:'FLOWER MOUND',level:'고등'},
+  {school:'FLOWER MOUND',level:'초등'},{school:'LEWISVILLE',level:'고등'}]),
+  ['OLD SETTLERS EL','MCKAMY MIDDLE','FLOWER MOUND H S','FLOWER MOUND EL','LEWISVILLE H S']);
+ // Shortened names need the Finder's campus number, at the right level only.
+ assert.deepEqual(link([{school:'VALLEY RIDGE',level:'초등'},{school:'VALLEY RIDGE',level:'초등',finderCampusId:'061902127'},
+  {school:'VICKERY',level:'초등',finderCampusId:'061902138'},{school:'VALLEY RIDGE',level:'중등',finderCampusId:'061902127'},
+  {school:'VALLEY RIDGE',level:'초등',finderCampusId:'043912127'}]),
+  [null,'STEM ACADEMY AT VALLEY RIDGE EL','MARJORY VICKERY EL',null,null]);
+ const levels={elementary:'초등',middle:'중등',high:'고등'};
+ for(const s of h.ctx.state.schools){
+  const id=ratings.find(r=>r.name===s.name).id;
+  assert.deepEqual(link([{school:'X',level:levels[s.type],finderCampusId:id}]),[s.name]);
+ }
 });
 test('selected campus must be a current exact directory object and attached to this home',()=>{
  const h=setup();
@@ -169,7 +197,7 @@ test('production UI shows address-first panel and moves commute below map/result
  assert.match(html,/id="homeAssignmentPriority"/);
  assert.match(html,/id="schoolAddressNotice"/);
  assert.match(html,/map-first-split\.css\?v=2/);
- assert.match(html,/dashboard-main\.js\?v=27/);
+ assert.match(html,/dashboard-main\.js\?v=28/);
  assert.match(html,/home-lookup-v2\.js\?v=33/);
  assert.match(html,/home-school-manual-bridge\.js\?v=3/);
  assert.match(css,/\.shell>\.controls-grid>\.office-controls\{order:90/);
@@ -435,7 +463,7 @@ test('UX-02: home reset and grade filtering clear previously selected campus acr
 });
 
 test('UX-02: active map and address scripts use fresh cache keys',()=>{
- assert.ok(html.includes('./dashboard-main.js?v=27'), 'Map selection renderer must not use stale Pages cache');
+ assert.ok(html.includes('./dashboard-main.js?v=28'), 'Map selection renderer must not use stale Pages cache');
  assert.ok(html.includes('./home-lookup-v2.js?v=33'), 'Address reset logic must not use stale Pages cache');
 });
 

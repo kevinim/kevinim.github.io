@@ -264,7 +264,7 @@
   script.addEventListener('error',()=>{window.CandidateCommute=null;book.refresh();});
   document.head.append(script);
   // Without it the rent still shows; only the reference total is left out.
-  const costs=make('script',{src:'./features/candidate-costs.js?v=2'});
+  const costs=make('script',{src:'./features/candidate-costs.js?v=3'});
   costs.addEventListener('load',()=>book.refresh());
   document.head.append(costs);
  }
